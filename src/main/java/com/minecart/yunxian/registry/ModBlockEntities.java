@@ -10,9 +10,13 @@ import com.minecart.yunxian.blockentity.budding.FluidTankBuddingBlockEntity;
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingRegistration;
 import com.minecart.yunxian.integration.ae2.AE2BlockEntities;
+import com.minecart.yunxian.integration.anvilcraft.AnvilCraftCompat;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.world.level.block.Block;
@@ -27,9 +31,26 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<AcceleratorBlockEntity>> ACCELERATOR =
             BLOCK_ENTITIES.register("accelerator", () -> BlockEntityType.Builder.of(
-                    AcceleratorBlockEntity::new,
+                    ModBlockEntities::createAccelerator,
                     ModBlocks.ACCELERATOR.get()
             ).build(null));
+
+    /**
+     * 加速器方块实体的工厂：AnvilCraft 在场时用其电网子类，否则用纯 FE 版本。
+     * <p>
+     * 软依赖边界：本方法签名只出现原版/NeoForge 类型，AnvilCraft 的 API 引用全部
+     * 封装在 {@link AnvilCraftCompat} 里；AnvilCraft 缺席时那个分支不会被调用，
+     * 因此不会去解析它的类。
+     */
+    public static AcceleratorBlockEntity createAccelerator(BlockPos pos, BlockState state) {
+        return acceleratorSupplier().create(pos, state);
+    }
+
+    private static BlockEntityType.BlockEntitySupplier<? extends AcceleratorBlockEntity> acceleratorSupplier() {
+        return ModList.get().isLoaded("anvilcraft")
+                ? AnvilCraftCompat.acceleratorSupplier()
+                : AcceleratorBlockEntity::new;
+    }
 
     public static final Supplier<BlockEntityType<SmartDrillBlockEntity>> SMART_DRILL =
             BLOCK_ENTITIES.register("smart_drill", () -> BlockEntityType.Builder.of(

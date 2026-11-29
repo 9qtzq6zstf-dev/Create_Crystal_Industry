@@ -83,3 +83,11 @@ type="required"
 versionRange="[6.0.0,)"
 ordering="AFTER"
 side="BOTH"
+
+# AnvilCraft 是可选的电网联动前置：装了就让电力催生器接入电网，不装则保持纯 FE 模式
+[[dependencies."${mod_id}"]]
+modId="anvilcraft"
+type="optional"
+versionRange="[1.6.0,)"
+ordering="NONE"
+side="BOTH"

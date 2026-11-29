@@ -139,6 +139,10 @@ dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}:api"
     // AE2 可选联动：仅编译期需要；运行时由开发环境 run/mods 或玩家自行安装的 AE2 提供
     compileOnly "maven.modrinth:ae2:${ae2_version}"
+    // AnvilCraft 可选联动：让电力催生器接入其电网；运行时由玩家自行安装的 AnvilCraft 提供
+    compileOnly("maven.modrinth:anvilcraft:${anvilcraft_version}") {
+        transitive = false
+    }
     // KubeJS 可选联动（脚本绑定 "CustomBudding"）：同样只编译期需要。
     // 运行时由玩家自行安装的 KubeJS 提供：它读本模组 jar 里的 kubejs.plugins.txt 时才会加载插件类
     compileOnly "dev.latvian.mods:kubejs-neoforge:${kubejs_version}"

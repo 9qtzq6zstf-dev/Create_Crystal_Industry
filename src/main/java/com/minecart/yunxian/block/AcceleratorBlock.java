@@ -109,7 +109,7 @@ public class AcceleratorBlock extends BaseEntityBlock implements IWrenchable {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AcceleratorBlockEntity(pos, state);
+        return ModBlockEntities.createAccelerator(pos, state);
     }
 
     @Nullable
