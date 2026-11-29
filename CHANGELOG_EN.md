@@ -23,6 +23,7 @@ section at the top.
 
 - Since Fluid Logistics updated, Flammable Ice Slurry, its products and Flammable Ice blocks were no longer accepted as coolant fuel by the Snow Golem Freezer; support is now restored for both old and new versions of Fluid Logistics.
 - Switching off or taking off the Night Vision Goggles only withdraws the goggles' own night vision; night vision the player already had is left alone, infinite-duration night vision included.
+- While Frozen or Scorching Cold, the frost flakes around the player no longer shoot away at an angle; they now drift down in place.
 
 ## 1.0.12 · 2026-11-24
 

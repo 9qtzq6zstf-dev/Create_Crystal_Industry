@@ -1,11 +1,14 @@
 package com.minecart.yunxian.effect;
 
 import com.minecart.yunxian.registry.ModEffects;
+import com.minecart.yunxian.registry.ModParticles;
 
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -36,7 +39,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  */
 public class FrozenEffect extends MobEffect {
 
-    /** 粒子颜色：霜白偏冰蓝。粒子本身换成了雪花，见构造函数 */
+    /** 粒子颜色：霜白偏冰蓝。外观就是霜花，下发哪颗见 {@link #createParticleOptions} */
     public static final int COLOR = 0xBFE9FF;
 
     /**
@@ -59,7 +62,31 @@ public class FrozenEffect extends MobEffect {
     public FrozenEffect() {
         // 分类取「负面」——玩家看到的是"被冻住、动不了"，好事一点没份，提示框该是红字。
         // 子类「灼寒」用的是同一个分类（它就继承这个构造函数），那边只多一层灼烧，只能是更坏。
+        // 第三个数是原版构造函数里那个「效果粒子」槽位，这里只作占位、不会被用到：
+        // 真正下发的是下面 createParticleOptions 覆写后的 frost_flake（原因见那个方法）。
         super(MobEffectCategory.HARMFUL, COLOR, ParticleTypes.SNOWFLAKE);
+    }
+
+    /**
+     * 效果身边撒哪颗粒子。
+     * <p>
+     * 原版留这个钩子（{@code MobEffectInstance#getParticleOptions()} 转调它）本意是让效果自选外观，
+     * 这里借它做另一件事：<b>把被写死的初速抹掉</b>。
+     * <p>
+     * 原版撒效果粒子的那行（{@code LivingEntity#tickEffects}，每 4 tick 一次）速度恒为
+     * {@code 1.0, 1.0, 1.0}，而原版雪花 {@code SnowflakeParticle} 的构造函数拿这个数当初始速度
+     * （{@code this.xd = xSpeed + (random*2-1)*0.05}），再叠上 0.95 的水平阻力——初速 1 格/tick
+     * 能一路甩出<b>约二十格</b>。玩家看到的就是「身上挂着灼寒，身边不断有白色粒子朝 +x、+z 抛射」。
+     * <p>
+     * 换成 {@code frost_flake} 之后，客户端那半（{@code client/particle/FrostFlakeParticles}）仍然把
+     * 整颗粒子交给<b>原版同一个</b> {@code SnowflakeParticle.Provider}，只是把速度按 0 转下去：
+     * 外观一点没变，运动从「甩出去」变回「原地冒出来、慢慢往下飘」。
+     * <p>
+     * {@link ScorchingColdEffect} 继承本类，所以「灼寒」也一并换掉了。
+     */
+    @Override
+    public ParticleOptions createParticleOptions(MobEffectInstance effect) {
+        return ModParticles.FROST_FLAKE.get();
     }
 
     /**

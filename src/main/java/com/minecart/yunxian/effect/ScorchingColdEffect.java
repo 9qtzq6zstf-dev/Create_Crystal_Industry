@@ -33,9 +33,9 @@ import net.minecraft.world.entity.LivingEntity;
  * <p>
  * <b>灼烧伤害自己打</b>，口径与原版着火一致：每 {@value #BURN_INTERVAL_TICKS} tick 扣 1 点，
  * 伤害类型同样是 {@code onFire}（死亡信息是"被烧死"，抗火照样免疫——圣代已经不额外给抗火了）。
- * 火焰的粒子不归这里管：效果自带的粒子会被客户端以固定速度 (1,1,1) 甩出去（原版
- * {@code LivingEntity#tickEffects} 写死的），
- * 所以本类只用父类那个雪花粒子；要"身上冒火星"请见 {@link FlameBreathEffect}。
+ * 火焰的粒子不归这里管：原版给效果粒子写死的速度 {@code (1,1,1)} 会把雪花斜着甩出去，父类
+ * （{@link FrozenEffect#createParticleOptions}）已经把它换成了不吃速度的 {@code frost_flake}，
+ * 这里只管照用；要"身上冒火星"请见 {@link FlameBreathEffect}。
  */
 public class ScorchingColdEffect extends FrozenEffect {
 
