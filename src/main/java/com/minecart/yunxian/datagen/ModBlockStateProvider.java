@@ -9,12 +9,14 @@ import com.minecart.yunxian.budding.BuddingFamily;
 
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 /**
@@ -29,7 +31,9 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  * {@code cube_column} + 侧面/顶面贴图，其余用 {@code cube_all}；芽与晶簇一律用
  * {@code cross} + cutout。
  * <p>
- * 母岩家族的贴图统一收在 {@code textures/block/budding/<家族>/}（见 {@link #TEXTURE_DIR}），
+ * 母岩家族的贴图统一收在 {@code textures/block/budding/<家族>/}（见 {@link #TEXTURE_DIR}）；
+ * 珊瑚母岩是例外：底基直接引用原版珊瑚块贴图，叠加层用
+ * {@code textures/block/budding/general/} 下的两张通用图（见 {@link #coralBuddingModel}）。
  * 模型仍旧落在 {@code models/block/<家族>/}——两者路径不同，改贴图位置时别把模型路径一起动了。
  * <p>
  * <b>贴图必须留在 {@code textures/block/} 之下，不能另起 {@code textures/<别的名字>/}</b>：
@@ -56,6 +60,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 continue; // AE2 缺席时福鲁伊克斯家族不存在
             }
             buddingBlock(family);
+            // 珊瑚母岩没有阶段：只注册母岩自己，没有芽与晶簇的模型
+            if (!family.hasStages()) {
+                continue;
+            }
             for (Stage stage : Stage.values()) {
                 stageBlock(family, stage);
             }
@@ -80,11 +88,17 @@ public class ModBlockStateProvider extends BlockStateProvider {
         String modelPath = "block/" + id + "/" + name;
         boolean column = spec.buddingModel() == BuddingFamily.BuddingModel.CUBE_COLUMN;
 
-        ModelFile model = column
-                ? models().cubeColumn(modelPath,
-                        modLoc(TEXTURE_DIR + id + "/" + name + "_side"),
-                        modLoc(TEXTURE_DIR + id + "/" + name + "_top"))
-                : models().cubeAll(modelPath, modLoc(TEXTURE_DIR + id + "/" + name));
+        ModelFile model;
+        String textureDir = TEXTURE_DIR + id + "/";
+        if (!family.hasStages()) {
+            model = coralBuddingModel(modelPath, id);
+        } else if (column) {
+            model = models().cubeColumn(modelPath,
+                    modLoc(textureDir + name + "_side"),
+                    modLoc(textureDir + name + "_top"));
+        } else {
+            model = models().cubeAll(modelPath, modLoc(textureDir + name));
+        }
 
         Block block = family.budding().get();
         if (spec.growth().fluid() == null) {
@@ -96,9 +110,9 @@ public class ModBlockStateProvider extends BlockStateProvider {
         String unpoweredPath = modelPath + "_unpowered";
         ModelFile unpowered = column
                 ? models().cubeColumn(unpoweredPath,
-                        modLoc(TEXTURE_DIR + id + "/" + name + "_side_unpowered"),
-                        modLoc(TEXTURE_DIR + id + "/" + name + "_top_unpowered"))
-                : models().cubeAll(unpoweredPath, modLoc(TEXTURE_DIR + id + "/" + name + "_unpowered"));
+                        modLoc(textureDir + name + "_side_unpowered"),
+                        modLoc(textureDir + name + "_top_unpowered"))
+                : models().cubeAll(unpoweredPath, modLoc(textureDir + name + "_unpowered"));
 
         // 必须显式写两条带属性的变体：simpleBlock 那套写出来的空键 "" 会匹配所有状态，
         // 把 fueled=false 一并吞掉，而且 VariantBlockStateBuilder 只在漏状态时才拦，不会报错
@@ -107,6 +121,69 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .partialState().with(FluidTankBudding.FUELED, false).modelForState().modelFile(unpowered).addModel();
         // 物品模型仍旧指"有燃料"那套（与 simpleBlockWithItem 内部做的是同一件事）
         simpleBlockItem(block, model);
+    }
+
+    /**
+     * 珊瑚母岩：底基是原版珊瑚块（也就是它的掉落物），顶面与四个侧面再叠一层通用晶纹。
+     * <p>
+     * 原版模型里一个面只能挂一张贴图，所以这里用 {@code neoforge:composite} 叠两个子模型：
+     * {@code base} 在 {@code minecraft:solid} 层铺整块珊瑚块，{@code overlay} 在
+     * {@code minecraft:translucent} 层只铺朝上的五个面、贴图取 {@code budding/general/} 下的两张。
+     * 两个子模型都正好占满 0~16，<b>不</b>往外扩：谁先谁后由渲染层保证（不透明先写深度、
+     * 半透明再做混合），不需要靠几何外扩去抢顺序。一旦外扩，相邻方块的两个半透明壳会互相
+     * 扎进对方、顶面还会重叠一层，交界处就会露出一条极细的透明缝。
+     * <p>
+     * 叠加层的 60% 不透明度烘在贴图自带的 alpha 里，模型<b>不</b>写 {@code neoforge_data.color}：
+     * 这样资源包作者只替换这两张 PNG 就能同时决定花纹与透明度，不必连模型 JSON 一起覆盖；
+     * 代价是改图时要自己保留 alpha，纯实心像素会让叠层变成不透明。
+     * {@code translucent} 渲染层必须保留，否则实心与 cutout 渲染层会丢掉 alpha。
+     * <p>
+     * 底基引用原版贴图而不是我们自己的图，材质包替换珊瑚块贴图时这里会一起变。
+     * <p>
+     * 父模型必须继承 {@code minecraft:block/block}：物品栏与手持的显示变换（{@code display}）
+     * 都在这个父模型里，缺了它方块物品会按未变换的立方体渲染——物品栏里像一张平铺贴图、
+     * 拿在手上大得离谱。
+     */
+    private BlockModelBuilder coralBuddingModel(String modelPath, String id) {
+        ResourceLocation coralTexture = mcLoc("block/" + id + "_block");
+        BlockModelBuilder model = models().getBuilder(modelPath)
+                .parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", coralTexture);
+
+        // 子模型不进 generatedModels，只内联进父模型的 children
+        model.customLoader((parent, existingFileHelper) -> {
+            // 底基：整块珊瑚块，六个面照常按朝向剔除，放在不透明渲染层
+            BlockModelBuilder base = new BlockModelBuilder(modLoc(modelPath + "_base"), existingFileHelper)
+                    .renderType("minecraft:solid")
+                    .texture("coral", coralTexture);
+            base.element()
+                    .from(0.0F, 0.0F, 0.0F)
+                    .to(16.0F, 16.0F, 16.0F)
+                    .allFaces((direction, face) -> face.texture("#coral").cullface(direction))
+                    .end();
+
+            // 叠加层：与底基完全重合，只铺朝上的五个面（底面露珊瑚块）。
+            // 透明度交给贴图 alpha（资源包换图即可改），这里保持默认的面颜色
+            BlockModelBuilder overlay = new BlockModelBuilder(modLoc(modelPath + "_overlay"), existingFileHelper)
+                    .renderType("minecraft:translucent")
+                    .texture("overlay_top", modLoc(TEXTURE_DIR + "general/general"))
+                    .texture("overlay_side", modLoc(TEXTURE_DIR + "general/general_side"));
+            overlay.element()
+                    .from(0.0F, 0.0F, 0.0F)
+                    .to(16.0F, 16.0F, 16.0F)
+                    .face(Direction.UP).texture("#overlay_top").end()
+                    .face(Direction.NORTH).texture("#overlay_side").end()
+                    .face(Direction.SOUTH).texture("#overlay_side").end()
+                    .face(Direction.EAST).texture("#overlay_side").end()
+                    .face(Direction.WEST).texture("#overlay_side").end()
+                    .end();
+
+            return CompositeModelBuilder.begin(parent, existingFileHelper)
+                    .child("base", base)
+                    .child("overlay", overlay);
+        });
+
+        return model;
     }
 
     /** 芽与晶簇：六向变体（不含 waterlogged）+ cross 模型 + 物品模型 */

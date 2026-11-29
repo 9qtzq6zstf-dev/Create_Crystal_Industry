@@ -62,10 +62,17 @@ public record BuddingFamily(
          * 只管物品形态——方块本身原版就不会被熔岩毁掉。目前只有远古残骸家族为 true：它的晶簇掉
          * 下界合金碎片，整条就是下界合金那条线；其余母岩保持原版物品的表现。
          */
-        boolean fireResistant) {
+        boolean fireResistant,
+        /**
+         * 珊瑚母岩的产物；{@code null} = 这是一条普通的「母岩 + 三档芽 + 晶簇」家族。
+         * <p>
+         * 非空表示这条家族<b>没有生长阶段</b>：母岩直接长出成品，三档芽与晶簇压根不注册，
+         * 长出来的就是这两件原版方块（见 {@link com.minecart.yunxian.block.budding.CoralBuddingBlock}）。
+         */
+        @Nullable CoralGrowth coral) {
 
     /**
-     * 不耐火的家族（默认）：除了远古残骸之外的母岩全是这种。
+     * 不耐火的家族（默认）：除了远古残骸与珊瑚母岩之外的母岩全是这种。
      * <p>
      * 留着这个构造器是为了别让「耐火」这一个开关把十处家族声明都撑长一行；要耐火的家族
      * （目前只有远古残骸）在声明处显式写 {@code true}，一眼能看出它和别的家族不同。
@@ -73,7 +80,16 @@ public record BuddingFamily(
     public BuddingFamily(String id, BuddingModel buddingModel, ToolTier toolTier, boolean generateInWorld,
                          @Nullable WorldGen worldGen, boolean ae2Gated, Supplier<? extends ItemLike> buddingDrop,
                          Growth growth, Appearance appearance) {
-        this(id, buddingModel, toolTier, generateInWorld, worldGen, ae2Gated, buddingDrop, growth, appearance, false);
+        this(id, buddingModel, toolTier, generateInWorld, worldGen, ae2Gated, buddingDrop, growth, appearance,
+                false, null);
+    }
+
+    /** 同上，但要显式指定耐不耐火（目前只有远古残骸家族传 {@code true}） */
+    public BuddingFamily(String id, BuddingModel buddingModel, ToolTier toolTier, boolean generateInWorld,
+                         @Nullable WorldGen worldGen, boolean ae2Gated, Supplier<? extends ItemLike> buddingDrop,
+                         Growth growth, Appearance appearance, boolean fireResistant) {
+        this(id, buddingModel, toolTier, generateInWorld, worldGen, ae2Gated, buddingDrop, growth, appearance,
+                fireResistant, null);
     }
 
     /** 母岩方块 id：&lt;id&gt;_budding */
@@ -84,6 +100,16 @@ public record BuddingFamily(
     /** 芽/晶簇方块 id：&lt;id&gt;_&lt;stageKey&gt; */
     public String stageId(String stageKey) {
         return id + "_" + stageKey;
+    }
+
+    /**
+     * 这条家族有没有小/中/大芽与晶簇这几个生长阶段。
+     * <p>
+     * 珊瑚母岩返回 false：长出来直接就是珊瑚/珊瑚扇，数据生成与 JEI 页面都要按「没有阶段」处理
+     * （见 {@code BuddingFamilies.RegisteredFamily#hasStages()}）。
+     */
+    public boolean hasStages() {
+        return coral == null;
     }
 
     // ==================== 生长特点 ====================
@@ -174,6 +200,22 @@ public record BuddingFamily(
              * 走原版 {@code Block#animateTick}：只在客户端、只对玩家附近的方块调用，不需要自己扫区块。
              */
             boolean sparkParticles) {
+    }
+
+    // ==================== 珊瑚母岩 ====================
+
+    /**
+     * 珊瑚母岩的两件产物：顶面长珊瑚、四个侧面长珊瑚扇。
+     * <p>
+     * 这类家族没有小/中/大芽与晶簇那套阶段——母岩直接长出成品，而且只在水中生长
+     * （{@link GrowthRule#SUBMERGED}）。产物是原版的珊瑚与珊瑚墙扇；母岩本身仍在家族表里，
+     * 所以护目镜、JEI 页面、创造标签、数据生成的胶水代码都与其他母岩共用。
+     *
+     * @param coral 顶面长出的珊瑚（如 {@code minecraft:tube_coral}）
+     * @param fan   四个侧面长出的珊瑚扇（如 {@code minecraft:tube_coral_wall_fan}）：
+     *              侧面挂着的必须是墙扇，普通珊瑚扇要求下方有实体面、贴着母岩侧面会立刻弹掉
+     */
+    public record CoralGrowth(Block coral, Block fan) {
     }
 
     // ==================== 嵌套枚举 ====================

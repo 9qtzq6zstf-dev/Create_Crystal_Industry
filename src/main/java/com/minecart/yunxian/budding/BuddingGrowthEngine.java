@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +36,16 @@ import org.jetbrains.annotations.Nullable;
 public final class BuddingGrowthEngine {
 
     private static final Direction[] DIRECTIONS = Direction.values();
+
+    /**
+     * 珊瑚母岩会长东西的五个面：顶面与四个侧面。
+     * <p>
+     * 底面不长——母岩贴地摆着，底面朝下没有玩家看得到的位置；原版珊瑚也是这样贴着方块的
+     * 顶面与侧面长。
+     */
+    private static final Direction[] CORAL_SIDES = {
+            Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
+    };
 
     private BuddingGrowthEngine() {
     }
@@ -250,6 +261,84 @@ public final class BuddingGrowthEngine {
         }
         if (state.hasProperty(AmethystClusterBlock.WATERLOGGED)) {
             state = state.setValue(AmethystClusterBlock.WATERLOGGED, waterlogged);
+        }
+        level.setBlockAndUpdate(pos, state);
+    }
+
+    // ==================== 珊瑚母岩 ====================
+
+    /**
+     * 珊瑚母岩的生长：顶面直接长出珊瑚、四个侧面直接长出珊瑚扇，<b>没有小/中/大芽与晶簇那套阶段</b>。
+     * <p>
+     * 判定沿用可燃冰那套「目标格是水才算数」（{@link GrowthRule#SUBMERGED}）：母岩得泡在水里、
+     * 目标格也得是水。随机数消耗顺序与 {@link #tryGrow} 一致——概率、生长环境、面，之后才是判定。
+     *
+     * @param coral 顶面长出的珊瑚（如 {@code minecraft:tube_coral}）
+     * @param fan   四个侧面长出的珊瑚扇（如 {@code minecraft:tube_coral_wall_fan}）
+     * @param gate  放置前的付费钩子，null = 免费
+     */
+    public static boolean tryGrowCoral(ServerLevel level, BlockPos pos, RandomSource random,
+                                       GrowthDefinition definition, @Nullable GrowthGate gate,
+                                       Block coral, Block fan) {
+        Pending pending = coralNeighbor(level, pos, random, definition, coral, fan);
+        if (pending == null) {
+            return false;
+        }
+        if (gate != null && !gate.canGrow(level, pos)) {
+            return false;
+        }
+        BlockPos grownPos = pos.relative(pending.side());
+        placeCoral(level, grownPos, pending.block(), pending.side());
+
+        GrowthListener listener = growthListener;
+        if (listener != null) {
+            listener.onGrown(level, pos, grownPos, pending.block(), definition);
+        }
+        return true;
+    }
+
+    /**
+     * 珊瑚母岩这一轮要长什么、长在哪面；不长时返回 null。
+     * <p>
+     * 判定顺序与 {@link #submerged} 相同：概率 → 生长环境 → 随机挑面 → 目标格是水且空着 → 光照。
+     */
+    @Nullable
+    private static Pending coralNeighbor(ServerLevel level, BlockPos pos, RandomSource random,
+                                         GrowthDefinition definition, Block coral, Block fan) {
+        if (random.nextInt(definition.chance()) != 0) {
+            return null;
+        }
+        if (environmentSuppressed(level, pos, random, definition)) {
+            return null;
+        }
+
+        Direction side = CORAL_SIDES[random.nextInt(CORAL_SIDES.length)];
+        BlockPos neighborPos = pos.relative(side);
+        BlockState neighborState = level.getBlockState(neighborPos);
+
+        // 与可燃冰母岩同一条规矩：目标格不是水就不长（珊瑚离水会死，长出来也是白长）
+        if (neighborState.getFluidState().getType() != Fluids.WATER || !BuddingFamily.isFree(neighborState)) {
+            return null;
+        }
+        if (!lightAllows(level, neighborPos, definition)) {
+            return null;
+        }
+
+        return new Pending(side == Direction.UP ? coral : fan, side, true);
+    }
+
+    /**
+     * 放置珊瑚或珊瑚扇。两者都是含水方块，直接写成含水的；珊瑚扇（墙扇）的水平朝向必须等于
+     * 「母岩 → 目标格」的方向——它靠背后那一面存活（原版 {@code BaseCoralWallFanBlock#canSurvive}），
+     * 朝向写错会立刻弹掉。顶面的珊瑚（{@code CoralPlantBlock}）没有朝向属性，只写含水。
+     */
+    private static void placeCoral(ServerLevel level, BlockPos pos, Block block, Direction side) {
+        BlockState state = block.defaultBlockState();
+        if (side.getAxis().isHorizontal() && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, side);
+        }
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            state = state.setValue(BlockStateProperties.WATERLOGGED, true);
         }
         level.setBlockAndUpdate(pos, state);
     }

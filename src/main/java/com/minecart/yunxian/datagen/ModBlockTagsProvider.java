@@ -110,11 +110,13 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
             // c:budding_blocks 只登记母岩本体：智能钻头用它判断"精准模式直接掉方块自身"，
             // AE2 晶体催生器用它决定哪些方块可以被加速——芽与晶簇不属于这个语义。
             add(budding, family.budding(), optional);
-            // 芽与晶簇各有自己的通用标签
-            add(buds, family.smallBud(), optional);
-            add(buds, family.mediumBud(), optional);
-            add(buds, family.largeBud(), optional);
-            add(clusters, family.cluster(), optional);
+            // 芽与晶簇各有自己的通用标签；珊瑚母岩没有阶段，这两组标签一本都不登记
+            if (family.hasStages()) {
+                add(buds, family.smallBud(), optional);
+                add(buds, family.mediumBud(), optional);
+                add(buds, family.largeBud(), optional);
+                add(clusters, family.cluster(), optional);
+            }
 
             for (DeferredBlock<Block> block : family.blocks()) {
                 add(pickaxe, block, optional);

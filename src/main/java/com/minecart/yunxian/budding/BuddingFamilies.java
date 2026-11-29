@@ -9,6 +9,7 @@ import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import com.minecart.yunxian.block.budding.CoralBuddingBlock;
 import com.minecart.yunxian.block.budding.EchoConvertingBuddingBlock;
 import com.minecart.yunxian.block.budding.FueledBuddingBlock;
 import com.minecart.yunxian.block.budding.GenericBuddingBlock;
@@ -19,6 +20,7 @@ import com.minecart.yunxian.budding.BuddingFamily.BlockConversion;
 import com.minecart.yunxian.budding.BuddingFamily.BlockEntityKind;
 import com.minecart.yunxian.budding.BuddingFamily.BuddingModel;
 import com.minecart.yunxian.budding.BuddingFamily.ClusterKind;
+import com.minecart.yunxian.budding.BuddingFamily.CoralGrowth;
 import com.minecart.yunxian.budding.BuddingFamily.EnergyRequirement;
 import com.minecart.yunxian.budding.BuddingFamily.Growth;
 import com.minecart.yunxian.budding.BuddingFamily.GrowthRule;
@@ -28,6 +30,7 @@ import com.minecart.yunxian.budding.BuddingFamily.Replacement;
 import com.minecart.yunxian.budding.BuddingFamily.ToolTier;
 import com.minecart.yunxian.budding.BuddingFamily.WorldGen;
 import com.minecart.yunxian.budding.FluidRequirement;
+import com.minecart.yunxian.item.CoralBuddingItem;
 import com.minecart.yunxian.registry.ModBlocks;
 import com.minecart.yunxian.registry.ModItems;
 import com.minecart.yunxian.registry.ModTags;
@@ -44,6 +47,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 母岩家族的中央定义表 —— <b>新增母岩只需要改这一个文件</b>。
@@ -196,6 +200,13 @@ public final class BuddingFamilies {
             redstone(),
             glowstone(),
             flammableIce(),
+
+            // 珊瑚母岩：没有生长阶段，顶面直接长珊瑚、四个侧面直接长珊瑚扇，且只有泡在水里才长
+            coral("tube_coral"),
+            coral("horn_coral"),
+            coral("fire_coral"),
+            coral("brain_coral"),
+            coral("bubble_coral"),
 
             fluix());
 
@@ -410,6 +421,30 @@ public final class BuddingFamilies {
                 () -> ModBlocks.FLAMMABLE_ICE_BLOCK.get(), growth, appearance));
     }
 
+    /**
+     * 珊瑚母岩：没有生长阶段，顶面直接长珊瑚、四个侧面直接长珊瑚扇，而且只有泡在水里才长
+     * （{@link GrowthRule#SUBMERGED}，与可燃冰母岩同一条规矩）。
+     * <p>
+     * 家族 id 沿用原版那一套珊瑚的 id，产物与掉落都从 {@code minecraft:<id>} 这一族里取：
+     * <ul>
+     *   <li>顶面长 {@code minecraft:<id>}（珊瑚）；</li>
+     *   <li>四个侧面长 {@code minecraft:<id>_wall_fan}（墙扇）——普通珊瑚扇要求下方有实体面，
+     *       挂在母岩侧面会立刻弹掉，所以侧面这一档只能用墙扇；</li>
+     *   <li>母岩被打碎掉 {@code minecraft:<id>_block}（与其他母岩掉「低一档」的规矩一致）。</li>
+     * </ul>
+     * 三档芽与晶簇不注册（见 {@link BuddingFamily#hasStages()}），所以数据生成、JEI 页面与
+     * 创造标签都会把它当成「只有一块方块」的家族。
+     */
+    private static RegisteredFamily coral(String id) {
+        Growth growth = new Growth(GrowthRule.SUBMERGED, LightRequirement.ANY,
+                EnergyRequirement.FREE, ClusterKind.STANDARD, 0, GrowthEnvironment.ANY, GrowthSpeed.NORMAL, null);
+        Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
+                BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
+        CoralGrowth coral = new CoralGrowth(externalBlock(id), externalBlock(id + "_wall_fan"));
+        return register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
+                () -> externalBlock(id + "_block"), growth, appearance, false, coral));
+    }
+
     /** 福鲁伊克斯母岩：只在 AE2 存在时注册；生长与传播都要求 AE 供电 */
     private static RegisteredFamily fluix() {
         List<BlockConversion> conversions = List.of(
@@ -430,11 +465,21 @@ public final class BuddingFamilies {
     /**
      * 把一条家族定义变成注册好的方块。
      * 顺序要求：三档芽与晶簇必须先于母岩注册（母岩构造器要拿它们做实例）。
+     * <p>
+     * 珊瑚母岩是另一条路：它没有阶段，只注册母岩自己，长出来的直接是原版珊瑚/珊瑚扇。
      */
     private static RegisteredFamily register(BuddingFamily spec) {
         // AE2 缺席时整条家族不存在（连方块都不注册，标签与创造标签自然也不会提到它）
         if (spec.ae2Gated() && !ModBlocks.AE2_LOADED) {
             return new RegisteredFamily(spec, null, null, null, null, null);
+        }
+
+        CoralGrowth coral = spec.coral();
+        if (coral != null) {
+            DeferredBlock<Block> budding = ModBlocks.registerBlock(spec.buddingId(),
+                    () -> new CoralBuddingBlock(spec, buddingProperties(spec), coral),
+                    (block, properties) -> new CoralBuddingItem(block, properties));
+            return new RegisteredFamily(spec, budding, null, null, null, null);
         }
 
         DeferredBlock<Block> smallBud = stage(spec, Stage.SMALL_BUD);
@@ -592,6 +637,18 @@ public final class BuddingFamilies {
             return budding != null;
         }
 
+        /**
+         * 该家族有没有小/中/大芽与晶簇这几个阶段。
+         * <p>
+         * 珊瑚母岩返回 false（只注册了母岩自己）：数据生成、JEI 页面与创造标签都要按这个开关
+         * 跳过四个阶段方块，别去读 {@link #stage(Stage)}。
+         */
+        public boolean hasStages() {
+            return isRegistered() && spec.hasStages();
+        }
+
+        /** 该阶段的方块；无阶段家族（珊瑚母岩）恒为 null */
+        @Nullable
         public DeferredBlock<Block> stage(Stage stage) {
             return switch (stage) {
                 case SMALL_BUD -> smallBud;
@@ -601,9 +658,12 @@ public final class BuddingFamilies {
             };
         }
 
-        /** 该家族的全部方块，顺序：母岩 → 小/中/大芽 → 晶簇 */
+        /** 该家族的全部方块，顺序：母岩 → 小/中/大芽 → 晶簇；无阶段家族只有母岩自己 */
         public List<DeferredBlock<Block>> blocks() {
-            return isRegistered() ? List.of(budding, smallBud, mediumBud, largeBud, cluster) : List.of();
+            if (!isRegistered()) {
+                return List.of();
+            }
+            return hasStages() ? List.of(budding, smallBud, mediumBud, largeBud, cluster) : List.of(budding);
         }
     }
 }

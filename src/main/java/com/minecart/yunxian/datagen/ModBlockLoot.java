@@ -40,6 +40,9 @@ public class ModBlockLoot extends BlockLootSubProvider {
                 continue;
             }
             add(family.budding().get(), createSingleItemTable(family.spec().buddingDrop().get()));
+            if (!family.hasStages()) {
+                continue; // 珊瑚母岩没有芽与晶簇
+            }
             for (Stage stage : STAGES) {
                 Block bud = family.stage(stage).get();
                 add(bud, createSilkTouchOnlyTable(bud));
@@ -59,6 +62,9 @@ public class ModBlockLoot extends BlockLootSubProvider {
                 continue;
             }
             blocks.add(family.budding().get());
+            if (!family.hasStages()) {
+                continue; // 珊瑚母岩没有芽与晶簇
+            }
             for (Stage stage : STAGES) {
                 blocks.add(family.stage(stage).get());
             }

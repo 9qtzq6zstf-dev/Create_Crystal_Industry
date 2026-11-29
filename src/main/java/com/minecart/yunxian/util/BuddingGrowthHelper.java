@@ -173,6 +173,24 @@ public final class BuddingGrowthHelper {
     }
 
     /**
+     * 含水母岩的那条硬性前提：**生长格必须是水源**。
+     * <p>
+     * 与 JEI「生长条件」那一行说同一件事。自带家族里要水的只有珊瑚母岩，而它走的是共用方块实体
+     * （{@link com.minecart.yunxian.blockentity.budding.BuddingGrowthBlockEntity}），
+     * 不像可燃冰母岩那样有自己的一句话，所以在这里补一行。
+     * <p>
+     * 被脚本改过定义的方块由 {@link #appendScriptedInfo} 统一报，这里跳过，免得同一句话出现两遍。
+     */
+    public static void appendWaterRequirement(BlockState state, List<Component> tooltip) {
+        if (scriptedDefinitionOf(state) != null) {
+            return;
+        }
+        if (state.getBlock() instanceof GenericBuddingBlock generic && generic.growthDefinition().requiresWater()) {
+            addLine(tooltip, "create_crystal_industry.goggles.requires_water");
+        }
+    }
+
+    /**
      * 该按"脚本给的定义"显示参数的方块：脚本母岩一律显示；
      * 自带家族母岩只在被脚本覆盖过时显示（没覆盖时它的参数就是家族表里的出厂值，护目镜不重复念）。
      */

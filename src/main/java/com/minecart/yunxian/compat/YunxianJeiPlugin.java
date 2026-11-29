@@ -306,7 +306,10 @@ public class YunxianJeiPlugin implements IModPlugin {
                 continue;
             }
             addCatalyst(catalysts, family.budding().get());
-            addCatalyst(catalysts, family.cluster().get());
+            // 珊瑚母岩没有晶簇
+            if (family.hasStages()) {
+                addCatalyst(catalysts, family.cluster().get());
+            }
         }
         addCatalyst(catalysts, Blocks.BUDDING_AMETHYST);
 

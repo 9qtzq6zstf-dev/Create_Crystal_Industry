@@ -60,10 +60,13 @@ public class ModItemTagsProvider extends net.minecraft.data.tags.ItemTagsProvide
             boolean optional = family.spec().ae2Gated();
 
             add(budding, family.budding(), optional);
-            add(buds, family.smallBud(), optional);
-            add(buds, family.mediumBud(), optional);
-            add(buds, family.largeBud(), optional);
-            add(clusters, family.cluster(), optional);
+            // 珊瑚母岩没有阶段，芽与晶簇的物品标签一本都不登记
+            if (family.hasStages()) {
+                add(buds, family.smallBud(), optional);
+                add(buds, family.mediumBud(), optional);
+                add(buds, family.largeBud(), optional);
+                add(clusters, family.cluster(), optional);
+            }
         }
 
         // 水晶电池的晶体：物品标签直接复制方块标签的内容，两个列表不会各写一份、也不会脱节

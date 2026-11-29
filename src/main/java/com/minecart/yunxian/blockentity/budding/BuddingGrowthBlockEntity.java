@@ -30,6 +30,8 @@ public class BuddingGrowthBlockEntity extends BlockEntity implements IHaveGoggle
             BuddingGrowthHelper.appendScriptedInfo(getBlockState(), tooltip);
             // 生长环境（维度 / 群系）：家族母岩（石英、荧石）与脚本母岩都会显示，不挑地方的母岩不加行
             BuddingGrowthHelper.appendGrowthEnvironment(getBlockState(), tooltip);
+            // 含水母岩（珊瑚母岩）补一行「生长格必须是水源」：与可燃冰母岩护目镜里那句同义
+            BuddingGrowthHelper.appendWaterRequirement(getBlockState(), tooltip);
         }
         return true;
     }

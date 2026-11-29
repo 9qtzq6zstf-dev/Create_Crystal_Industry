@@ -50,16 +50,22 @@ import org.jetbrains.annotations.Nullable;
  * 都写在 {@code budding/BuddingFamilies} 那一张表里，本类不含任何家族特例；
  * 随机刻副作用（转化/传播）与生长能量留在本类，因为它们是家族特有的。
  * <p>
- * 唯一保留的子类是 {@link EchoConvertingBuddingBlock}：它的 {@code CAN_SUMMON} 状态
+ * 保留的子类有两个：{@link EchoConvertingBuddingBlock} 的 {@code CAN_SUMMON} 状态
  * 必须在构造器里注册，而 {@code BlockBehaviour} 的构造器会先调用
- * {@code createBlockStateDefinition}（此时子类字段尚未赋值），无法从 family 读取。
+ * {@code createBlockStateDefinition}（此时子类字段尚未赋值），无法从 family 读取；
+ * {@link CoralBuddingBlock} 则是产物不同（直接长珊瑚与珊瑚扇、没有阶段）。
  */
 public class GenericBuddingBlock extends BuddingAmethystBlock implements EntityBlock, FluidTankBudding {
 
     protected final BuddingFamily family;
+    /** 小芽；null = 这条家族没有生长阶段（珊瑚母岩直接长成品，见 {@link CoralBuddingBlock}） */
+    @Nullable
     protected final Block smallBud;
+    @Nullable
     protected final Block mediumBud;
+    @Nullable
     protected final Block largeBud;
+    @Nullable
     protected final Block cluster;
 
     /**
@@ -101,6 +107,15 @@ public class GenericBuddingBlock extends BuddingAmethystBlock implements EntityB
         this.cluster = cluster;
     }
 
+    /**
+     * 无阶段家族（珊瑚母岩）用：只注册母岩自己，没有小/中/大芽与晶簇。
+     * <p>
+     * 四个阶段方块的引用留空，{@link #stages()} 返回空表；生长那一步由子类换成自己的那一套。
+     */
+    protected GenericBuddingBlock(BuddingFamily family, Properties properties) {
+        this(family, properties, null, null, null, null);
+    }
+
     public BuddingFamily family() {
         return family;
     }
@@ -110,9 +125,12 @@ public class GenericBuddingBlock extends BuddingAmethystBlock implements EntityB
      * <p>
      * 供外部读取本方块会往哪四个方块长——附属模组用本类建自己的母岩时，
      * JEI 的母岩信息页就是靠它渲染出整套芽与晶簇的（我们拿不到对方私有的四个字段）。
+     * <p>
+     * 没有生长阶段的家族（珊瑚母岩）返回空表：它的产物是原版的珊瑚与珊瑚扇，
+     * JEI 页面不出芽/簇，母岩自己就是唯一一格。
      */
     public List<Block> stages() {
-        return List.of(smallBud, mediumBud, largeBud, cluster);
+        return smallBud == null ? List.of() : List.of(smallBud, mediumBud, largeBud, cluster);
     }
 
     /**
@@ -202,9 +220,23 @@ public class GenericBuddingBlock extends BuddingAmethystBlock implements EntityB
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        GrowthDefinition definition = growthDefinition();
-        BuddingGrowthEngine.tryGrow(level, pos, random, definition, energyGate);
+        grow(level, pos, random);
         // 随机刻副作用的随机数消耗顺序与历史实现一致：先生长那一轮，再逐条转化规则
+        runConversions(level, pos, random);
+    }
+
+    /**
+     * 生长这一步：默认走 {@link BuddingGrowthEngine#tryGrow}（小芽 → 中芽 → 大芽 → 晶簇）。
+     * <p>
+     * 珊瑚母岩换成自己的那一套（顶面长珊瑚、四个侧面长珊瑚扇，没有阶段），
+     * 见 {@link CoralBuddingBlock}。
+     */
+    protected void grow(ServerLevel level, BlockPos pos, RandomSource random) {
+        BuddingGrowthEngine.tryGrow(level, pos, random, growthDefinition(), energyGate);
+    }
+
+    /** 随机刻的转化/传播那一轮（配方驱动，见 {@link BuddingConversions}） */
+    protected void runConversions(ServerLevel level, BlockPos pos, RandomSource random) {
         BuddingConversions.run(level, pos, random, prepared(level), energyGate,
                 BuddingConversions.allowed(this));
     }

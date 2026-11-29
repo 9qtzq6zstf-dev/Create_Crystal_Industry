@@ -2,7 +2,9 @@ package com.minecart.yunxian.budding;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.stream.Stream;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -212,9 +214,16 @@ public record GrowthDefinition(
         return block;
     }
 
-    /** 四个阶段方块，按生长顺序；索引与 {@code BuddingFamilies.Stage} 的序号一致 */
+    /**
+     * 四个阶段方块，按生长顺序；索引与 {@code BuddingFamilies.Stage} 的序号一致。
+     * <p>
+     * 无阶段家族（珊瑚母岩）四个字段全是 {@code null}，这里直接返回空表——
+     * {@link List#of} 不收 {@code null}，先过滤再收集。
+     */
     public List<Block> stages() {
-        return List.of(smallBud, mediumBud, largeBud, cluster);
+        return Stream.of(smallBud, mediumBud, largeBud, cluster)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     /**

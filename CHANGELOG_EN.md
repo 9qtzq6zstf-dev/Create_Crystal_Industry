@@ -12,6 +12,16 @@ section at the top.
 
 ---
 
+## 1.0.13 · 2026-11-29
+
+### Added
+
+- Added Tube, Horn, Fire, Brain and Bubble Coral Budding blocks; while submerged in water, they grow corals on their top face and coral fans on their four sides.
+
+### Fixed
+
+- While chunks were loading, the Mechanical Cleaner could read chunks that had not finished loading and freeze the server thread; it now only reads fully loaded chunks.
+
 ## 1.0.12 · 2026-11-24
 
 ### Added
