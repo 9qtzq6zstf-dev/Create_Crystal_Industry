@@ -33,7 +33,7 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  * <p>
  * 母岩家族的贴图统一收在 {@code textures/block/budding/<家族>/}（见 {@link #TEXTURE_DIR}）；
  * 珊瑚母岩是例外：底基直接引用原版珊瑚块贴图，叠加层用
- * {@code textures/block/budding/general/} 下的两张通用图（见 {@link #coralBuddingModel}）。
+ * {@code textures/block/common/} 下的两张通用图（见 {@link #coralBuddingModel}）。
  * 模型仍旧落在 {@code models/block/<家族>/}——两者路径不同，改贴图位置时别把模型路径一起动了。
  * <p>
  * <b>贴图必须留在 {@code textures/block/} 之下，不能另起 {@code textures/<别的名字>/}</b>：
@@ -166,8 +166,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
             // 透明度交给贴图 alpha（资源包换图即可改），这里保持默认的面颜色
             BlockModelBuilder overlay = new BlockModelBuilder(modLoc(modelPath + "_overlay"), existingFileHelper)
                     .renderType("minecraft:translucent")
-                    .texture("overlay_top", modLoc(TEXTURE_DIR + "general/general"))
-                    .texture("overlay_side", modLoc(TEXTURE_DIR + "general/general_side"));
+                    .texture("overlay_top", modLoc("block/common/general"))
+                    .texture("overlay_side", modLoc("block/common/general_side"));
             overlay.element()
                     .from(0.0F, 0.0F, 0.0F)
                     .to(16.0F, 16.0F, 16.0F)
