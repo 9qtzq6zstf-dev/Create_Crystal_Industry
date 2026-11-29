@@ -1,0 +1,10 @@
+{
+  "type": "createcraftedbeginning:cooling",
+  "ingredients": [
+    {
+      "item": "create_crystal_industry:flammable_ice_slurry_bucket"
+    }
+  ],
+  "processing_time": 1600,
+  "results": []
+}

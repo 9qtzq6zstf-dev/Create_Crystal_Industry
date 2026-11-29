@@ -17,6 +17,11 @@ section at the top.
 ### Added
 
 - Added Tube, Horn, Fire, Brain and Bubble Coral Budding blocks; while submerged in water, they grow corals on their top face and coral fans on their four sides.
+- Flammable Ice Slurry now supplies cooling time to the Breeze Cooler, and holding its bucket allows pouring it in directly.
+
+### Fixed
+
+- Since Fluid Logistics updated, Flammable Ice Slurry, its products and Flammable Ice blocks were no longer accepted as coolant fuel by the Snow Golem Freezer; support is now restored for both old and new versions of Fluid Logistics.
 
 ## 1.0.12 · 2026-11-24
 
