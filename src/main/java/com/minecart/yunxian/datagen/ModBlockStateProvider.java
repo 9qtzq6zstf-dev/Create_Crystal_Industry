@@ -171,11 +171,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
             overlay.element()
                     .from(0.0F, 0.0F, 0.0F)
                     .to(16.0F, 16.0F, 16.0F)
-                    .face(Direction.UP).texture("#overlay_top").end()
-                    .face(Direction.NORTH).texture("#overlay_side").end()
-                    .face(Direction.SOUTH).texture("#overlay_side").end()
-                    .face(Direction.EAST).texture("#overlay_side").end()
-                    .face(Direction.WEST).texture("#overlay_side").end()
+                    // tintindex(0)：颜色由客户端的 BlockColor 按底图平均色现算（见 CoralOverlayTint）
+                    // cullface 与底基一致：相邻面是实心时整片剔除，省掉这一层透明面
+                    .face(Direction.UP).texture("#overlay_top").tintindex(0).cullface(Direction.UP).end()
+                    .face(Direction.NORTH).texture("#overlay_side").tintindex(0).cullface(Direction.NORTH).end()
+                    .face(Direction.SOUTH).texture("#overlay_side").tintindex(0).cullface(Direction.SOUTH).end()
+                    .face(Direction.EAST).texture("#overlay_side").tintindex(0).cullface(Direction.EAST).end()
+                    .face(Direction.WEST).texture("#overlay_side").tintindex(0).cullface(Direction.WEST).end()
                     .end();
 
             return CompositeModelBuilder.begin(parent, existingFileHelper)
