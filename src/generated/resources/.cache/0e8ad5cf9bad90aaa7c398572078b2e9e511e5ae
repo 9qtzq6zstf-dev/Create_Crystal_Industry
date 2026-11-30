@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-28T22:46:48.6270915	Tags for minecraft:item mod id create_crystal_industry
+// 1.21.1	2026-11-30T22:32:57.120699	Tags for minecraft:item mod id create_crystal_industry
 586b752ae0ed7221e10a99d3bd7dc7af09c0daa9 data/create/tags/item/contraption_controlled.json
 f784a0cd5359bee74f96257d28ec9b5ef7b15160 data/create/tags/item/upright_on_belt.json
 6e3abb4e200de58ca91e4c78225d9b59b2add5dc data/create_crystal_industry/tags/item/battery_crystal.json
@@ -8,7 +8,7 @@ df944c9fec7233542a5e463a28e4a0233c3c5599 data/create_crystal_industry/tags/item/
 e375981ddd70e65f5e3e139ec752e310ff0a8b27 data/create_crystal_industry/tags/item/battery_crystal/medium_capacity.json
 f9538fc13b915833276dd2da363b01376491eb95 data/create_crystal_industry/tags/item/stone_types/flammable_ice.json
 b4f193fcfb75aff795ea068da0b164bca70b5eba data/c/tags/item/buckets.json
-c7b18b9027ac8f2b398071dd387cd1747c807062 data/c/tags/item/budding_blocks.json
-903f75b6802b53781541d172fb657900529df4d2 data/c/tags/item/buds.json
-61b6102becf6e29cc776cd2a71858d89bf8e414d data/c/tags/item/clusters.json
+3fd30d3ad182e377945c1e79b85a026a1ab08ee9 data/c/tags/item/budding_blocks.json
+3b7fd781d8c86475ef8bca1b9192883d873c8ea3 data/c/tags/item/buds.json
+42d51981295dd6957f767839045145c99d98ed53 data/c/tags/item/clusters.json
 4ec816fd94511f8672228e343f1b5490f8a965ef data/minecraft/tags/item/walls.json

@@ -130,6 +130,15 @@ public final class ModConfig {
                 .translation(LANG_PREFIX + "glowstoneBudsOnGlowstone")
                 .define("glowstoneBudsOnGlowstone", true);
 
+        // 珊瑚母岩：替换珊瑚礁里一块珊瑚的概率（与荧石母岩同一套思路，只是替换对象换成礁石）
+        public static final ModConfigSpec.DoubleValue CORAL_BUDDING_CHANCE = BUILDER
+                .comment(
+                        "Chance (0.0–1.0) that a naturally generated coral reef gets one of its coral blocks replaced",
+                        "with the coral budding block of the same colour.",
+                        "0.0 = never, 1.0 = every reef.")
+                .translation(LANG_PREFIX + "coralBuddingChance")
+                .defineInRange("coralBuddingChance", 0.1, 0.0, 1.0);
+
         static {
             endSection(BUILDER);
         }

@@ -84,7 +84,9 @@ final class GenerationInfoReader {
             if (extent != null) {
                 rows.add(Row.line(extent));
             }
-        } else {
+        } else if (!spec.generateInWorld()) {
+            // 只有「不生成」的家族才说「不能自然生成」：荧石、珊瑚这类开着世界生成、却没有自己的
+            // placed_feature 的家族是靠替换原版生成物出现的，来源交给下面的 origin.<id> 手写说明
             rows.add(Row.note(Component.translatable(LANG + "generation.none")));
         }
 

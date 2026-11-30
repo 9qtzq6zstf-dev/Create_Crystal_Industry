@@ -29,6 +29,20 @@ public final class ModFeatures {
             FEATURES.register("flammable_ice",
                     () -> new FlammableIceFeature(NoneFeatureConfiguration.CODEC));
 
+    // 珊瑚母岩：三种珊瑚形状的「原版特征 + 替换一块珊瑚」版本，整体覆写
+    // minecraft:warm_ocean_vegetation 那个配置（见 data/minecraft/worldgen/configured_feature/）
+    public static final DeferredHolder<Feature<?>, CoralTreeBuddingFeature> CORAL_TREE_BUDDING =
+            FEATURES.register("coral_tree_budding",
+                    () -> new CoralTreeBuddingFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final DeferredHolder<Feature<?>, CoralClawBuddingFeature> CORAL_CLAW_BUDDING =
+            FEATURES.register("coral_claw_budding",
+                    () -> new CoralClawBuddingFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final DeferredHolder<Feature<?>, CoralMushroomBuddingFeature> CORAL_MUSHROOM_BUDDING =
+            FEATURES.register("coral_mushroom_budding",
+                    () -> new CoralMushroomBuddingFeature(NoneFeatureConfiguration.CODEC));
+
     private ModFeatures() {
     }
 

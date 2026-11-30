@@ -204,6 +204,9 @@ public final class BuddingFamilies {
             ore("emerald", ToolTier.IRON, GrowthSpeed.NORMAL,
                     () -> Blocks.EMERALD_ORE, () -> Blocks.DEEPSLATE_EMERALD_ORE, () -> Blocks.EMERALD_BLOCK),
 
+            // 经验母岩：晶簇掉机械动力的经验颗粒，母岩与晶簇都像荧石母岩一样发光
+            experience(),
+
             echo(),
             quartz(),
             ancientDebris(),
@@ -417,6 +420,19 @@ public final class BuddingFamilies {
                 () -> Blocks.GLOWSTONE, NETHER_GROWTH, appearance));
     }
 
+    /**
+     * 经验母岩：晶簇掉机械动力的经验颗粒。
+     * <p>
+     * 「发光」直接照荧石母岩那一档：各级芽 3 / 7 / 11，晶簇与母岩 15，所以整条晶簇在暗处也能自己照亮。
+     * 生长规则与普通母岩一致（不需要水、不需要能量），不参与自然生成。
+     */
+    private static RegisteredFamily experience() {
+        Appearance appearance = new Appearance(GLOWSTONE_BUD_LIGHT, GLOWSTONE_CLUSTER_LIGHT, null,
+                BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null, List.of(), false);
+        return register(new BuddingFamily("experience", BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
+                () -> externalBlock("create:experience_block"), PLAIN_GROWTH, appearance));
+    }
+
     /** 可燃冰母岩：只有目标格含水才生长；冰音效 + 蓝冰摩擦 */
     private static RegisteredFamily flammableIce() {
         Growth growth = new Growth(GrowthRule.SUBMERGED, LightRequirement.ANY,
@@ -449,6 +465,10 @@ public final class BuddingFamilies {
      * 另外注册一块失活母岩 {@code dead_<id>_budding}：母岩六个邻格都没有水时，会像原版珊瑚块那样
      * 在 60–100 tick 后换成它（见 {@code CoralBuddingBlock}）；它没有任何功能、也没有方块实体。
      * 活化走本家族的侵染转化（半径 2）：失活的珊瑚、珊瑚块、珊瑚扇与失活母岩都会变回对应的活方块。
+     * <p>
+     * 自然生成与荧石母岩同一套：原版珊瑚礁由 {@code minecraft:warm_ocean_vegetation} 生成，本模组把那个
+     * 配置换成珊瑚树 / 珊瑚爪 / 珊瑚菇三个子类（{@code worldgen/CoralTreeBuddingFeature} 等），礁石长好后
+     * 按配置里的 {@code coralBuddingChance} 把最底下的一块珊瑚换成同色母岩，所以它只出现在珊瑚礁里。
      */
     private static RegisteredFamily coral(String id) {
         Growth growth = new Growth(GrowthRule.SUBMERGED, LightRequirement.ANY,
@@ -456,7 +476,7 @@ public final class BuddingFamilies {
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
                 BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
         CoralGrowth coral = new CoralGrowth(externalBlock(id), externalBlock(id + "_wall_fan"));
-        RegisteredFamily family = register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, false, null,
+        RegisteredFamily family = register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, true, null,
                 false, () -> externalBlock(id + "_block"), growth, appearance, false, coral));
 
         // 侵染活化：周围半径 2 格内的失活珊瑚变回对应活珊瑚；失活珊瑚母岩变回本母岩（output 缺席 = 自身）

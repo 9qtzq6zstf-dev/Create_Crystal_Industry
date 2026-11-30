@@ -189,7 +189,28 @@ public final class BuddingInfoCollector {
         rows.add(Row.header(section("generation")));
         rows.addAll(GenerationInfoReader.rows(spec));
 
+        if (stages.isEmpty() && spec.coral() != null) {
+            return coralInfo(block, spec.coral(), rows);
+        }
         return info(block, stages, rows);
+    }
+
+    /**
+     * 无阶段家族（珊瑚母岩）：页面上没有晶簇可画，就把母岩顶面会长出来的珊瑚摆上去，
+     * 产物栏位放珊瑚物品。
+     * <p>
+     * 珊瑚类方块默认 {@code WATERLOGGED=true}，模型不看这个属性；{@link BuddingInfoCategory}
+     * 会把它摆到母岩顶面那一格，于是看起来就是长在母岩上的样子。侧面长出来的是墙扇，
+     * 原版墙扇没有对应物品，进不了产物栏位，只登记进检索列表。
+     */
+    private static BuddingInfo coralInfo(Block budding, BuddingFamily.CoralGrowth coral, List<Row> rows) {
+        Block plant = coral.coral();
+        // 珊瑚本身走产物栏位（可见栏位天然参与检索），这里只补母岩与没有物品的墙扇
+        List<ItemStack> lookup = new ArrayList<>(2);
+        addItem(lookup, budding);
+        addItem(lookup, coral.fan());
+        return new BuddingInfo(displayState(budding), plant.defaultBlockState(), itemOf(plant),
+                List.copyOf(lookup), List.copyOf(rows));
     }
 
     /**
@@ -400,6 +421,12 @@ public final class BuddingInfoCollector {
             addItem(items, stage);
         }
         return List.copyOf(items);
+    }
+
+    /** 方块对应的物品；本来就没有物品的方块（墙扇一类）返回空栈 */
+    private static ItemStack itemOf(Block block) {
+        Item item = block.asItem();
+        return item == Items.AIR ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
     private static void addItem(List<ItemStack> items, Block block) {

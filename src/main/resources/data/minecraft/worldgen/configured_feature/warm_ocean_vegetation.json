@@ -1,0 +1,28 @@
+{
+    "type": "minecraft:simple_random_selector",
+    "config": {
+        "features": [
+            {
+                "feature": {
+                    "type": "create_crystal_industry:coral_tree_budding",
+                    "config": {}
+                },
+                "placement": []
+            },
+            {
+                "feature": {
+                    "type": "create_crystal_industry:coral_claw_budding",
+                    "config": {}
+                },
+                "placement": []
+            },
+            {
+                "feature": {
+                    "type": "create_crystal_industry:coral_mushroom_budding",
+                    "config": {}
+                },
+                "placement": []
+            }
+        ]
+    }
+}

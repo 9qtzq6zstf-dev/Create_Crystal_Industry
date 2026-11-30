@@ -42,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseCoralWallFanBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -231,7 +232,8 @@ public class YunxianJeiPlugin implements IModPlugin {
      * 配方是从<b>客户端</b>配方管理器读的——那里是服务端同步过来的那一批，所以页面显示的就是服务器上
      * 真正生效的转化（整合包改过配方也看得出来）。配方里是方块集合与"变成本母岩自身"，而 JEI 的槽
      * 只认物品栈，所以在这里展开：输入的标签摊成成员（JEI 在一个槽里轮播，每个成员都能被单独检索）、
-     * 空产物换成母岩自己。方块没有物品的整条跳过——空 ItemStack 会让 JEI 报错。
+     * 空产物换成母岩自己。方块没有物品的整条跳过——空 ItemStack 会让 JEI 报错；
+     * 珊瑚墙扇那一类也一并略过（见 {@link #isWallFanReplacement}），页面里只剩普通珊瑚扇一条。
      * <p>
      * 还没进世界（没有 level）时返回空表：进世界后 JEI 会再调一次 {@code registerRecipes}。
      */
@@ -264,6 +266,11 @@ public class YunxianJeiPlugin implements IModPlugin {
             }
             String ownerId = BuddingConversions.ownerIdOf(recipe.budding());
             for (BuddingConversionRecipe.Replacement replacement : recipe.replacements()) {
+                // 墙扇没有物品，摊平后只会退化成「珊瑚扇」的样子，与普通扇那条在页面里看着重复。
+                // 规则本身保留：游戏里母岩侧面长出来的就是墙扇，缺了它墙上的失活扇永远活不过来
+                if (isWallFanReplacement(replacement)) {
+                    continue;
+                }
                 List<ItemStack> inputs = new ArrayList<>();
                 for (Holder<Block> input : replacement.input()) {
                     ItemStack item = itemOf(input.value());
@@ -286,6 +293,25 @@ public class YunxianJeiPlugin implements IModPlugin {
     private static ItemStack itemOf(Block block) {
         Item item = block.asItem();
         return item == Items.AIR ? ItemStack.EMPTY : item.getDefaultInstance();
+    }
+
+    /**
+     * 这条规则是不是在动珊瑚墙扇。
+     * <p>
+     * 墙扇方块<b>没有</b>对应物品（原版 {@code Items} 里只有普通珊瑚扇），而 JEI 的槽只认物品栈，
+     * 摊平时它只能退化成普通珊瑚扇的样子——页面里于是出现两条看着一样的「失活珊瑚扇 → 珊瑚扇」。
+     * 墙扇这条规则本身必须留着：珊瑚母岩侧面长出来的就是墙扇，缺了它墙上的失活扇永远活不过来。
+     */
+    private static boolean isWallFanReplacement(BuddingConversionRecipe.Replacement replacement) {
+        if (replacement.output().filter(block -> block instanceof BaseCoralWallFanBlock).isPresent()) {
+            return true;
+        }
+        for (Holder<Block> input : replacement.input()) {
+            if (input.value() instanceof BaseCoralWallFanBlock) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
