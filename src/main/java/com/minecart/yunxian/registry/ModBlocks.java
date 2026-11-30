@@ -2,6 +2,7 @@ package com.minecart.yunxian.registry;
 
 import com.minecart.yunxian.*;
 import com.minecart.yunxian.block.AcceleratorBlock;
+import com.minecart.yunxian.block.CreativeAcceleratorBlock;
 import com.minecart.yunxian.block.CrystalBatteryBlock;
 import com.minecart.yunxian.block.FlammableIceSlurryBlock;
 import com.minecart.yunxian.block.FlammableSundaeBlock;
@@ -262,6 +263,14 @@ public final class ModBlocks {
     //催生器
     public static final DeferredBlock<Block> ACCELERATOR = registerBlock("accelerator",
             () -> new AcceleratorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .noOcclusion()
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)));
+
+    // 创造催生器：无需能量，外观复用电力催生器但无连接纹理
+    public static final DeferredBlock<Block> CREATIVE_ACCELERATOR = registerBlock("creative_accelerator",
+            () -> new CreativeAcceleratorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .noOcclusion()
                     .isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)

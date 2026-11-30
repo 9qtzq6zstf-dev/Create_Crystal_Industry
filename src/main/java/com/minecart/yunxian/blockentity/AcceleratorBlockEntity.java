@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -70,8 +71,23 @@ public class AcceleratorBlockEntity extends BlockEntity implements IEnergyStorag
     private boolean sawCrops;
 
     public AcceleratorBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.ACCELERATOR.get(), pos, state);
+        this(ModBlockEntities.ACCELERATOR.get(), pos, state);
+    }
+
+    /** 供子类（如创造催生器）用自己的方块实体类型构造。 */
+    protected AcceleratorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
         energyStorage = new EnergyStorage(MAX_ENERGY, MAX_RECEIVE, MAX_ENERGY);
+    }
+
+    /** 创造催生器这类变体可以关掉电力结算；默认需要能量。 */
+    protected boolean requiresEnergy() {
+        return true;
+    }
+
+    /** 是否加入相邻催生器的共享电量网络；创造催生器不加入。 */
+    protected boolean joinsEnergyNetwork() {
+        return true;
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
@@ -87,22 +103,24 @@ public class AcceleratorBlockEntity extends BlockEntity implements IEnergyStorag
 
         int stored = getEnergyStored();
 
-        // 完全没有能量：关闭并返回
-        if (stored <= 0) {
-            if (state.getValue(AcceleratorBlock.POWERED)) {
-                level.setBlock(pos, state.setValue(AcceleratorBlock.POWERED, false), 3);
+        if (requiresEnergy()) {
+            // 完全没有能量：关闭并返回
+            if (stored <= 0) {
+                if (state.getValue(AcceleratorBlock.POWERED)) {
+                    level.setBlock(pos, state.setValue(AcceleratorBlock.POWERED, false), 3);
+                }
+                return;
             }
-            return;
-        }
 
-        // 残电不足一次操作：直接扣光到 0，不执行催生
-        if (stored < ENERGY_COST_PER_OPERATION) {
-            drainNetwork(stored);
-            if (state.getValue(AcceleratorBlock.POWERED)) {
-                level.setBlock(pos, state.setValue(AcceleratorBlock.POWERED, false), 3);
+            // 残电不足一次操作：直接扣光到 0，不执行催生
+            if (stored < ENERGY_COST_PER_OPERATION) {
+                drainNetwork(stored);
+                if (state.getValue(AcceleratorBlock.POWERED)) {
+                    level.setBlock(pos, state.setValue(AcceleratorBlock.POWERED, false), 3);
+                }
+                setChanged();
+                return;
             }
-            setChanged();
-            return;
         }
 
         // 足额：正常消耗并催生
@@ -128,7 +146,9 @@ public class AcceleratorBlockEntity extends BlockEntity implements IEnergyStorag
             sawCrops = YunxianAdvancements.awardForCrops(serverLevel, pos);
         }
 
-        drainNetwork(ENERGY_COST_PER_OPERATION);
+        if (requiresEnergy()) {
+            drainNetwork(ENERGY_COST_PER_OPERATION);
+        }
         setChanged();
     }
 
@@ -244,7 +264,7 @@ public class AcceleratorBlockEntity extends BlockEntity implements IEnergyStorag
 
     /** 取当前网络；缓存按 {@link #topologyVersion} 失效，重建后把同一份缓存分给所有成员。 */
     private Network network() {
-        if (level == null || level.isClientSide || isRemoved()) {
+        if (!joinsEnergyNetwork() || level == null || level.isClientSide || isRemoved()) {
             return new Network(topologyVersion, List.of(this));
         }
         if (cachedNetwork != null && cachedNetwork.version() == topologyVersion) {
@@ -280,7 +300,8 @@ public class AcceleratorBlockEntity extends BlockEntity implements IEnergyStorag
                 if (!seen.add(next) || !level.hasChunkAt(next)) {
                     continue;
                 }
-                if (level.getBlockEntity(next) instanceof AcceleratorBlockEntity other && !other.isRemoved()) {
+                if (level.getBlockEntity(next) instanceof AcceleratorBlockEntity other
+                        && !other.isRemoved() && other.joinsEnergyNetwork()) {
                     members.add(other);
                     queue.add(next);
                 }

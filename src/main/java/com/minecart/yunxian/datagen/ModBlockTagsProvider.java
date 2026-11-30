@@ -61,6 +61,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.SMALL_FLAMMABLE_ICE_BRICKS.get(), ModBlocks.SMALL_FLAMMABLE_ICE_BRICK_SLAB.get(),
                 ModBlocks.SMALL_FLAMMABLE_ICE_BRICK_STAIRS.get(), ModBlocks.SMALL_FLAMMABLE_ICE_BRICK_WALL.get(),
                 ModBlocks.ACCELERATOR.get(),
+                ModBlocks.CREATIVE_ACCELERATOR.get(),
                 ModBlocks.SMART_DRILL.get(), ModBlocks.MECHANICAL_ACCELERATOR.get(),
                 ModBlocks.MECHANICAL_CLEANER.get(), ModBlocks.CRYSTAL_BATTERY.get(),
                 ModBlocks.PRESSURE_RELIEF_HATCH.get(), ModBlocks.SMART_PRESSURE_RELIEF_HATCH.get(),

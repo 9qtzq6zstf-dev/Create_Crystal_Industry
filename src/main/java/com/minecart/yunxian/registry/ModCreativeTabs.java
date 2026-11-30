@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                         }
 
                         output.accept(ModBlocks.ACCELERATOR.get());
+                        output.accept(ModBlocks.CREATIVE_ACCELERATOR.get());
                         output.accept(ModBlocks.MECHANICAL_ACCELERATOR.get());
                         output.accept(ModBlocks.SMART_DRILL.get());
                         output.accept(ModBlocks.MECHANICAL_CLEANER.get());

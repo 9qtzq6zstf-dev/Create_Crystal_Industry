@@ -35,6 +35,12 @@ public final class ModBlockEntities {
                     ModBlocks.ACCELERATOR.get()
             ).build(null));
 
+    public static final Supplier<BlockEntityType<CreativeAcceleratorBlockEntity>> CREATIVE_ACCELERATOR =
+            BLOCK_ENTITIES.register("creative_accelerator", () -> BlockEntityType.Builder.of(
+                    CreativeAcceleratorBlockEntity::new,
+                    ModBlocks.CREATIVE_ACCELERATOR.get()
+            ).build(null));
+
     /**
      * 加速器方块实体的工厂：AnvilCraft 在场时用其电网子类，否则用纯 FE 版本。
      * <p>

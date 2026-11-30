@@ -1,0 +1,8 @@
+{
+    "parent": "create_crystal_industry:block/accelerator/accelerator",
+    "textures": {
+        "0": "create_crystal_industry:block/creative_accelerator/casing",
+        "1": "create_crystal_industry:block/creative_accelerator/overlay",
+        "particle": "create_crystal_industry:block/creative_accelerator/casing"
+    }
+}

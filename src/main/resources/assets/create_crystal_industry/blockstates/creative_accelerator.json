@@ -1,0 +1,12 @@
+{
+    "multipart": [
+        {
+            "when": {"powered": "false"},
+            "apply": {"model": "create_crystal_industry:block/creative_accelerator/creative_accelerator"}
+        },
+        {
+            "when": {"powered": "true"},
+            "apply": {"model": "create_crystal_industry:block/creative_accelerator/creative_accelerator_powered"}
+        }
+    ]
+}

@@ -45,7 +45,7 @@ public class AcceleratorBlock extends BaseEntityBlock implements IWrenchable {
     }
 
     @Override
-    protected MapCodec<AcceleratorBlock> codec() {
+    protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
 
@@ -112,11 +112,16 @@ public class AcceleratorBlock extends BaseEntityBlock implements IWrenchable {
         return ModBlockEntities.createAccelerator(pos, state);
     }
 
+    /** 本方块使用的方块实体类型；子类（创造催生器）覆盖成自己的类型。 */
+    protected BlockEntityType<?> tickerType() {
+        return ModBlockEntities.ACCELERATOR.get();
+    }
+
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        if (level.isClientSide() || type != ModBlockEntities.ACCELERATOR.get()) {
+        if (level.isClientSide() || type != tickerType()) {
             return null;
         }
         return (tickLevel, pos, tickState, blockEntity) -> {
