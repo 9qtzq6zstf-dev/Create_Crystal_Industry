@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "minecraft:bubble_coral"
+  },
+  "result": {
+    "id": "minecraft:dead_bubble_coral"
+  }
+}

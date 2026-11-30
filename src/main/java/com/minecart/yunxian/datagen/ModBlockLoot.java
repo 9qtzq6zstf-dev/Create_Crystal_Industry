@@ -40,6 +40,10 @@ public class ModBlockLoot extends BlockLootSubProvider {
                 continue;
             }
             add(family.budding().get(), createSingleItemTable(family.spec().buddingDrop().get()));
+            // 失活珊瑚母岩是普通方块，掉自己
+            if (family.deadBudding() != null) {
+                add(family.deadBudding().get(), createSingleItemTable(family.deadBudding().get()));
+            }
             if (!family.hasStages()) {
                 continue; // 珊瑚母岩没有芽与晶簇
             }
@@ -62,6 +66,9 @@ public class ModBlockLoot extends BlockLootSubProvider {
                 continue;
             }
             blocks.add(family.budding().get());
+            if (family.deadBudding() != null) {
+                blocks.add(family.deadBudding().get());
+            }
             if (!family.hasStages()) {
                 continue; // 珊瑚母岩没有芽与晶簇
             }

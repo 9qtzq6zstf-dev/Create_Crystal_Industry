@@ -1,0 +1,28 @@
+{
+  "type": "create_crystal_industry:budding_conversion",
+  "budding": "create_crystal_industry:bubble_coral_budding",
+  "chance": 4,
+  "radius": 2,
+  "replacements": [
+    {
+      "input": "minecraft:dead_bubble_coral",
+      "output": "minecraft:bubble_coral"
+    },
+    {
+      "input": "minecraft:dead_bubble_coral_block",
+      "output": "minecraft:bubble_coral_block"
+    },
+    {
+      "input": "minecraft:dead_bubble_coral_fan",
+      "output": "minecraft:bubble_coral_fan"
+    },
+    {
+      "input": "minecraft:dead_bubble_coral_wall_fan",
+      "output": "minecraft:bubble_coral_wall_fan"
+    },
+    {
+      "input": "create_crystal_industry:dead_bubble_coral_budding"
+    }
+  ],
+  "targeted": true
+}

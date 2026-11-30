@@ -28,7 +28,8 @@ import net.minecraft.world.level.block.Block;
  * 矿物块→母岩自身都只是它的两条配方，不再分两类写死的规则。
  * <p>
  * <b>一条配方 = 一条规则</b>，不是一对 A→B：母岩每个随机刻按 {@code chance} 掷一次骰，
- * 命中后在半径 {@code radius} 内随机取一格、再按 {@code replacements} 的顺序取第一条匹配的写入。
+ * 命中后在半径 {@code radius} 内取一格、再按 {@code replacements} 的顺序取第一条匹配的写入
+ * （默认随机取一格；{@code targeted} 为 true 时改成先收齐匹配格再挑一格）。
  * 所以「石头→铁矿石」与「深板岩→深层铁矿石」共用同一次掷骰——拆成两条配方会让矿石产出翻倍，
  * 也打乱随机数消耗顺序（那是对外契约，见 {@code BuddingRecipes}）。
  * <p>
@@ -41,12 +42,22 @@ import net.minecraft.world.level.block.Block;
  * @param radius       取格半径：{@code 2r+1} 的立方体去掉中心
  * @param gated        命中后还要过一道付费钩子（远古残骸的熔岩、福鲁伊克斯的 AE）
  * @param replacements 替换规则，按顺序取第一条匹配的
+ * @param targeted     命中后先把半径内真正匹配的格子收齐、再从中挑一格写入；默认 false = 随机取格。
+ *                     珊瑚母岩用这一档：水里/空气占了半径内绝大多数格子，随机取格的命中率被稀释到
+ *                     百分之一量级，玩家观感就是"永远不转化"
  */
 public record BuddingConversionRecipe(Block budding,
                                       int chance,
                                       int radius,
                                       boolean gated,
-                                      List<Replacement> replacements) implements Recipe<RecipeInput> {
+                                      List<Replacement> replacements,
+                                      boolean targeted) implements Recipe<RecipeInput> {
+
+    /** 旧写法（不指定取格方式）——脚本与既有调用点不必跟着改 */
+    public BuddingConversionRecipe(Block budding, int chance, int radius, boolean gated,
+                                   List<Replacement> replacements) {
+        this(budding, chance, radius, gated, replacements, false);
+    }
 
     /**
      * 一条替换：把 {@code input} 里的方块换成 {@code output}。
@@ -87,9 +98,12 @@ public record BuddingConversionRecipe(Block budding,
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("chance").forGetter(BuddingConversionRecipe::chance),
             Codec.intRange(0, MAX_RADIUS).fieldOf("radius").forGetter(BuddingConversionRecipe::radius),
             Codec.BOOL.optionalFieldOf("gated", false).forGetter(BuddingConversionRecipe::gated),
+            // 取格方式：不写即 false（随机取格），只有珊瑚母岩这类"目标稀疏"的家族才写 true
+            Codec.BOOL.optionalFieldOf("targeted", false).forGetter(BuddingConversionRecipe::targeted),
             Replacement.CODEC.codec().listOf().fieldOf("replacements")
                     .forGetter(BuddingConversionRecipe::replacements)
-    ).apply(instance, BuddingConversionRecipe::new));
+    ).apply(instance, (budding, chance, radius, gated, targeted, replacements) ->
+            new BuddingConversionRecipe(budding, chance, radius, gated, replacements, targeted)));
 
     /**
      * 配方要同步给客户端（{@code isSpecial} 也不例外），这个编解码器写错就是连接被踢、
@@ -101,8 +115,10 @@ public record BuddingConversionRecipe(Block budding,
                     ByteBufCodecs.VAR_INT, BuddingConversionRecipe::chance,
                     ByteBufCodecs.VAR_INT, BuddingConversionRecipe::radius,
                     ByteBufCodecs.BOOL, BuddingConversionRecipe::gated,
+                    ByteBufCodecs.BOOL, BuddingConversionRecipe::targeted,
                     Replacement.STREAM_CODEC.apply(ByteBufCodecs.list()), BuddingConversionRecipe::replacements,
-                    BuddingConversionRecipe::new);
+                    (budding, chance, radius, gated, targeted, replacements) ->
+                            new BuddingConversionRecipe(budding, chance, radius, gated, replacements, targeted));
 
     /** 概率基数必须 ≥ 1，否则 {@code RandomSource#nextInt} 会当场抛异常 */
     public BuddingConversionRecipe {

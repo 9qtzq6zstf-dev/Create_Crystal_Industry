@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "create_crystal_industry:block/tube_coral/dead_tube_coral_budding"
+    }
+  }
+}

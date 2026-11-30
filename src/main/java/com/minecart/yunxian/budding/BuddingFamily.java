@@ -392,15 +392,31 @@ public record BuddingFamily(
      * {@code budding_conversion} 配方 JSON；<b>运行时读的是配方，不是这两个 record</b>
      * ——所以改一条转化既可以改家族表再跑数据生成，也可以直接在整合包里覆盖那份 JSON。
      */
-    public record BlockConversion(int chance, int radius, List<Replacement> replacements, boolean energyGated) {
+    public record BlockConversion(int chance, int radius, List<Replacement> replacements, boolean energyGated,
+                                  boolean targeted) {
+
+        /** 旧写法：随机取格 */
+        public BlockConversion(int chance, int radius, List<Replacement> replacements, boolean energyGated) {
+            this(chance, radius, replacements, energyGated, false);
+        }
 
         public static BlockConversion of(int chance, int radius, Replacement... replacements) {
-            return new BlockConversion(chance, radius, List.of(replacements), false);
+            return new BlockConversion(chance, radius, List.of(replacements), false, false);
         }
 
         /** 该转化同样需要支付生长能量（福鲁伊克斯传播） */
         public BlockConversion gated() {
-            return new BlockConversion(chance, radius, replacements, true);
+            return new BlockConversion(chance, radius, replacements, true, targeted);
+        }
+
+        /**
+         * 取格方式改成"先收齐半径内真正匹配的格子，再从中挑一格"。
+         * <p>
+         * 给目标稀疏的家族用（珊瑚母岩周围大多是水/空气，随机取格的命中率被稀释到百分之一量级）；
+         * 普通矿石家族周围全是可替换的石头，随机取格就是对的，不要开。
+         */
+        public BlockConversion targeting() {
+            return new BlockConversion(chance, radius, replacements, energyGated, true);
         }
     }
 
