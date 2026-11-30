@@ -2,7 +2,9 @@ package com.minecart.yunxian.client.budding;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -39,7 +41,8 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
  * 染色走 {@link RegisterColorHandlersEvent.Block} + {@code BlockColor}。
  * <p>
  * 只对「没有芽/簇阶段」的家族（珊瑚母岩）生效：它们的底图就是自己掉落物的那张方块贴图，
- * 例如 {@code minecraft:block/tube_coral_block}。
+ * 例如 {@code minecraft:block/tube_coral_block}。失活的珊瑚母岩用同一套叠加层，
+ * 底图是原版的失活珊瑚块（{@code minecraft:block/dead_tube_coral_block}）。
  */
 @EventBusSubscriber(modid = Yunxian.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class CoralOverlayTint {
@@ -56,6 +59,31 @@ public final class CoralOverlayTint {
     private CoralOverlayTint() {
     }
 
+    /** 一块要染色的方块与它自己的底图（活母岩：原版珊瑚块；失活母岩：原版失活珊瑚块） */
+    private record TintedBlock(Block block, ResourceLocation texture) {
+    }
+
+    /**
+     * 参与染色的方块清单：每块珊瑚母岩 + 它的失活形态。
+     * 方块在注册完成后才能 {@code get()}，所以这里每次现取（只在客户端初始化与资源重载时调用）。
+     */
+    private static List<TintedBlock> tintedBlocks() {
+        List<TintedBlock> tinted = new ArrayList<>();
+        for (BuddingFamilies.RegisteredFamily family : BuddingFamilies.ALL) {
+            // 只处理真的注册了、并且没有芽/簇阶段的家族（即珊瑚母岩）
+            if (!family.isRegistered() || family.hasStages()) {
+                continue;
+            }
+            tinted.add(new TintedBlock(family.budding().get(), baseTextureOf(family)));
+            if (family.deadBudding() != null) {
+                Block dead = family.deadBudding().get();
+                tinted.add(new TintedBlock(dead,
+                        ResourceLocation.withDefaultNamespace("block/dead_" + family.spec().id() + "_block")));
+            }
+        }
+        return tinted;
+    }
+
     // ==================== 注册 ====================
 
     @SubscribeEvent
@@ -65,12 +93,8 @@ public final class CoralOverlayTint {
 
     @SubscribeEvent
     public static void onRegisterBlockColors(RegisterColorHandlersEvent.Block event) {
-        for (BuddingFamilies.RegisteredFamily family : BuddingFamilies.ALL) {
-            // 只处理真的注册了、并且没有芽/簇阶段的家族（即珊瑚母岩）
-            if (!family.isRegistered() || family.hasStages()) {
-                continue;
-            }
-            Block block = family.budding().get();
+        for (TintedBlock tinted : tintedBlocks()) {
+            Block block = tinted.block();
             event.register((state, level, pos, tintIndex) -> tintOf(block), block);
         }
     }
@@ -81,11 +105,8 @@ public final class CoralOverlayTint {
      */
     @SubscribeEvent
     public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
-        for (BuddingFamilies.RegisteredFamily family : BuddingFamilies.ALL) {
-            if (!family.isRegistered() || family.hasStages()) {
-                continue;
-            }
-            Block block = family.budding().get();
+        for (TintedBlock tinted : tintedBlocks()) {
+            Block block = tinted.block();
             event.register((stack, tintIndex) -> tintOf(block), block.asItem());
         }
     }
@@ -104,17 +125,12 @@ public final class CoralOverlayTint {
         public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources,
                                               ProfilerFiller prepareProfiler, ProfilerFiller reloadProfiler,
                                               Executor background, Executor game) {
-            // 读图放在准备阶段：只有 5 张小图，直接同步读即可
+            // 读图放在准备阶段：只有 10 张小图，直接同步读即可
             Map<Block, Integer> computed = new HashMap<>();
-            for (BuddingFamilies.RegisteredFamily family : BuddingFamilies.ALL) {
-                if (!family.isRegistered() || family.hasStages()) {
-                    continue;
-                }
-                Block block = family.budding().get();
-                ResourceLocation texture = baseTextureOf(family);
-                Integer color = darkestColor(resources, texture);
+            for (TintedBlock tinted : tintedBlocks()) {
+                Integer color = darkestColor(resources, tinted.texture());
                 if (color != null) {
-                    computed.put(block, color);
+                    computed.put(tinted.block(), color);
                 }
             }
             // 等其它监听器准备完，再在主线程整体换表
@@ -172,14 +188,14 @@ public final class CoralOverlayTint {
                     if (alpha <= ALPHA_THRESHOLD) {
                         continue;
                     }
-                    
+
                     int r = pixel & 0xFF;
                     int g = (pixel >>> 8) & 0xFF;
                     int b = (pixel >>> 16) & 0xFF;
-                    
+
                     // 使用 Rec. 601 标准计算感知亮度
                     double luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-                    
+
                     if (luminance < minLuminance) {
                         minLuminance = luminance;
                         darkestR = r;
@@ -198,7 +214,7 @@ public final class CoralOverlayTint {
             LOGGER.warn("珊瑚叠加层取色失败：{} 没有不透明像素", png);
             return null;
         }
-        
+
         return 0xFF000000 | (darkestR << 16) | (darkestG << 8) | darkestB;
     }
 }

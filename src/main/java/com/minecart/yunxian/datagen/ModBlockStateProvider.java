@@ -60,6 +60,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 continue; // AE2 缺席时福鲁伊克斯家族不存在
             }
             buddingBlock(family);
+            // 珊瑚母岩另有一块失活形态：模型同一套，只把底基换成原版失活珊瑚块
+            if (family.deadBudding() != null) {
+                deadBuddingBlock(family);
+            }
             // 珊瑚母岩没有阶段：只注册母岩自己，没有芽与晶簇的模型
             if (!family.hasStages()) {
                 continue;
@@ -91,7 +95,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile model;
         String textureDir = TEXTURE_DIR + id + "/";
         if (!family.hasStages()) {
-            model = coralBuddingModel(modelPath, id);
+            model = coralBuddingModel(modelPath, mcLoc("block/" + id + "_block"));
         } else if (column) {
             model = models().cubeColumn(modelPath,
                     modLoc(textureDir + name + "_side"),
@@ -124,28 +128,43 @@ public class ModBlockStateProvider extends BlockStateProvider {
     }
 
     /**
+     * 失活珊瑚母岩：与活母岩同一套 {@code neoforge:composite} 模型，只把底基那层换成原版
+     * 失活珊瑚块（{@code minecraft:block/dead_<id>_block}），叠加层与染色方式完全不变。
+     * <p>
+     * 它没有方块实体，也没有任何生长/转化功能，所以只有方块模型与物品模型两件事。
+     */
+    private void deadBuddingBlock(RegisteredFamily family) {
+        String id = family.spec().id();
+        String name = "dead_" + family.spec().buddingId();
+        simpleBlockWithItem(family.deadBudding().get(),
+                coralBuddingModel("block/" + id + "/" + name, mcLoc("block/dead_" + id + "_block")));
+    }
+
+    /**
      * 珊瑚母岩：底基是原版珊瑚块（也就是它的掉落物），顶面与四个侧面再叠一层通用晶纹。
      * <p>
      * 原版模型里一个面只能挂一张贴图，所以这里用 {@code neoforge:composite} 叠两个子模型：
      * {@code base} 在 {@code minecraft:solid} 层铺整块珊瑚块，{@code overlay} 在
-     * {@code minecraft:translucent} 层只铺朝上的五个面、贴图取 {@code budding/general/} 下的两张。
-     * 两个子模型都正好占满 0~16，<b>不</b>往外扩：谁先谁后由渲染层保证（不透明先写深度、
-     * 半透明再做混合），不需要靠几何外扩去抢顺序。一旦外扩，相邻方块的两个半透明壳会互相
-     * 扎进对方、顶面还会重叠一层，交界处就会露出一条极细的透明缝。
+     * {@code minecraft:translucent} 层只铺朝上的五个面、贴 {@code textures/block/common/} 下的
+     * 两张通用灰度晶纹。两个子模型都正好占满 0~16，<b>不</b>往外扩：谁先谁后由渲染层保证
+     * （不透明先写深度、半透明再做混合），不需要靠几何外扩去抢顺序。一旦外扩，相邻方块的两个
+     * 半透明壳会互相扎进对方、顶面还会重叠一层，交界处就会露出一条极细的透明缝。
      * <p>
-     * 叠加层的 60% 不透明度烘在贴图自带的 alpha 里，模型<b>不</b>写 {@code neoforge_data.color}：
-     * 这样资源包作者只替换这两张 PNG 就能同时决定花纹与透明度，不必连模型 JSON 一起覆盖；
-     * 代价是改图时要自己保留 alpha，纯实心像素会让叠层变成不透明。
-     * {@code translucent} 渲染层必须保留，否则实心与 cutout 渲染层会丢掉 alpha。
+     * 叠加层五个面都带 {@code tintindex: 0}：颜色不写死，由客户端 {@code CoralOverlayTint}
+     * 从底基那张原版贴图里取最暗像素现算（活母岩跟珊瑚块走、失活母岩跟失活珊瑚块走），
+     * 所以资源包替换底图时花纹颜色会一起变。
      * <p>
      * 底基引用原版贴图而不是我们自己的图，材质包替换珊瑚块贴图时这里会一起变。
      * <p>
      * 父模型必须继承 {@code minecraft:block/block}：物品栏与手持的显示变换（{@code display}）
      * 都在这个父模型里，缺了它方块物品会按未变换的立方体渲染——物品栏里像一张平铺贴图、
      * 拿在手上大得离谱。
+     *
+     * @param modelPath    模型输出路径（{@code block/<家族>/<名字>}）
+     * @param coralTexture 底基那一层用的方块贴图：活母岩是 {@code minecraft:block/<id>_block}，
+     *                     失活母岩是 {@code minecraft:block/dead_<id>_block}
      */
-    private BlockModelBuilder coralBuddingModel(String modelPath, String id) {
-        ResourceLocation coralTexture = mcLoc("block/" + id + "_block");
+    private BlockModelBuilder coralBuddingModel(String modelPath, ResourceLocation coralTexture) {
         BlockModelBuilder model = models().getBuilder(modelPath)
                 .parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", coralTexture);

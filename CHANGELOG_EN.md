@@ -18,6 +18,7 @@ section at the top.
 
 - Added Tube, Horn, Fire, Brain and Bubble Coral Budding blocks; while submerged in water, they grow corals on their top face and coral fans on their four sides.
 - Flammable Ice Slurry now supplies cooling time to the Breeze Cooler, and holding its bucket allows pouring it in directly.
+- Electric Accelerators can draw power from an AnvilCraft power grid at 1 kW per 100 FE/t, and keep running the old way when no grid is connected.
 
 ### Fixed
 

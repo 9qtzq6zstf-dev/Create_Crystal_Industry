@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "blocks",
+  "cookingtime": 100,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "minecraft:tube_coral_block"
+  },
+  "result": {
+    "id": "minecraft:dead_tube_coral_block"
+  }
+}

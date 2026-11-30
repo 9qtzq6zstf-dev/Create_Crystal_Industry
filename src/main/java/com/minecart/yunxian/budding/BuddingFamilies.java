@@ -94,6 +94,17 @@ public final class BuddingFamilies {
     /** 回响母岩：生长位亮度必须低于此值（即完全无光）才生长 */
     private static final int ECHO_GROWTH_LIGHT_THRESHOLD = 1;
 
+    /**
+     * 珊瑚母岩：把周围失活珊瑚活化回来的概率基数与半径（与回响母岩的转化同档）。
+     * 每随机刻有 1/CORAL_REVIVE_CHANCE 概率触发一次：先收齐半径 CORAL_REVIVE_RADIUS 内所有失活珊瑚，
+     * 再从中随机挑一格换成对应的活珊瑚；失活珊瑚母岩也靠这条规则变回珊瑚母岩。
+     * <p>
+     * 这里用 {@link BuddingFamily.BlockConversion#targeting()} 而不是随机取格：珊瑚母岩周围大多是水与空气，
+     * 半径 2 的 125 格里往往只有十几格是失活珊瑚，随机取格会把实际命中率稀释到百分之一量级。
+     */
+    private static final int CORAL_REVIVE_CHANCE = 4;
+    private static final int CORAL_REVIVE_RADIUS = 2;
+
     /** 无光家族的芽/簇亮度（母岩自身发光会挡住它自己的生长位） */
     private static final int DARK_LIGHT = 0;
 
@@ -433,7 +444,11 @@ public final class BuddingFamilies {
      *   <li>母岩被打碎掉 {@code minecraft:<id>_block}（与其他母岩掉「低一档」的规矩一致）。</li>
      * </ul>
      * 三档芽与晶簇不注册（见 {@link BuddingFamily#hasStages()}），所以数据生成、JEI 页面与
-     * 创造标签都会把它当成「只有一块方块」的家族。
+     * 创造标签都会把它当成「没有阶段」的家族。
+     * <p>
+     * 另外注册一块失活母岩 {@code dead_<id>_budding}：母岩六个邻格都没有水时，会像原版珊瑚块那样
+     * 在 60–100 tick 后换成它（见 {@code CoralBuddingBlock}）；它没有任何功能、也没有方块实体。
+     * 活化走本家族的侵染转化（半径 2）：失活的珊瑚、珊瑚块、珊瑚扇与失活母岩都会变回对应的活方块。
      */
     private static RegisteredFamily coral(String id) {
         Growth growth = new Growth(GrowthRule.SUBMERGED, LightRequirement.ANY,
@@ -441,8 +456,22 @@ public final class BuddingFamilies {
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
                 BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
         CoralGrowth coral = new CoralGrowth(externalBlock(id), externalBlock(id + "_wall_fan"));
-        return register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
-                () -> externalBlock(id + "_block"), growth, appearance, false, coral));
+        RegisteredFamily family = register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, false, null,
+                false, () -> externalBlock(id + "_block"), growth, appearance, false, coral));
+
+        // 侵染活化：周围半径 2 格内的失活珊瑚变回对应活珊瑚；失活珊瑚母岩变回本母岩（output 缺席 = 自身）
+        declareConversions(id + "_budding", List.of(
+                BlockConversion.of(CORAL_REVIVE_CHANCE, CORAL_REVIVE_RADIUS,
+                        Replacement.of(() -> externalBlock("minecraft:dead_" + id),
+                                () -> externalBlock("minecraft:" + id)),
+                        Replacement.of(() -> externalBlock("minecraft:dead_" + id + "_block"),
+                                () -> externalBlock("minecraft:" + id + "_block")),
+                        Replacement.of(() -> externalBlock("minecraft:dead_" + id + "_fan"),
+                                () -> externalBlock("minecraft:" + id + "_fan")),
+                        Replacement.of(() -> externalBlock("minecraft:dead_" + id + "_wall_fan"),
+                                () -> externalBlock("minecraft:" + id + "_wall_fan")),
+                        Replacement.toSelf(family.deadBudding())).targeting()));
+        return family;
     }
 
     /** 福鲁伊克斯母岩：只在 AE2 存在时注册；生长与传播都要求 AE 供电 */
@@ -471,15 +500,18 @@ public final class BuddingFamilies {
     private static RegisteredFamily register(BuddingFamily spec) {
         // AE2 缺席时整条家族不存在（连方块都不注册，标签与创造标签自然也不会提到它）
         if (spec.ae2Gated() && !ModBlocks.AE2_LOADED) {
-            return new RegisteredFamily(spec, null, null, null, null, null);
+            return new RegisteredFamily(spec, null, null, null, null, null, null);
         }
 
         CoralGrowth coral = spec.coral();
         if (coral != null) {
+            // 失活形态先注册：母岩离水后要用它换掉自己（见 CoralBuddingBlock）
+            DeferredBlock<Block> deadBudding = ModBlocks.registerBlock("dead_" + spec.buddingId(),
+                    () -> new Block(buddingProperties(spec)), familyItem(spec));
             DeferredBlock<Block> budding = ModBlocks.registerBlock(spec.buddingId(),
-                    () -> new CoralBuddingBlock(spec, buddingProperties(spec), coral),
+                    () -> new CoralBuddingBlock(spec, buddingProperties(spec), coral, deadBudding),
                     (block, properties) -> new CoralBuddingItem(block, properties));
-            return new RegisteredFamily(spec, budding, null, null, null, null);
+            return new RegisteredFamily(spec, budding, null, null, null, null, deadBudding);
         }
 
         DeferredBlock<Block> smallBud = stage(spec, Stage.SMALL_BUD);
@@ -491,7 +523,7 @@ public final class BuddingFamilies {
                 () -> newBuddingBlock(spec, buddingProperties(spec), smallBud, mediumBud, largeBud, cluster),
                 familyItem(spec));
 
-        return new RegisteredFamily(spec, budding, smallBud, mediumBud, largeBud, cluster);
+        return new RegisteredFamily(spec, budding, smallBud, mediumBud, largeBud, cluster, null);
     }
 
     private static DeferredBlock<Block> stage(BuddingFamily spec, Stage stage) {
@@ -625,13 +657,17 @@ public final class BuddingFamilies {
     /**
      * 表里一条已注册的家族：{@code spec} 是「特点」，其余是注册出来的方块。
      * AE2 缺席时被 gate 掉的家族整条为 null（{@link #isRegistered()} 为 false）。
+     * <p>
+     * {@code deadBudding} 只有珊瑚母岩有：它是离水失活后的那块无功能方块
+     * （{@code dead_<家族 id>_budding}），其余家族恒为 null。
      */
     public record RegisteredFamily(BuddingFamily spec,
                                    DeferredBlock<Block> budding,
                                    DeferredBlock<Block> smallBud,
                                    DeferredBlock<Block> mediumBud,
                                    DeferredBlock<Block> largeBud,
-                                   DeferredBlock<Block> cluster) {
+                                   DeferredBlock<Block> cluster,
+                                   @Nullable DeferredBlock<Block> deadBudding) {
 
         public boolean isRegistered() {
             return budding != null;
@@ -658,12 +694,18 @@ public final class BuddingFamilies {
             };
         }
 
-        /** 该家族的全部方块，顺序：母岩 → 小/中/大芽 → 晶簇；无阶段家族只有母岩自己 */
+        /**
+         * 该家族的全部方块，顺序：母岩 → 小/中/大芽 → 晶簇；无阶段家族只有母岩自己，
+         * 有失活形态的家族（珊瑚母岩）再跟一块失活母岩。
+         */
         public List<DeferredBlock<Block>> blocks() {
             if (!isRegistered()) {
                 return List.of();
             }
-            return hasStages() ? List.of(budding, smallBud, mediumBud, largeBud, cluster) : List.of(budding);
+            if (hasStages()) {
+                return List.of(budding, smallBud, mediumBud, largeBud, cluster);
+            }
+            return deadBudding == null ? List.of(budding) : List.of(budding, deadBudding);
         }
     }
 }

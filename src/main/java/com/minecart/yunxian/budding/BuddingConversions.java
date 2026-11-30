@@ -21,6 +21,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,9 @@ import org.slf4j.LoggerFactory;
  * <b>判定顺序与随机数消耗顺序是对外契约</b>：每条规则先掷一次概率、再取三连位置，与历史实现逐位一致；
  * 改顺序会改变所有母岩的手感，也会让附属模组的行为跟着变。规则顺序因此<b>按配方 id 排序</b>固定下来
  * ——配方管理器返回的顺序不保证稳定，而同一个存档两次会话必须跑出同一套随机数消耗。
+ * <p>
+ * 唯一的例外是配方自己声明 {@code targeted} 的规则（目前只有珊瑚母岩）：命中后不取三连位置，而是先把
+ * 半径内真正匹配的格子收齐、再多掷一次挑一个。目标稀疏的场合（周围全是水与空气）只有这种取法才有手感。
  * <p>
  * 配置统一管着<b>全部</b>转化（不分"石头→矿石"与"变成母岩"两类）：总开关关掉、或这块母岩不在名单里，
  * 它就什么都不做——随机数照旧消耗，只是不写方块（见 {@link #allowed}）。
@@ -68,7 +72,7 @@ public final class BuddingConversions {
     }
 
     /** 一条已解析的规则 */
-    public record Prepared(int chance, int radius, boolean energyGated, List<Target> targets) {
+    public record Prepared(int chance, int radius, boolean energyGated, boolean targeted, List<Target> targets) {
     }
 
     /** 一条已解析的替换：匹配即写入 {@code output}（"替换为本母岩自身"已在解析时展开） */
@@ -112,7 +116,8 @@ public final class BuddingConversions {
                 targets.add(new Target(
                         state -> input.contains(state.getBlock().builtInRegistryHolder()), output));
             }
-            prepared.add(new Prepared(recipe.chance(), recipe.radius(), recipe.gated(), List.copyOf(targets)));
+            prepared.add(new Prepared(recipe.chance(), recipe.radius(), recipe.gated(), recipe.targeted(),
+                    List.copyOf(targets)));
         }
         return List.copyOf(prepared);
     }
@@ -135,9 +140,46 @@ public final class BuddingConversions {
         }
     }
 
+    /**
+     * 结算一次命中的转化：取一个目标格，按 {@code targets} 的顺序找第一条匹配的写入。
+     * <p>
+     * 两种取格方式：
+     * <ul>
+     *   <li>默认（{@code targeted=false}）：在 {@code (2r+1)³-1} 个格子里随机挑一格，挑不中这次就没有转化。
+     *       矿石母岩周围大多是可替换的石头，随机取格既快又不额外消耗随机数。</li>
+     *   <li>{@code targeted=true}：先把半径内真正匹配的格子收齐，再从中随机挑一格。目标稀疏的家族
+     *       （珊瑚母岩周围大多是水/空气）必须这样，否则命中率被稀释到百分之一量级。</li>
+     * </ul>
+     */
     private static void apply(ServerLevel level, BlockPos pos, RandomSource random, Prepared conversion,
                               @Nullable BuddingGrowthEngine.GrowthGate gate, boolean allowed) {
         int radius = conversion.radius();
+        if (conversion.targeted()) {
+            // 配置停掉了这块母岩：这一次不写世界，也不额外消耗随机数
+            if (!allowed) {
+                return;
+            }
+            List<BlockPos> matches = new ArrayList<>();
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dy = -radius; dy <= radius; dy++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) {
+                            continue;
+                        }
+                        BlockPos candidate = pos.offset(dx, dy, dz);
+                        if (matchesAny(conversion.targets(), level.getBlockState(candidate))) {
+                            matches.add(candidate);
+                        }
+                    }
+                }
+            }
+            if (matches.isEmpty()) {
+                return;
+            }
+            write(level, pos, matches.get(random.nextInt(matches.size())), conversion, gate);
+            return;
+        }
+
         BlockPos targetPos = pos.offset(
                 random.nextInt(2 * radius + 1) - radius,
                 random.nextInt(2 * radius + 1) - radius,
@@ -149,7 +191,12 @@ public final class BuddingConversions {
         if (!allowed) {
             return;
         }
+        write(level, pos, targetPos, conversion, gate);
+    }
 
+    /** 在 {@code targetPos} 上按顺序找第一条匹配的替换并写入；一条都不匹配就什么都不做 */
+    private static void write(ServerLevel level, BlockPos pos, BlockPos targetPos, Prepared conversion,
+                              @Nullable BuddingGrowthEngine.GrowthGate gate) {
         BlockState targetState = level.getBlockState(targetPos);
         for (Target target : conversion.targets()) {
             if (!target.matches().test(targetState)) {
@@ -158,7 +205,7 @@ public final class BuddingConversions {
             if (conversion.energyGated() && gate != null && !gate.canGrow(level, pos)) {
                 return;
             }
-            level.setBlockAndUpdate(targetPos, target.output());
+            level.setBlockAndUpdate(targetPos, withSharedProperties(targetState, target.output()));
             // 矿石母岩侵蚀出矿石 / 回响母岩蔓延出幽匿 / 粗铁块被传染成新的母岩
             // ——这一条也是"母岩会自己扩张"的关键。
             // 要"看得见"才发：自然生成的母岩遍布地下，只按 24 格距离发的话，
@@ -168,6 +215,36 @@ public final class BuddingConversions {
                     : YunxianAdvancements.BUDDING_MOTHERLODE);
             return;
         }
+    }
+
+    private static boolean matchesAny(List<Target> targets, BlockState state) {
+        for (Target target : targets) {
+            if (target.matches().test(state)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 产物取默认状态，再把与原料<b>同名</b>的属性沿用原料的取值——只换方块、不换状态。
+     * <p>
+     * 珊瑚这一档离不开它：{@code minecraft:dead_<色>_coral} 与 {@code ..._wall_fan} 都带
+     * {@code WATERLOGGED}（默认 {@code true}）以及墙扇的 {@code FACING}（默认 {@code NORTH}）。
+     * 照搬默认状态的话，干地上的失活珊瑚会被活化成"含水"的珊瑚；贴在别的墙上的墙扇朝向被掰回北面，
+     * 写进世界后 {@code canSurvive} 不成立、立刻弹掉——看起来就像"没被侵染"。
+     * <p>
+     * 其余家族（石头 → 矿石、母岩 → 母岩）的原料与产物没有同名属性，行为不变。
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static BlockState withSharedProperties(BlockState from, BlockState to) {
+        BlockState result = to;
+        for (Property property : to.getProperties()) {
+            if (from.hasProperty(property)) {
+                result = result.setValue(property, (Comparable) from.getValue(property));
+            }
+        }
+        return result;
     }
 
     /**

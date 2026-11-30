@@ -60,7 +60,8 @@ public class ModRecipeProvider extends RecipeProvider {
                     replacements.add(toRecipeReplacement(replacement));
                 }
                 BuddingConversionRecipe recipe = new BuddingConversionRecipe(budding,
-                        conversion.chance(), conversion.radius(), conversion.energyGated(), replacements);
+                        conversion.chance(), conversion.radius(), conversion.energyGated(),
+                        replacements, conversion.targeted());
                 output.withConditions(conditionsFor(recipe)).accept(recipeId(buddingId, conversion), recipe, null);
             }
         });

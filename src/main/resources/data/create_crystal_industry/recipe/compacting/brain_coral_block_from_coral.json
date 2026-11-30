@@ -1,0 +1,22 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "item": "minecraft:brain_coral"
+    },
+    {
+      "item": "minecraft:brain_coral"
+    },
+    {
+      "item": "minecraft:brain_coral"
+    },
+    {
+      "item": "minecraft:brain_coral"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:brain_coral_block"
+    }
+  ]
+}

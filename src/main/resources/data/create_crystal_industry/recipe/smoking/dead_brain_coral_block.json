@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "blocks",
+  "cookingtime": 100,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "minecraft:brain_coral_block"
+  },
+  "result": {
+    "id": "minecraft:dead_brain_coral_block"
+  }
+}

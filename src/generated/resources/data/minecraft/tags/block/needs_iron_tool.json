@@ -37,9 +37,14 @@
     "create_crystal_industry:redstone_large_bud",
     "create_crystal_industry:redstone_cluster",
     "create_crystal_industry:tube_coral_budding",
+    "create_crystal_industry:dead_tube_coral_budding",
     "create_crystal_industry:horn_coral_budding",
+    "create_crystal_industry:dead_horn_coral_budding",
     "create_crystal_industry:fire_coral_budding",
+    "create_crystal_industry:dead_fire_coral_budding",
     "create_crystal_industry:brain_coral_budding",
-    "create_crystal_industry:bubble_coral_budding"
+    "create_crystal_industry:dead_brain_coral_budding",
+    "create_crystal_industry:bubble_coral_budding",
+    "create_crystal_industry:dead_bubble_coral_budding"
   ]
 }
