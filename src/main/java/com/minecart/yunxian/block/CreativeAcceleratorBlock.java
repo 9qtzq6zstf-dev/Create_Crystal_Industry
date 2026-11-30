@@ -22,6 +22,9 @@ public class CreativeAcceleratorBlock extends AcceleratorBlock {
 
     public CreativeAcceleratorBlock(Properties properties) {
         super(properties);
+        // 创造催生器没有“未启动”状态：默认即为 powered=true，
+        // 避免放下后、第一次 tick 之前先渲染一帧未启动模型。
+        registerDefaultState(defaultBlockState().setValue(POWERED, true));
     }
 
     @Override
