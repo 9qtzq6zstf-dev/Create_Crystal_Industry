@@ -22,12 +22,14 @@ section at the top.
 - Added Experience Ore and Deepslate Experience Ore; mining one drops 8 Experience Nuggets and Fortune applies. The Experience Budding block now turns nearby stone and deepslate into the matching ore.
 - Flammable Ice Slurry now supplies cooling time to the Breeze Cooler, and holding its bucket allows pouring it in directly.
 - Electric Accelerators can draw power from an AnvilCraft power grid at 1 kW per 100 FE/t, and keep running the old way when no grid is connected.
+- Added an Airflow Resistance enchanted book to the mod's creative tab.
 
 ### Fixed
 
 - Since Fluid Logistics updated, Flammable Ice Slurry, its products and Flammable Ice blocks were no longer accepted as coolant fuel by the Snow Golem Freezer; support is now restored for both old and new versions of Fluid Logistics.
 - Switching off or taking off the Night Vision Goggles only withdraws the goggles' own night vision; night vision the player already had is left alone, infinite-duration night vision included.
 - While Frozen or Scorching Cold, the frost flakes around the player no longer shoot away at an angle; they now drift down in place.
+- Airflow Resistance can now be obtained in survival from the enchanting table, librarian book trades, loot, and mob and villager equipment.
 
 ## 1.0.12 · 2026-11-24
 

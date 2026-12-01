@@ -4,14 +4,18 @@ import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingFamilies.RegisteredFamily;
 import com.simibubi.create.AllCreativeModeTabs;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -60,6 +64,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RESONANCE_FILTER.get());
                         output.accept(ModItems.ECHO_SPYGLASS.get());
                         output.accept(ModItems.NIGHT_VISION_GOGGLES.get());
+                        // 「气流抵抗」附魔书：附魔本身是数据驱动的，这里给创造模式一本现成的书
+                        acceptAirflowResistanceBook(parameters, output);
                         // 可燃冰沙：桶与瓶。沙方块本身跟细雪一样没有物品形态，所以只陈列这两件
                         // （它的正途是先注成瓶，再让机械手蘸岩浆膏压成圣代）
                         output.accept(ModItems.FLAMMABLE_ICE_SLURRY_BUCKET.get());
@@ -88,6 +94,22 @@ public final class ModCreativeTabs {
         for (var extra : family.spec().appearance().tabExtras()) {
             output.accept(extra.get());
         }
+    }
+
+    /**
+     * 把「气流抵抗」附魔书放进本模组的创造模式标签页。
+     * <p>
+     * 附魔在 1.21 是数据驱动的，注册表里只有 {@link ModEnchantments#AIRFLOW_RESISTANCE}
+     * 这个键；这里在标签页构建时把它解析成 {@link Holder}，再交给原版的
+     * {@link EnchantedBookItem#createForEnchantment} 生成带 {@code stored_enchantments}
+     * 组件的书。
+     */
+    private static void acceptAirflowResistanceBook(CreativeModeTab.ItemDisplayParameters parameters,
+                                                    CreativeModeTab.Output output) {
+        Holder<Enchantment> enchantment = parameters.holders()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(ModEnchantments.AIRFLOW_RESISTANCE);
+        output.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment, 1)));
     }
 
     /**
