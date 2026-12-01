@@ -1,0 +1,16 @@
+{
+  "type": "create_crystal_industry:budding_conversion",
+  "budding": "create_crystal_industry:experience_budding",
+  "chance": 20,
+  "radius": 1,
+  "replacements": [
+    {
+      "input": "minecraft:stone",
+      "output": "create_crystal_industry:experience_ore"
+    },
+    {
+      "input": "minecraft:deepslate",
+      "output": "create_crystal_industry:deepslate_experience_ore"
+    }
+  ]
+}

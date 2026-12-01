@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create_crystal_industry:budding_conversion",
+  "budding": "create_crystal_industry:experience_budding",
+  "chance": 25000,
+  "radius": 1,
+  "replacements": [
+    {
+      "input": "create:experience_block"
+    }
+  ]
+}

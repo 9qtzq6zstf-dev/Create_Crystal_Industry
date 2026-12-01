@@ -19,6 +19,7 @@ section at the top.
 - Added Tube, Horn, Fire, Brain and Bubble Coral Budding blocks; while submerged in water, they grow corals on their top face and coral fans on their four sides.
 - Coral Budding blocks now generate naturally in warm ocean coral reefs, replacing the bottom-most coral block of a reef with the budding block of the same colour.
 - Added the Experience Budding block; its clusters drop Create's Experience Nuggets.
+- Added Experience Ore and Deepslate Experience Ore; mining one drops 8 Experience Nuggets and Fortune applies. The Experience Budding block now turns nearby stone and deepslate into the matching ore.
 - Flammable Ice Slurry now supplies cooling time to the Breeze Cooler, and holding its bucket allows pouring it in directly.
 - Electric Accelerators can draw power from an AnvilCraft power grid at 1 kW per 100 FE/t, and keep running the old way when no grid is connected.
 

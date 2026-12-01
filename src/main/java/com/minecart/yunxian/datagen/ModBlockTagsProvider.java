@@ -65,7 +65,9 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.SMART_DRILL.get(), ModBlocks.MECHANICAL_ACCELERATOR.get(),
                 ModBlocks.MECHANICAL_CLEANER.get(), ModBlocks.CRYSTAL_BATTERY.get(),
                 ModBlocks.PRESSURE_RELIEF_HATCH.get(), ModBlocks.SMART_PRESSURE_RELIEF_HATCH.get(),
-                ModBlocks.RESONANCE_TABLE.get(), ModBlocks.SMART_TEMPERATURE_CHAMBER.get());
+                ModBlocks.RESONANCE_TABLE.get(), ModBlocks.SMART_TEMPERATURE_CHAMBER.get(),
+                // 经验矿两兄弟同样是 requiresCorrectToolForDrops，不进这里挖掘速度与掉落都不对
+                ModBlocks.EXPERIENCE_ORE.get(), ModBlocks.DEEPSLATE_EXPERIENCE_ORE.get());
         // minecraft:walls —— 原版把每一种墙都登记进来。墙的形状与连接不依赖这个标签，
         // 它是给数据包/别的模组认「这是一堵墙」用的约定标签；物品侧由
         // ModItemTagsProvider 用 copy 复制过去（标签不能跨方块/物品互相引用）。
@@ -92,6 +94,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         // 失活母岩抄的是弧光石母岩的属性（于是也带 requiresCorrectToolForDrops），
         // 而弧光石母岩属于 IRON 档，所以这一格的等级得跟着它一起登记——否则同样是什么都不掉
         needsIron.add(ModBlocks.INACTIVE_ARCLIGHT_BUDDING.get());
+        // 经验矿：属性抄原版铁矿石，等级按铁档登记（与经验母岩同一档，挖它需要铁镐以上）
+        needsIron.add(ModBlocks.EXPERIENCE_ORE.get(), ModBlocks.DEEPSLATE_EXPERIENCE_ORE.get());
         IntrinsicTagAppender<Block> needsDiamond = tag(BlockTags.NEEDS_DIAMOND_TOOL);
 
         for (RegisteredFamily family : BuddingFamilies.ALL) {

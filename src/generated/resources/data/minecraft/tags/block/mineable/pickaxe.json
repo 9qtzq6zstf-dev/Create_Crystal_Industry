@@ -29,6 +29,8 @@
     "create_crystal_industry:smart_pressure_relief_hatch",
     "create_crystal_industry:resonance_table",
     "create_crystal_industry:smart_temperature_chamber",
+    "create_crystal_industry:experience_ore",
+    "create_crystal_industry:deepslate_experience_ore",
     "create_crystal_industry:rose_quartz_budding",
     "create_crystal_industry:rose_quartz_small_bud",
     "create_crystal_industry:rose_quartz_medium_bud",

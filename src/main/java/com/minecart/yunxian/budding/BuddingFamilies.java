@@ -425,10 +425,22 @@ public final class BuddingFamilies {
      * <p>
      * 「发光」直接照荧石母岩那一档：各级芽 3 / 7 / 11，晶簇与母岩 15，所以整条晶簇在暗处也能自己照亮。
      * 生长规则与普通母岩一致（不需要水、不需要能量），不参与自然生成。
+     * <p>
+     * 侵染照粗矿母岩那一套：附近的石头与深板岩会变成经验矿石（{@link ModBlocks#EXPERIENCE_ORE} 与
+     * {@link ModBlocks#DEEPSLATE_EXPERIENCE_ORE}），另一条规则把经验块同化成母岩，与矿石家族一致。
      */
     private static RegisteredFamily experience() {
+        List<BlockConversion> conversions = List.of(
+                BlockConversion.of(ORE_CONVERSION_CHANCE, 1,
+                        Replacement.of(() -> Blocks.STONE, ModBlocks.EXPERIENCE_ORE),
+                        Replacement.of(() -> Blocks.DEEPSLATE, ModBlocks.DEEPSLATE_EXPERIENCE_ORE)),
+                BlockConversion.of(SPREAD_CHANCE, SPREAD_RADIUS,
+                        Replacement.toSelf(() -> externalBlock("create:experience_block"))));
+        declareConversions("experience_budding", conversions);
+        // 创造栏追加经验矿石：母岩与芽/晶簇由家族表自己陈列，矿石两兄弟不在家族里
         Appearance appearance = new Appearance(GLOWSTONE_BUD_LIGHT, GLOWSTONE_CLUSTER_LIGHT, null,
-                BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null, List.of(), false);
+                BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null,
+                List.of(ModBlocks.EXPERIENCE_ORE, ModBlocks.DEEPSLATE_EXPERIENCE_ORE), false);
         return register(new BuddingFamily("experience", BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
                 () -> externalBlock("create:experience_block"), PLAIN_GROWTH, appearance));
     }

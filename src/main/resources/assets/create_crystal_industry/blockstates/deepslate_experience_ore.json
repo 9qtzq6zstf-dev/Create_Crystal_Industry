@@ -1,0 +1,5 @@
+{
+    "variants": {
+        "": { "model": "create_crystal_industry:block/experience/deepslate_experience_ore" }
+    }
+}

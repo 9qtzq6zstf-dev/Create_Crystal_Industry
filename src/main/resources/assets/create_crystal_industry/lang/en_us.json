@@ -221,6 +221,8 @@
     "block.create_crystal_industry.experience_medium_bud": "Medium Experience Bud",
     "block.create_crystal_industry.experience_large_bud": "Large Experience Bud",
     "block.create_crystal_industry.experience_cluster": "Experience Cluster",
+    "block.create_crystal_industry.experience_ore": "Experience Ore",
+    "block.create_crystal_industry.deepslate_experience_ore": "Deepslate Experience Ore",
     "create_crystal_industry.fluix_budding.powered": "ME Grid: Powered & Active",
     "create_crystal_industry.fluix_budding.unpowered": "ME Grid: Not powered / no channel",
     "create_crystal_industry.fluix_budding.cost": "Each growth draws AE from the network",

@@ -218,6 +218,33 @@ public final class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BUDDING_AMETHYST)));
 
     /**
+     * 经验矿石的发光等级：矿洞里能看见矿石轮廓，与需求一致。
+     */
+    public static final int EXPERIENCE_ORE_LIGHT = 12;
+
+    /**
+     * 经验矿石：经验母岩侵染石头后的产物，同时也以矿脉形式自然生成（分布照红石矿、数量更少）。
+     * <p>
+     * 属性逐条照抄原版铁矿石（{@code ofFullCopy(Blocks.IRON_ORE)}），只多一项亮度 12。
+     * 挖掘等级由标签决定而不是属性：它带 {@code requiresCorrectToolForDrops}，
+     * 所以必须进 {@code mineable/pickaxe} 与 {@code needs_iron_tool}
+     * （见 {@code ModBlockTagsProvider}），否则挖掉一格都不掉。
+     * <p>
+     * 掉落表是手写的：8 个机械动力的经验颗粒，吃时运
+     * （见 {@code data/create_crystal_industry/loot_table/blocks/experience_ore.json}）。
+     */
+    public static final DeferredBlock<Block> EXPERIENCE_ORE = registerBlock("experience_ore",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)
+                    .lightLevel(state -> EXPERIENCE_ORE_LIGHT)));
+
+    /**
+     * 经验矿石的深板岩变体：除底材与硬度外与 {@link #EXPERIENCE_ORE} 完全一致。
+     */
+    public static final DeferredBlock<Block> DEEPSLATE_EXPERIENCE_ORE = registerBlock("deepslate_experience_ore",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE)
+                    .lightLevel(state -> EXPERIENCE_ORE_LIGHT)));
+
+    /**
      * 电流浆的流体方块：存在的唯一理由是「桶倒下去得有东西可放」，不是给玩家挖的。
      * 它与岩浆块的交互不在本类，而在 {@code ModFluids#registerInteractions()} 里用
      * NeoForge 的流体交互 API 注册（照着原版玄武岩那条写的）。

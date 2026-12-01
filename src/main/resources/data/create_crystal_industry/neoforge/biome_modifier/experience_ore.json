@@ -1,0 +1,8 @@
+{
+    "type": "neoforge:add_features",
+    "biomes": "#minecraft:is_overworld",
+    "features": [
+        "create_crystal_industry:experience_ore"
+    ],
+    "step": "underground_ores"
+}
