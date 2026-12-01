@@ -10,6 +10,7 @@ import com.minecart.yunxian.budding.BuddingFamily;
 import net.minecraft.core.Direction;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
@@ -18,6 +19,8 @@ import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.loaders.CompositeModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 生成全部母岩家族的 blockstate、方块模型与物品模型。
@@ -36,6 +39,11 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  * {@code textures/block/common/} 下的两张通用图（见 {@link #coralBuddingModel}）。
  * 模型仍旧落在 {@code models/block/<家族>/}——两者路径不同，改贴图位置时别把模型路径一起动了。
  * <p>
+ * <b>母岩、晶簇与芽的模型可以被手写模型接管</b>：只要
+ * {@code models/block/budding/<家族>/<文件名>.json} 存在（见 {@link #HAND_MODEL_DIR}），生成的模型
+ * 就只写一行 {@code parent} 指过去，真正的模型由手写文件提供；不存在时照旧内联生成。手写文件在
+ * {@code src/main/resources} 里，{@code runData} 不会覆盖它，改模型不必再重新生成。
+ * <p>
  * <b>贴图必须留在 {@code textures/block/} 之下，不能另起 {@code textures/<别的名字>/}</b>：
  * 方块与物品共用的 {@code minecraft:blocks} 图集，贴图清单只来自
  * {@code assets/minecraft/atlases/blocks.json} 里列出的源（原版就两个目录源：
@@ -48,6 +56,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     /** 母岩家族贴图根目录，不含末尾斜杠；{@code textures/} 之后的相对路径 */
     private static final String TEXTURE_DIR = "block/budding/";
+
+    /**
+     * 手写模型根目录（{@code models/} 之后的相对路径），与 {@link #TEXTURE_DIR} 一一对应。
+     * <p>
+     * 这里放了同名文件就由它接管生成物：生成器只写一行 {@code parent} 指过去。手写文件在
+     * {@code src/main/resources} 里，{@code runData} 不会覆盖它；想恢复自动生成，删掉手写文件
+     * 再跑一次 {@code runData} 即可。新家族不写手写模型也不会出问题。
+     */
+    private static final String HAND_MODEL_DIR = "block/budding/";
 
     public ModBlockStateProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
         super(output, Yunxian.MODID, existingFileHelper);
@@ -92,16 +109,19 @@ public class ModBlockStateProvider extends BlockStateProvider {
         String modelPath = "block/" + id + "/" + name;
         boolean column = spec.buddingModel() == BuddingFamily.BuddingModel.CUBE_COLUMN;
 
-        ModelFile model;
         String textureDir = TEXTURE_DIR + id + "/";
-        if (!family.hasStages()) {
-            model = coralBuddingModel(modelPath, mcLoc("block/" + id + "_block"));
-        } else if (column) {
-            model = models().cubeColumn(modelPath,
-                    modLoc(textureDir + name + "_side"),
-                    modLoc(textureDir + name + "_top"));
-        } else {
-            model = models().cubeAll(modelPath, modLoc(textureDir + name));
+        // 有手写模型就只写一行 parent 指过去，否则照旧内联生成
+        ModelFile model = handModel(modelPath, id, name);
+        if (model == null) {
+            if (!family.hasStages()) {
+                model = coralBuddingModel(modelPath, mcLoc("block/" + id + "_block"));
+            } else if (column) {
+                model = models().cubeColumn(modelPath,
+                        modLoc(textureDir + name + "_side"),
+                        modLoc(textureDir + name + "_top"));
+            } else {
+                model = models().cubeAll(modelPath, modLoc(textureDir + name));
+            }
         }
 
         Block block = family.budding().get();
@@ -112,11 +132,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
         }
 
         String unpoweredPath = modelPath + "_unpowered";
-        ModelFile unpowered = column
-                ? models().cubeColumn(unpoweredPath,
-                        modLoc(textureDir + name + "_side_unpowered"),
-                        modLoc(textureDir + name + "_top_unpowered"))
-                : models().cubeAll(unpoweredPath, modLoc(textureDir + name + "_unpowered"));
+        ModelFile unpowered = handModel(unpoweredPath, id, name + "_unpowered");
+        if (unpowered == null) {
+            unpowered = column
+                    ? models().cubeColumn(unpoweredPath,
+                            modLoc(textureDir + name + "_side_unpowered"),
+                            modLoc(textureDir + name + "_top_unpowered"))
+                    : models().cubeAll(unpoweredPath, modLoc(textureDir + name + "_unpowered"));
+        }
 
         // 必须显式写两条带属性的变体：simpleBlock 那套写出来的空键 "" 会匹配所有状态，
         // 把 fueled=false 一并吞掉，而且 VariantBlockStateBuilder 只在漏状态时才拦，不会报错
@@ -136,8 +159,12 @@ public class ModBlockStateProvider extends BlockStateProvider {
     private void deadBuddingBlock(RegisteredFamily family) {
         String id = family.spec().id();
         String name = "dead_" + family.spec().buddingId();
-        simpleBlockWithItem(family.deadBudding().get(),
-                coralBuddingModel("block/" + id + "/" + name, mcLoc("block/dead_" + id + "_block")));
+        String modelPath = "block/" + id + "/" + name;
+        ModelFile model = handModel(modelPath, id, name);
+        if (model == null) {
+            model = coralBuddingModel(modelPath, mcLoc("block/dead_" + id + "_block"));
+        }
+        simpleBlockWithItem(family.deadBudding().get(), model);
     }
 
     /**
@@ -207,15 +234,36 @@ public class ModBlockStateProvider extends BlockStateProvider {
         return model;
     }
 
+    /**
+     * 手写模型接管：{@code models/block/budding/<家族>/<文件名>.json} 存在时，返回一个只写
+     * {@code parent} 指过去的模型，真正的模型由手写文件提供；不存在时返回 {@code null}，
+     * 调用方照旧内联生成。
+     * <p>
+     * 手写文件在 {@code src/main/resources} 里，{@code runData} 不会覆盖它；缺了它也不会失败，
+     * 新家族不写手写模型照样能生成。生成器只校验手写文件存在，不校验里面的贴图与父模型链——
+     * 那两样写错只会在运行时变成紫黑块或丢掉物品栏的 {@code display} 变换。
+     */
+    @Nullable
+    private ModelFile handModel(String modelPath, String familyId, String fileName) {
+        ResourceLocation hand = modLoc(HAND_MODEL_DIR + familyId + "/" + fileName);
+        if (!models().existingFileHelper.exists(hand, PackType.CLIENT_RESOURCES, ".json", "models")) {
+            return null;
+        }
+        return models().getBuilder(modelPath).parent(models().getExistingFile(hand));
+    }
+
     /** 芽与晶簇：六向变体（不含 waterlogged）+ cross 模型 + 物品模型 */
     private void stageBlock(RegisteredFamily family, Stage stage) {
         String id = family.spec().id();
         String name = family.spec().stageId(stage.key);
         String texture = TEXTURE_DIR + id + "/" + name;
+        String modelPath = "block/" + id + "/" + name;
 
-        BlockModelBuilder model = models()
-                .cross("block/" + id + "/" + name, modLoc(texture))
-                .renderType("cutout");
+        // 有手写模型就只写一行 parent 指过去，否则照旧内联生成
+        ModelFile hand = handModel(modelPath, id, name);
+        ModelFile model = hand != null
+                ? hand
+                : models().cross(modelPath, modLoc(texture)).renderType("cutout");
 
         Block block = family.stage(stage).get();
         getVariantBuilder(block).forAllStatesExcept(state -> {
