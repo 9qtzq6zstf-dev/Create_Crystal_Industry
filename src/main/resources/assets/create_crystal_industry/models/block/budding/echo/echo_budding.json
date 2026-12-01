@@ -1,6 +1,10 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "create_crystal_industry:block/budding/echo/echo_budding"
-  }
+    "render_type": "cutout",
+	"parent": "create_crystal_industry:block/budding/glowstone/glowstone_budding",
+	"ambientocclusion": false,
+	"textures": {
+		"0": "create_crystal_industry:block/budding/echo/echo_budding",
+		"1": "create_crystal_industry:block/budding/echo/echo_crevice",
+		"particle": "create_crystal_industry:block/budding/echo/echo_budding"
+	}
 }

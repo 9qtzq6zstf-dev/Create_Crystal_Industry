@@ -1,6 +1,6 @@
-{
-  "parent": "minecraft:block/cube_all",
+{	  "parent": "create:block/experience_block",
   "textures": {
     "all": "create_crystal_industry:block/budding/experience/experience_budding"
   }
+ }
 }
