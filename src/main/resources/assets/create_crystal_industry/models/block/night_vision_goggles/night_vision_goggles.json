@@ -100,6 +100,19 @@
 				"up": {"uv": [0, 0, 2, 2], "texture": "#0", "tintindex": 1},
 				"down": {"uv": [0, 6, 2, 8], "texture": "#0"}
 			}
+		},
+		{
+			"name": "strap",
+			"from": [12.1, 8.5, 12.1],
+			"to": [3.9, 3, 3.8],
+			"rotation": {"angle": 0, "axis": "y", "origin": [16.2, 13.5, 16.3]},
+			"faces": {
+				"north": {"uv": [16, 11, 8, 16], "rotation": 180, "texture": "#2"},
+				"east": {"uv": [16, 5, 8, 10], "rotation": 180, "texture": "#2"},
+				"south": {"uv": [0, 0, 8, 5], "rotation": 180, "texture": "#2"},
+				"west": {"uv": [8, 5, 16, 10], "rotation": 180, "texture": "#2"},
+				"down": {"uv": [0, 8, 8, 16], "rotation": 180, "texture": "#2"}
+			}
 		}
 	],
 	"display": {
@@ -153,6 +166,7 @@
 			"scope": 0,
 			"color": 0,
 			"children": [3, 4, 5, 6]
-		}
+		},
+		7
 	]
 }
