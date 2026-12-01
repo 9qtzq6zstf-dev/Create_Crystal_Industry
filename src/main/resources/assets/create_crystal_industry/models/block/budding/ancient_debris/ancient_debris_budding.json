@@ -1,7 +1,42 @@
 {
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_budding_top",
-    "side": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_budding_side"
-  }
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "block/block",
+	"ambientocclusion": false,
+	"render_type": "cutout",
+	"textures": {
+		"0": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_budding_side",
+		"1": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_crevice_side",
+		"2": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_budding_top",
+		"3": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_crevice_top",
+		"particle": "create_crystal_industry:block/budding/ancient_debris/ancient_debris_budding_side"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#0"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#0"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#0"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#0"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#2"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#2"}
+			}
+		},
+		{
+			"from": [-0.01, -0.01, -0.01],
+			"to": [16.01, 16.01, 16.01],
+			"shade": false,
+			"rotation": {"angle": 0, "axis": "y", "origin": [7.99, 7.99, 7.99]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#1"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#1"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#1"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#1"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#3"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#3"}
+			}
+		}
+	]
 }
