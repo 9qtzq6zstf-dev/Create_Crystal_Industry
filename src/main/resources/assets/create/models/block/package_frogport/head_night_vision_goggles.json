@@ -5,7 +5,7 @@
 	"textures": {
 		"0": "create:block/port2",
 		"1": "create:block/port",
-		"2": "create_crystal_industry:block/night_vision_froggles",
+		"2": "create_crystal_industry:block/night_vision_goggles/night_vision_froggles",
 		"particle": "create:block/port2"
 	},
 	"elements": [
@@ -98,12 +98,12 @@
 			"to": [12.2, 14.15, 2],
 			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]},
 			"faces": {
-				"north": {"uv": [16, 2, 13, 5], "texture": "#2"},
-				"east": {"uv": [13, 9, 16, 5], "rotation": 270, "texture": "#2"},
-				"south": {"uv": [16, 2, 13, 5], "texture": "#2"},
-				"west": {"uv": [13, 9, 16, 5], "rotation": 90, "texture": "#2"},
+				"north": {"uv": [13, 2, 16, 5], "texture": "#2"},
+				"east": {"uv": [16, 9, 13, 5], "rotation": 270, "texture": "#2"},
+				"south": {"uv": [13, 2, 16, 5], "texture": "#2"},
+				"west": {"uv": [16, 9, 13, 5], "rotation": 90, "texture": "#2"},
 				"up": {"uv": [16, 5, 13, 9], "texture": "#2"},
-				"down": {"uv": [16, 5, 13, 9], "texture": "#2"}
+				"down": {"uv": [13, 5, 16, 9], "texture": "#2"}
 			}
 		},
 		{
@@ -111,7 +111,7 @@
 			"to": [12.32986, 13.25, 1.18178],
 			"rotation": {"angle": -22.5, "axis": "y", "origin": [8, 8, 8]},
 			"faces": {
-				"north": {"uv": [16, 2, 13, 5], "texture": "#2"},
+				"north": {"uv": [13, 2, 16, 5], "texture": "#2"},
 				"east": {"uv": [13, 9, 16, 5], "rotation": 90, "texture": "#2"},
 				"south": {"uv": [16, 2, 13, 5], "texture": "#2"},
 				"west": {"uv": [13, 9, 16, 5], "rotation": 90, "texture": "#2"},
@@ -168,8 +168,8 @@
 			}
 		},
 		{
-			"from": [1, 10.5, 7],
-			"to": [15, 12, 14.99],
+			"from": [1.1, 10.5, 7],
+			"to": [14.9, 12, 14.99],
 			"rotation": {"angle": 0, "axis": "y", "origin": [1, 14, 1]},
 			"faces": {
 				"north": {"uv": [0.01, 1, 2.01, 15], "rotation": 90, "texture": "#2"},
