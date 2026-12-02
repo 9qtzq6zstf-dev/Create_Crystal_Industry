@@ -14,12 +14,24 @@
         "LightningBoltMixin",
         "BasinOperatingBlockEntityMixin",
         "BlazeBurnerBlockEntityMixin",
-        "BeltDeployerCallbacksMixin"
+        "BeltDeployerCallbacksMixin",
+        "FrogportBlockEntityMixin",
+        "ArmBlockEntityMixin",
+        "ArmBlockMixin",
+        "BlazeBurnerBlockMixin"
     ],
     "client": [
         "LevelChunkMixin",
         "BlockEntityBehaviourMixin",
-        "ValueBoxRendererMixin"
+        "ValueBoxRendererMixin",
+        "AbstractVisualMixin",
+        "AbstractBlockEntityVisualMixin",
+        "FrogportRendererMixin",
+        "FrogportVisualMixin",
+        "ArmRendererMixin",
+        "ArmVisualMixin",
+        "BlazeBurnerRendererMixin",
+        "BlazeBurnerVisualMixin"
     ],
     "injectors": {
         "defaultRequire": 1

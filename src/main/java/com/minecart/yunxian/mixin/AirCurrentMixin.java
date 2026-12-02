@@ -2,9 +2,11 @@ package com.minecart.yunxian.mixin;
 
 import java.util.List;
 
+import com.minecart.yunxian.advancement.YunxianAdvancements;
 import com.minecart.yunxian.util.FanImmunityHelper;
 import com.simibubi.create.content.kinetics.fan.AirCurrent;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
@@ -23,6 +25,14 @@ public abstract class AirCurrentMixin {
     @Inject(method = "tickAffectedEntities", at = @At("HEAD"))
     private void yunxian$removeFanImmunePlayers(Level world, CallbackInfo ci) {
         int before = caughtEntities.size();
-        caughtEntities.removeIf(FanImmunityHelper::isImmune);
+        caughtEntities.removeIf(entity -> {
+            if (!FanImmunityHelper.isImmune(entity)) {
+                return false;
+            }
+            if (entity instanceof ServerPlayer player) {
+                YunxianAdvancements.award(player, YunxianAdvancements.GEAR_UNSHAKEN);
+            }
+            return true;
+        });
     }
 }

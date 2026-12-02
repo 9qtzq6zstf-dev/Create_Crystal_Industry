@@ -11,6 +11,7 @@ import com.minecart.yunxian.client.battery.CrystalBatteryModel;
 import com.minecart.yunxian.client.deco.FlammableIceLayeredModel;
 import com.minecart.yunxian.client.deco.FlammableIcePillarModel;
 import com.minecart.yunxian.client.deco.SmartTemperatureChamberModel;
+import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
 import com.minecart.yunxian.client.nightvision.model.NightVisionGogglesModel;
 import com.minecart.yunxian.client.tooltip.GenericTooltipModifier;
 import com.minecart.yunxian.client.echo.CameraSync;
@@ -126,6 +127,12 @@ public class ModRenderers {
         registerPartial(event, MechanicalAcceleratorRenderer.SHAFT);
         registerPartial(event, MechanicalCleanerRenderer.SHAFT);
         registerPartial(event, MechanicalCleanerRenderer.PROPELLER);
+
+        // Create 的护目镜彩蛋（蛙港 / 动力臂 / 烈焰人燃烧室）戴上我们的夜视仪时用的模型。同样必须赶在
+        // 本次烘焙前引用，否则 PartialModel 的 bakedModel 一直是 null（同上面那几个 partial）
+        registerPartial(event, NightVisionGogglePartials.FROGPORT_HEAD);
+        registerPartial(event, NightVisionGogglePartials.ARM_CLAW_BASE);
+        registerPartial(event, NightVisionGogglePartials.BLAZE_GOGGLES_SMALL);
 
         event.register(NIGHT_VISION_GOGGLES_3D);
         event.register(NIGHT_VISION_GOGGLES_3D_ON);

@@ -20,6 +20,7 @@ import com.minecart.yunxian.budding.BuddingOverrides;
 import com.minecart.yunxian.budding.FluidRequirement;
 import com.minecart.yunxian.budding.GrowthDefinition;
 import com.minecart.yunxian.effect.ArclightSource;
+import com.minecart.yunxian.effect.ExperienceParticles;
 import com.minecart.yunxian.integration.ae2.AE2Budding;
 import com.minecart.yunxian.registry.ModBlockEntities;
 
@@ -257,14 +258,18 @@ public class GenericBuddingBlock extends BuddingAmethystBlock implements EntityB
     }
 
     /**
-     * 母岩周围的电火花（目前只有弧光石家族，见 {@code Appearance#sparkParticles()}）。
+     * 母岩周围的粒子，外观由家族声明（见 {@code Appearance#particles()}）：
+     * 弧光石家族是电火花，经验家族是机械动力经验块那种末地烛粒子，其余不冒。
      * 走原版的 {@code animateTick}：只在客户端、只对玩家附近的方块随机调用，
      * 所以这里不需要判断距离，服务端也一次都不会执行。
      */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (family.appearance().sparkParticles()) {
-            ArclightSource.maybeSpark(level, pos, random);
+        switch (family.appearance().particles()) {
+            case ARCLIGHT_SPARKS -> ArclightSource.maybeSpark(level, pos, random);
+            case EXPERIENCE -> ExperienceParticles.maybeBurst(level, pos, random);
+            case NONE -> {
+            }
         }
     }
 

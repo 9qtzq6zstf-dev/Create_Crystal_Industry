@@ -26,6 +26,7 @@ import com.minecart.yunxian.budding.BuddingFamily.Growth;
 import com.minecart.yunxian.budding.BuddingFamily.GrowthRule;
 import com.minecart.yunxian.budding.BuddingFamily.GrowthSpeed;
 import com.minecart.yunxian.budding.BuddingFamily.LightRequirement;
+import com.minecart.yunxian.budding.BuddingFamily.Particles;
 import com.minecart.yunxian.budding.BuddingFamily.Replacement;
 import com.minecart.yunxian.budding.BuddingFamily.ToolTier;
 import com.minecart.yunxian.budding.BuddingFamily.WorldGen;
@@ -151,7 +152,7 @@ public final class BuddingFamilies {
 
     /** 绝大多数母岩共用的外观：沿用原版亮度/音效，使用共享展示 BE */
     private static final Appearance PLAIN_APPEARANCE = new Appearance(INHERIT_BUD_LIGHT, null, null,
-            BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
+            BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), Particles.NONE);
 
     // ==================== 声明收集（数据生成用） ====================
 
@@ -312,7 +313,7 @@ public final class BuddingFamilies {
         // 芽/簇不自发光：一旦发光就会顶掉自己的生长位
         Appearance appearance = new Appearance(
                 List.of(DARK_LIGHT, DARK_LIGHT, DARK_LIGHT), DARK_LIGHT, null,
-                BlockEntityKind.ECHO_DISPLAY, 0, null, null, List.of(), false);
+                BlockEntityKind.ECHO_DISPLAY, 0, null, null, List.of(), Particles.NONE);
         return register(new BuddingFamily("echo", BuddingModel.CUBE_ALL, ToolTier.DIAMOND, true,
                 WorldGen.of("echo_budding_in_sculk", "echo_budding_in_deep_dark"), false,
                 () -> Blocks.SCULK, growth, appearance));
@@ -364,7 +365,7 @@ public final class BuddingFamilies {
         // 方块实体按"定义里有没有流体需求"选（见 GenericBuddingBlock#newBlockEntity），
         // 所以这里用不上专用的 BE 类型，共享展示 BE 只在没罐时才会被建出来
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
-                BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
+                BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), Particles.NONE);
         // 世界生成：下界 Y 8–22 的矿脉（与原版远古残骸同一高度带），自然是空罐，要用得自己浇，见
         // data/create_crystal_industry/worldgen 与 neoforge/biome_modifier 下的同名 JSON
         return register(new BuddingFamily("ancient_debris", BuddingModel.CUBE_COLUMN, ToolTier.DIAMOND, true,
@@ -387,7 +388,8 @@ public final class BuddingFamilies {
         // （藏在 ModBlocks 里的待激活形态，靠雷劈变成上面这块母岩，见 LightningActivation）
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
                 BlockEntityKind.FE_TANK, 0, null, null,
-                List.of(() -> ModItems.ARCLIGHT.get(), () -> ModBlocks.INACTIVE_ARCLIGHT_BUDDING.get()), true);
+                List.of(() -> ModItems.ARCLIGHT.get(), () -> ModBlocks.INACTIVE_ARCLIGHT_BUDDING.get()),
+                Particles.ARCLIGHT_SPARKS);
         return register(new BuddingFamily("arclight", BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
                 () -> ModItems.ARCLIGHT.get(), growth, appearance));
     }
@@ -413,7 +415,7 @@ public final class BuddingFamilies {
     /** 荧石母岩：母岩与各级芽/簇发光；与石英一样只在下界满速 */
     private static RegisteredFamily glowstone() {
         Appearance appearance = new Appearance(GLOWSTONE_BUD_LIGHT, GLOWSTONE_CLUSTER_LIGHT, null,
-                BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null, List.of(), false);
+                BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null, List.of(), Particles.NONE);
         // 世界生成没有自己的 placed_feature：它替换的是原版荧石团（create_crystal_industry:glowstone_budding_blob
         // 覆写了 minecraft:glowstone_extra），所以这里传 null，页面改用语言文件里的手写说明
         return register(new BuddingFamily("glowstone", BuddingModel.CUBE_ALL, ToolTier.NONE, true, null, false,
@@ -440,7 +442,7 @@ public final class BuddingFamilies {
         // 创造栏追加经验矿石：母岩与芽/晶簇由家族表自己陈列，矿石两兄弟不在家族里
         Appearance appearance = new Appearance(GLOWSTONE_BUD_LIGHT, GLOWSTONE_CLUSTER_LIGHT, null,
                 BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null,
-                List.of(ModBlocks.EXPERIENCE_ORE, ModBlocks.DEEPSLATE_EXPERIENCE_ORE), false);
+                List.of(ModBlocks.EXPERIENCE_ORE, ModBlocks.DEEPSLATE_EXPERIENCE_ORE), Particles.EXPERIENCE);
         return register(new BuddingFamily("experience", BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
                 () -> externalBlock("create:experience_block"), PLAIN_GROWTH, appearance));
     }
@@ -454,7 +456,7 @@ public final class BuddingFamilies {
         // 本模组自己的标签页里不再重复放一份
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, SoundType.GLASS,
                 BlockEntityKind.ICE_DISPLAY, 0, SoundType.GLASS, ICE_FRICTION,
-                List.of(() -> ModItems.FLAMMABLE_ICE.get(), () -> ModBlocks.FLAMMABLE_SUNDAE.get()), false);
+                List.of(() -> ModItems.FLAMMABLE_ICE.get(), () -> ModBlocks.FLAMMABLE_SUNDAE.get()), Particles.NONE);
         return register(new BuddingFamily("flammable_ice", BuddingModel.CUBE_ALL, ToolTier.NONE, true,
                 WorldGen.of("flammable_ice", "add_flammable_ice"), false,
                 () -> ModBlocks.FLAMMABLE_ICE_BLOCK.get(), growth, appearance));
@@ -486,7 +488,7 @@ public final class BuddingFamilies {
         Growth growth = new Growth(GrowthRule.SUBMERGED, LightRequirement.ANY,
                 EnergyRequirement.FREE, ClusterKind.STANDARD, 0, GrowthEnvironment.ANY, GrowthSpeed.NORMAL, null);
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
-                BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), false);
+                BlockEntityKind.SHARED_GROWTH, 0, null, null, List.of(), Particles.NONE);
         CoralGrowth coral = new CoralGrowth(externalBlock(id), externalBlock(id + "_wall_fan"));
         RegisteredFamily family = register(new BuddingFamily(id, BuddingModel.CUBE_ALL, ToolTier.IRON, true, null,
                 false, () -> externalBlock(id + "_block"), growth, appearance, false, coral));
@@ -516,7 +518,7 @@ public final class BuddingFamilies {
         Growth growth = new Growth(GrowthRule.STANDARD, LightRequirement.ANY,
                 EnergyRequirement.AE2_GRID, ClusterKind.STANDARD, 0, GrowthEnvironment.ANY, GrowthSpeed.NORMAL, null);
         Appearance appearance = new Appearance(INHERIT_BUD_LIGHT, null, null,
-                BlockEntityKind.AE2_GRID, 0, null, null, List.of(), false);
+                BlockEntityKind.AE2_GRID, 0, null, null, List.of(), Particles.NONE);
         return register(new BuddingFamily("fluix", BuddingModel.CUBE_ALL, ToolTier.STONE, false, null, true,
                 () -> externalBlock("ae2:fluix_block"), growth, appearance));
     }
@@ -595,12 +597,12 @@ public final class BuddingFamilies {
 
     private static YunxianClusterBlock newStageBlock(BuddingFamily spec, Stage stage) {
         BlockBehaviour.Properties properties = stageProperties(spec, stage);
-        boolean sparks = spec.appearance().sparkParticles();
+        Particles particles = spec.appearance().particles();
         if (spec.growth().clusterKind() == ClusterKind.REDSTONE) {
             return new RedstoneClusterBlock(stage.height, stage.aabbOffset, properties, stage.key,
-                    REDSTONE_STAGE_SIGNAL[stage.ordinal()], sparks);
+                    REDSTONE_STAGE_SIGNAL[stage.ordinal()], particles);
         }
-        return new YunxianClusterBlock(stage.height, stage.aabbOffset, properties, stage.key, sparks);
+        return new YunxianClusterBlock(stage.height, stage.aabbOffset, properties, stage.key, particles);
     }
 
     /** 芽/晶簇属性：从对应的原版紫水晶方块拷贝，再按家族覆盖亮度/音效 */

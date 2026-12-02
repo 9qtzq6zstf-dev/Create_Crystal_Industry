@@ -12,7 +12,7 @@ section at the top.
 
 ---
 
-## 1.0.14 · 2026-11-30
+## 1.0.14 · 2026-12-02
 
 ### Added
 
@@ -23,6 +23,9 @@ section at the top.
 - Flammable Ice Slurry now supplies cooling time to the Breeze Cooler, and holding its bucket allows pouring it in directly.
 - Electric Accelerators can draw power from an AnvilCraft power grid at 1 kW per 100 FE/t, and keep running the old way when no grid is connected.
 - Added an Airflow Resistance enchanted book to the mod's creative tab.
+- Added the "Unshaken" advancement, earned by resisting Create's fan airflow through enchantments or other means.
+- The mod's Night Vision Goggles can also be worn on Create's Package Frogports, Mechanical Arms and Blaze Burners, swapping in matching night vision goggles models.
+  - Blaze Burners only swap their appearance while unlit; once lit they keep Create's original goggles.
 
 ### Fixed
 

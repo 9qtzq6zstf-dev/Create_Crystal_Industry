@@ -195,11 +195,23 @@ public record BuddingFamily(
              * （清单见 {@code ModBlocks.FLAMMABLE_ICE_DECO}）。
              */
             List<Supplier<? extends ItemLike>> tabExtras,
-            /**
-             * 方块周围是否冒电火花粒子（弧光石家族为 true）。
-             * 走原版 {@code Block#animateTick}：只在客户端、只对玩家附近的方块调用，不需要自己扫区块。
-             */
-            boolean sparkParticles) {
+            /** 方块周围的粒子外观（见 {@link Particles}）。走原版 {@code Block#animateTick}，不需要自己扫区块 */
+            Particles particles) {
+    }
+
+    /**
+     * 母岩与芽/晶簇周围的粒子外观。
+     * <p>
+     * 全部走原版 {@code Block#animateTick}：只在客户端、只对玩家附近的方块随机调用，
+     * 所以方块类里不需要任何「离玩家多远」的判断，也不需要方块实体或渲染器。
+     */
+    public enum Particles {
+        /** 不冒粒子 */
+        NONE,
+        /** 弧光石家族的电火花，见 {@code ArclightSource#maybeSpark} */
+        ARCLIGHT_SPARKS,
+        /** 机械动力经验块那种末地烛粒子，见 {@code ExperienceParticles#maybeBurst} */
+        EXPERIENCE
     }
 
     // ==================== 珊瑚母岩 ====================

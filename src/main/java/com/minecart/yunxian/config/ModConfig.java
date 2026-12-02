@@ -64,9 +64,20 @@ public final class ModConfig {
                     .define(path, defaultValue);
         }
 
+        /** 经验矿石的生成开关在 {@link #enabled} 里用的键（它不是母岩家族，id 与 TOML 键也不同） */
+        public static final String EXPERIENCE_ORE_GATE = "experience_ore";
+
+        /** 经验矿石的世界生成开关：主世界石头/深板岩里的矿脉 */
+        public static final ModConfigSpec.BooleanValue GENERATE_EXPERIENCE_ORE = BUILDER
+                .comment("Whether experience ore generates in the overworld.")
+                .translation(LANG_PREFIX + "generateExperienceOre")
+                .define("generateExperienceOre", true);
+
         /**
          * 各母岩家族的世界生成开关：由中央定义表派生（{@link BuddingFamilies#ALL} 里
-         * {@code generateInWorld} 为 true 的家族各产出一个 generate_&lt;id&gt; 配置项）。
+         * {@code generateInWorld} 为 true 的家族各产出一个 generate_&lt;id&gt; 配置项），
+         * 另外把不属于母岩家族的经验矿石也挂进同一张表（见 {@link #GENERATE_EXPERIENCE_ORE}），
+         * 让世界生成特征统一用 {@link #enabled} 按 key 查询。
          */
         private static final Map<String, ModConfigSpec.BooleanValue> GENERATE_BUDDING = buildBuddingFlags();
 
@@ -77,10 +88,11 @@ public final class ModConfig {
                     flags.put(family.spec().id(), budding(family.spec().id(), true));
                 }
             }
+            flags.put(EXPERIENCE_ORE_GATE, GENERATE_EXPERIENCE_ORE);
             return Map.copyOf(flags);
         }
 
-        /** 查询某个母岩家族的世界生成开关；未配置该项的家族（如玫瑰石英、福鲁伊克斯）恒为 true */
+        /** 查询某个世界生成开关（母岩家族或经验矿石）；未登记该键的家族（如玫瑰石英、福鲁伊克斯）恒为 true */
         public static boolean enabled(String key) {
             ModConfigSpec.BooleanValue flag = GENERATE_BUDDING.get(key);
             return flag == null || flag.get();

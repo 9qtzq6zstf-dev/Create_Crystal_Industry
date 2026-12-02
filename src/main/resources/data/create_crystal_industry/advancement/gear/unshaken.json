@@ -1,0 +1,26 @@
+{
+  "parent": "create_crystal_industry:root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "create:copper_diving_boots"
+    },
+    "title": {
+      "translate": "advancements.create_crystal_industry.gear.unshaken.title"
+    },
+    "description": {
+      "translate": "advancements.create_crystal_industry.gear.unshaken.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ]
+}

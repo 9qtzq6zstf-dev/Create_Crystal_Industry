@@ -1,6 +1,7 @@
 package com.minecart.yunxian.registry;
 
 import com.minecart.yunxian.Yunxian;
+import com.minecart.yunxian.config.ModConfig;
 import com.minecart.yunxian.worldgen.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -21,6 +22,11 @@ public final class ModFeatures {
     public static final DeferredHolder<Feature<?>, ConfigGatedOreFeature> ECHO_BUDDING_IN_SCULK =
             FEATURES.register("echo_budding_in_sculk",
                     () -> new ConfigGatedOreFeature(OreConfiguration.CODEC, "echo"));
+
+    // 经验矿石：普通矿脉，生成开关走配置 generateExperienceOre
+    public static final DeferredHolder<Feature<?>, ConfigGatedOreFeature> EXPERIENCE_ORE =
+            FEATURES.register("experience_ore",
+                    () -> new ConfigGatedOreFeature(OreConfiguration.CODEC, ModConfig.Common.EXPERIENCE_ORE_GATE));
 
     public static final DeferredHolder<Feature<?>, GlowstoneBuddingBlobFeature> GLOWSTONE_BUDDING_BLOB =
             FEATURES.register("glowstone_budding_blob",

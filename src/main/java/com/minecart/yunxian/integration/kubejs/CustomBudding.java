@@ -14,6 +14,7 @@ import com.minecart.yunxian.block.budding.YunxianClusterBlock;
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingFamilies.RegisteredFamily;
 import com.minecart.yunxian.budding.BuddingFamilies.Stage;
+import com.minecart.yunxian.budding.BuddingFamily;
 import com.minecart.yunxian.budding.BuddingFamily.BlockEntityKind;
 import com.minecart.yunxian.budding.BuddingFamily.LightRequirement;
 import com.minecart.yunxian.budding.BuddingGrowthEngine;
@@ -843,8 +844,9 @@ public final class CustomBudding {
 
         @Override
         public Block createObject() {
-            // 脚本母岩不冒电火花（那是弧光石家族的专属外观，见 BuddingFamily.Appearance）
-            return new YunxianClusterBlock(stage.height, stage.aabbOffset, createProperties(), stage.key, false);
+            // 脚本母岩不冒粒子（那是弧光石与经验家族的专属外观，见 BuddingFamily.Appearance）
+            return new YunxianClusterBlock(stage.height, stage.aabbOffset, createProperties(), stage.key,
+                    BuddingFamily.Particles.NONE);
         }
 
         /**

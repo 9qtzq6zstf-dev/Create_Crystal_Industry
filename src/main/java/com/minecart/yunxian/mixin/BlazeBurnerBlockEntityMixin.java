@@ -1,11 +1,14 @@
 package com.minecart.yunxian.mixin;
 
 import com.minecart.yunxian.Yunxian;
+import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.simibubi.create.api.data.datamaps.BlazeBurnerFuel;
 import com.simibubi.create.api.registry.CreateDataMaps;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -13,8 +16,10 @@ import net.minecraft.world.level.Level;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -65,9 +70,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@code tryUpdateFuel} 客户端与服务端都会跑（客户端那次由 {@code BlazeBurnerBlock#useItemOn} 触发）。
  * 所以这里跟原版尾部一样分岔：客户端只放粒子，服务端才改 NBT、播插入音、刷新方块状态。
  * 放 mixins.json 的 {@code "mixins"} 段——方块实体双端都跑。
+ *
+ * <h2>另一个职责：护目镜彩蛋的「戴的是哪种」标记</h2>
+ * 本类同时实现了 {@link NightVisionGogglesHolder}：在 Create 的 {@code goggles} 旁边多记一份
+ * 「戴的是我们的夜视仪护目镜」，并跟着 {@code write}/{@code read} 一起进 NBT
+ * （键 {@link NightVisionGogglesHolder#NBT_KEY}）。触发点在 {@code BlazeBurnerBlockMixin}，
+ * 渲染在 {@code BlazeBurnerRendererMixin} / {@code BlazeBurnerVisualMixin}。两者互不干扰：
+ * 一个改燃料、一个只读写一个布尔。
  */
 @Mixin(BlazeBurnerBlockEntity.class)
-public abstract class BlazeBurnerBlockEntityMixin {
+public abstract class BlazeBurnerBlockEntityMixin implements NightVisionGogglesHolder {
 
     @Shadow
     protected BlazeBurnerBlockEntity.FuelType activeFuel;
@@ -77,6 +89,27 @@ public abstract class BlazeBurnerBlockEntityMixin {
 
     @Shadow
     protected abstract void playSound();
+
+    /**
+     * 戴在烈焰人头上的是我们的夜视仪护目镜（而不是 Create 原版那把）。
+     * <p>
+     * Create 只记一个 {@code boolean goggles}，不区分种类；这份标记跟着它的 NBT 一起走（键
+     * {@link NightVisionGogglesHolder#NBT_KEY}），客户端按它决定渲染哪一支模型。
+     * 只对小号护目镜（炉子没点着、{@code BLAZE_INERT} 那一支）生效，见
+     * {@code BlazeBurnerRendererMixin} / {@code BlazeBurnerVisualMixin}。
+     */
+    @Unique
+    private boolean yunxian$nightVisionGoggles;
+
+    @Override
+    public boolean yunxian$isNightVisionGoggles() {
+        return yunxian$nightVisionGoggles;
+    }
+
+    @Override
+    public void yunxian$setNightVisionGoggles(boolean value) {
+        yunxian$nightVisionGoggles = value;
+    }
 
     @Inject(method = "tryUpdateFuel", at = @At("HEAD"), cancellable = true)
     private void yunxian$overflowFlammableIce(ItemStack itemStack, boolean forceOverflow, boolean simulate,
@@ -141,5 +174,24 @@ public abstract class BlazeBurnerBlockEntityMixin {
         BlazeBurnerFuel fuel = BuiltInRegistries.ITEM.getData(
                 CreateDataMaps.SUPERHEATED_BLAZE_BURNER_FUELS, key);
         return fuel == null ? -1 : fuel.burnTime();
+    }
+
+    @Inject(
+            method = "write(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V",
+            at = @At("TAIL")
+    )
+    private void yunxian$writeNightVisionGoggles(CompoundTag tag, HolderLookup.Provider registries,
+                                                 boolean clientPacket, CallbackInfo ci) {
+        if (yunxian$nightVisionGoggles)
+            tag.putBoolean(NBT_KEY, true);
+    }
+
+    @Inject(
+            method = "read(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V",
+            at = @At("TAIL")
+    )
+    private void yunxian$readNightVisionGoggles(CompoundTag tag, HolderLookup.Provider registries,
+                                                boolean clientPacket, CallbackInfo ci) {
+        yunxian$nightVisionGoggles = tag.getBoolean(NBT_KEY);
     }
 }

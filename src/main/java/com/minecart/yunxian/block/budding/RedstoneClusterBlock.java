@@ -1,5 +1,7 @@
 package com.minecart.yunxian.block.budding;
 
+import com.minecart.yunxian.budding.BuddingFamily;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -10,8 +12,8 @@ public class RedstoneClusterBlock extends YunxianClusterBlock {
     private final int signalStrength;
 
     public RedstoneClusterBlock(float height, float aabbOffset, BlockBehaviour.Properties properties,
-                                String stageKey, int signalStrength, boolean sparks) {
-        super(height, aabbOffset, properties, stageKey, sparks);
+                                String stageKey, int signalStrength, BuddingFamily.Particles particles) {
+        super(height, aabbOffset, properties, stageKey, particles);
         this.signalStrength = signalStrength;
     }
 

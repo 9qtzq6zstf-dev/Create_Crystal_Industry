@@ -77,6 +77,9 @@ public final class YunxianAdvancements {
     public static final String GEAR_NIGHT_VISION = "gear/night_vision";
     public static final String GEAR_REVEAL = "gear/reveal";
 
+    /** 巍然不动：穿着带「气流抵抗」附魔或 {@code fan_immune} 标签的盔甲抵挡机械动力的风场推力 */
+    public static final String GEAR_UNSHAKEN = "gear/unshaken";
+
     public static final String DEEP_SCULK_SPREAD = "deep/sculk_spread";
     public static final String DEEP_WARDEN = "deep/warden";
 
