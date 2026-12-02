@@ -30,6 +30,8 @@ section at the top.
 - Added the "Unshaken" advancement, earned by resisting Create's fan airflow through enchantments or other means.
 - The mod's Night Vision Goggles can also be worn on Create's Package Frogports, Mechanical Arms and Blaze Burners, swapping in matching night vision goggles models.
   - Blaze Burners only swap their appearance while unlit; once lit they keep Create's original goggles.
+- The mod's Night Vision Goggles can also be worn on the Breeze Cooler, Breeze Chamber, Copper Frogport and Snow Golem Freezer, swapping in matching night vision goggles models.
+  - The Snow Golem Freezer only swaps its appearance while idle, when its head is still the small one.
 
 ### Fixed
 

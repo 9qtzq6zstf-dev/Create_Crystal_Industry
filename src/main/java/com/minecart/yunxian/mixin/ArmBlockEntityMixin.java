@@ -20,8 +20,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <ul>
  *   <li>{@code goggles} 是包可见字段（{@code ArmBlockEntity.java:66}），这里 @Shadow 出来给
  *       {@link MechanicalArmGogglesAccess} 用；</li>
- *   <li>{@code write/read} 是 public / protected，NBT 键 {@code "Goggles"} 由上游照写，我们在 TAIL 旁边
- *       追加 {@link NightVisionGogglesHolder#NBT_KEY}。</li>
+ *   <li>{@code write} 是 public、没有提前返回，在 TAIL 旁边追加
+ *       {@link NightVisionGogglesHolder#NBT_KEY}；</li>
+ *   <li>{@code read} 同理是 protected，但它有一个<b>提前返回</b>：
+ *       {@code ArmBlockEntity.java:555} 的 {@code if (!clientPacket) return;}。
+ *       从磁盘加载（{@code loadAdditional} → {@code read(tag, registries, false)}）和客户端区块加载走的都是
+ *       {@code clientPacket == false} 这条路，所以读取注入必须放在 HEAD——放在 TAIL 只会挂在方法最后一个
+ *       RETURN 上，永远轮不到提前返回这一支，标记恒为 false，客户端就会把夜视仪护目镜当普通护目镜渲染。</li>
  * </ul>
  */
 @Mixin(ArmBlockEntity.class)
@@ -58,9 +63,14 @@ public abstract class ArmBlockEntityMixin implements NightVisionGogglesHolder, M
             tag.putBoolean(NBT_KEY, true);
     }
 
+    /**
+     * 必须是 HEAD：{@code ArmBlockEntity#read} 在 {@code !clientPacket} 时提前返回
+     * （{@code ArmBlockEntity.java:555}），而磁盘加载与客户端区块加载都走那一条，
+     * TAIL 只挂在方法末尾的 RETURN 上，永远取不到。
+     */
     @Inject(
             method = "read(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Z)V",
-            at = @At("TAIL")
+            at = @At("HEAD")
     )
     private void yunxian$readNightVisionGoggles(CompoundTag tag, HolderLookup.Provider registries,
                                                 boolean clientPacket, CallbackInfo ci) {

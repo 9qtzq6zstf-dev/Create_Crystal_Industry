@@ -36,6 +36,80 @@ public final class NightVisionGogglePartials {
     public static final PartialModel BLAZE_GOGGLES_SMALL = PartialModel.of(
             ResourceLocation.fromNamespaceAndPath("create", "block/blaze_burner/night_vision_goggles_small"));
 
+    // ---- 可选模组兼容：机巧的冷却器 / 风室、流体包裹的铜蛙港 ----
+
+    /** 冷却器的护目镜：对应它的 {@code breeze_cooler/breeze/goggles}。 */
+    public static final PartialModel CCB_BREEZE_COOLER_GOGGLES = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("createcraftedbeginning",
+                    "block/breeze_cooler/breeze/night_vision_goggles"));
+
+    /** 冷却器工作时的护目镜：对应它的 {@code breeze_cooler/breeze/goggles_small}。 */
+    public static final PartialModel CCB_BREEZE_COOLER_GOGGLES_SMALL = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("createcraftedbeginning",
+                    "block/breeze_cooler/breeze/night_vision_goggles_small"));
+
+    /** 风室的护目镜：对应它的 {@code breeze_chamber/breeze/goggles}。 */
+    public static final PartialModel CCB_BREEZE_CHAMBER_GOGGLES = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("createcraftedbeginning",
+                    "block/breeze_chamber/breeze/night_vision_goggles"));
+
+    /** 风室工作时的护目镜：对应它的 {@code breeze_chamber/breeze/goggles_small}。 */
+    public static final PartialModel CCB_BREEZE_CHAMBER_GOGGLES_SMALL = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("createcraftedbeginning",
+                    "block/breeze_chamber/breeze/night_vision_goggles_small"));
+
+    /** 铜蛙港戴护目镜时的头：对应它的 {@code copper_frogport/head_goggles}。 */
+    public static final PartialModel FLUIDLOGISTICS_COPPER_FROGPORT_HEAD = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("fluidlogistics",
+                    "block/copper_frogport/head_night_vision_goggles"));
+
+    private static final ResourceLocation CCB_BREEZE_COOLER_GOGGLES_LOCATION = ResourceLocation
+            .fromNamespaceAndPath("createcraftedbeginning", "block/breeze_cooler/breeze/goggles");
+    private static final ResourceLocation CCB_BREEZE_COOLER_GOGGLES_SMALL_LOCATION = ResourceLocation
+            .fromNamespaceAndPath("createcraftedbeginning", "block/breeze_cooler/breeze/goggles_small");
+    private static final ResourceLocation CCB_BREEZE_CHAMBER_GOGGLES_LOCATION = ResourceLocation
+            .fromNamespaceAndPath("createcraftedbeginning", "block/breeze_chamber/breeze/goggles");
+    private static final ResourceLocation CCB_BREEZE_CHAMBER_GOGGLES_SMALL_LOCATION = ResourceLocation
+            .fromNamespaceAndPath("createcraftedbeginning", "block/breeze_chamber/breeze/goggles_small");
+    private static final ResourceLocation FLUIDLOGISTICS_FROGPORT_HEAD_LOCATION = ResourceLocation
+            .fromNamespaceAndPath("fluidlogistics", "block/copper_frogport/head_goggles");
+
+    /**
+     * 冷却器的原版护目镜模型位置 → 我们的占位模型；传进来的不是它那两支护目镜时返回 {@code null}。
+     */
+    public static PartialModel breezeCoolerGoggles(ResourceLocation location) {
+        if (CCB_BREEZE_COOLER_GOGGLES_LOCATION.equals(location)) {
+            return CCB_BREEZE_COOLER_GOGGLES;
+        }
+        if (CCB_BREEZE_COOLER_GOGGLES_SMALL_LOCATION.equals(location)) {
+            return CCB_BREEZE_COOLER_GOGGLES_SMALL;
+        }
+        return null;
+    }
+
+    /**
+     * 风室的原版护目镜模型位置 → 我们的占位模型；不是它那两支护目镜时返回 {@code null}。
+     */
+    public static PartialModel breezeChamberGoggles(ResourceLocation location) {
+        if (CCB_BREEZE_CHAMBER_GOGGLES_LOCATION.equals(location)) {
+            return CCB_BREEZE_CHAMBER_GOGGLES;
+        }
+        if (CCB_BREEZE_CHAMBER_GOGGLES_SMALL_LOCATION.equals(location)) {
+            return CCB_BREEZE_CHAMBER_GOGGLES_SMALL;
+        }
+        return null;
+    }
+
+    /**
+     * 铜蛙港戴护目镜时的头模型位置 → 我们的占位模型；不是它时返回 {@code null}。
+     */
+    public static PartialModel fluidlogisticsFrogportHead(ResourceLocation location) {
+        if (FLUIDLOGISTICS_FROGPORT_HEAD_LOCATION.equals(location)) {
+            return FLUIDLOGISTICS_COPPER_FROGPORT_HEAD;
+        }
+        return null;
+    }
+
     private NightVisionGogglePartials() {
     }
 }

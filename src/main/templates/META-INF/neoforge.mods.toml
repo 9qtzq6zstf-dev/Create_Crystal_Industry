@@ -37,6 +37,10 @@ description = '''${mod_description}'''
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
 [[mixins]]
 config = "${mod_id}.mixins.json"
+# 可选模组（createcraftedbeginning、fluidlogistics）的兼容 mixin 单独放一份配置：
+# 这两个模组不是硬依赖，配置写成 "required": false，并由 CompatMixinPlugin 在目标类不存在时整条跳过。
+[[mixins]]
+config = "create_crystal_industry.compat.mixins.json"
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg

@@ -1,0 +1,25 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "package": "com.minecart.yunxian.mixin.compat",
+    "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "BreezeCoolerBlockMixin",
+        "BreezeCoolerBlockEntityMixin",
+        "BreezeChamberBlockMixin",
+        "BreezeChamberBlockEntityMixin"
+    ],
+    "client": [
+        "BreezeCoolerRendererMixin",
+        "BreezeCoolerVisualMixin",
+        "BreezeChamberRendererMixin",
+        "BreezeChamberVisualMixin",
+        "CopperFrogportRendererMixin",
+        "CopperFrogportVisualMixin",
+        "SnowGolemFreezerRendererMixin",
+        "SnowGolemFreezerVisualMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

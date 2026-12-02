@@ -134,6 +134,14 @@ public class ModRenderers {
         registerPartial(event, NightVisionGogglePartials.ARM_CLAW_BASE);
         registerPartial(event, NightVisionGogglePartials.BLAZE_GOGGLES_SMALL);
 
+        // 可选模组兼容：机巧的冷却器 / 风室、流体包裹的铜蛙港。两个模组不在编译期依赖里，
+        // 缺装时这些 partial 只是永远用不上，登记本身无害（模型文件随本模组一起打包）。
+        registerPartial(event, NightVisionGogglePartials.CCB_BREEZE_COOLER_GOGGLES);
+        registerPartial(event, NightVisionGogglePartials.CCB_BREEZE_COOLER_GOGGLES_SMALL);
+        registerPartial(event, NightVisionGogglePartials.CCB_BREEZE_CHAMBER_GOGGLES);
+        registerPartial(event, NightVisionGogglePartials.CCB_BREEZE_CHAMBER_GOGGLES_SMALL);
+        registerPartial(event, NightVisionGogglePartials.FLUIDLOGISTICS_COPPER_FROGPORT_HEAD);
+
         event.register(NIGHT_VISION_GOGGLES_3D);
         event.register(NIGHT_VISION_GOGGLES_3D_ON);
         event.register(EchoSpyglassFrameRenderer.FLAT_MODEL);
