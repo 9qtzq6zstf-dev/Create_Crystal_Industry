@@ -1,0 +1,10 @@
+{
+	"render_type": "minecraft:cutout",
+	"parent": "create:block/package_frogport/head_night_vision_goggles",
+	"textures": {
+		"0": "create:block/port2",
+		"1": "fluidlogistics:block/copper_frogport/port",
+		"2": "create_crystal_industry:block/night_vision_goggles/night_vision_froggles",
+		"particle": "create:block/port2"
+	}
+}
