@@ -290,7 +290,7 @@ public final class ModBlocks {
     //催生器
     public static final DeferredBlock<Block> ACCELERATOR = registerBlock("accelerator",
             () -> new AcceleratorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
-                    .noOcclusion()
+                    // 整块实心立方体：不要 noOcclusion，否则相邻面永远不会被剔除（见 shouldRenderFace）
                     .isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)));
@@ -298,7 +298,7 @@ public final class ModBlocks {
     // 创造催生器：无需能量，外观复用电力催生器但无连接纹理
     public static final DeferredBlock<Block> CREATIVE_ACCELERATOR = registerBlock("creative_accelerator",
             () -> new CreativeAcceleratorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
-                    .noOcclusion()
+                    // 同样是实心立方体：去掉 noOcclusion 才能跟邻居互相剔除
                     .isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)));
