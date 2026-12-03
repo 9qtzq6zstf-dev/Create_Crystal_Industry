@@ -15,6 +15,7 @@ import com.minecart.yunxian.budding.BuddingFamily;
 import com.minecart.yunxian.budding.BuddingFamily.WorldGen;
 import com.minecart.yunxian.client.budding.EnvironmentDisplay;
 import com.minecart.yunxian.compat.jei.BuddingInfo.Row;
+import com.minecart.yunxian.config.ModConfig;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.client.Minecraft;
@@ -67,9 +68,22 @@ final class GenerationInfoReader {
      * <p>
      * 注意 {@code worldGen} 与 {@code generateInWorld} 是两件事：荧石母岩开着世界生成，
      * 却没有自己的 feature（它替换的是原版荧石团），所以它的条件是 {@code origin.glowstone} 那句手写说明。
+     * <p>
+     * 配置里关掉这一族的世界生成（{@link com.minecart.yunxian.config.ModConfig.Common#enabled}）时只说
+     * 「不能自然生成」：高度/群系与 {@code origin.<id>} 都是"去哪儿找"的说明，留着会和实际世界对不上，
+     * 整合包作者一关开关，玩家就会被 JEI 领去一个根本不生成的地方。
      */
     static List<Row> rows(BuddingFamily spec) {
         List<Row> rows = new ArrayList<>(4);
+
+        // 先问生成开关：关了就只留一句「不能自然生成」，下面的 feature / 群系 / 来源说明一条都不加。
+        // 只对 generateInWorld 的家族问——其余家族（玫瑰石英、弧光石、福鲁伊克斯…）没
+        // 有生成开关，enabled 对它们恒为 true，走下面的常规分支即可
+        if (spec.generateInWorld() && !ModConfig.Common.enabled(spec.id())) {
+            rows.add(Row.note(Component.translatable(LANG + "generation.none")));
+            return rows;
+        }
+
         WorldGen worldGen = spec.worldGen();
 
         if (worldGen != null) {
