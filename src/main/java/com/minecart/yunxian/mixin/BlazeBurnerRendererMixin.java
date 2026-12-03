@@ -30,9 +30,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *       RETURN 时清掉；{@code renderShared} 的另外两个调用方
  *       （动态结构渲染、物流请求界面预览）因此在默认的 {@code false} 上跑，不受影响——何况动态结构那边
  *       的热量被上游强行抬到 {@code FADING} 以上，本来就不会选小号护目镜；</li>
- *   <li>重定向 {@code renderShared} 里的 {@code CachedBuffers.partial}，只在「小号护目镜」
- *       （{@code BLAZE_INERT} 那一支）且标记为真时换成我们的模型。大号那一支保持 Create 原样，
- *       即用户定的「点着的烈焰人暂不换外观」。</li>
+ *   <li>重定向 {@code renderShared} 里的 {@code CachedBuffers.partial}：小号（{@code BLAZE_INERT} 那一支）与大号
+ *       （点着后 {@code FADING} 以上）都换成我们的模型。上游在 Flywheel 路径上因为 {@code isInert} 恒真只会选小号，
+ *       那条 bug 由 {@link BlazeBurnerVisualMixin} 负责按热量重建；这条 BER 路径本来就是每帧按热量选的。</li>
  * </ol>
  */
 @Mixin(BlazeBurnerRenderer.class)
@@ -78,8 +78,12 @@ public abstract class BlazeBurnerRendererMixin {
             )
     )
     private static SuperByteBuffer yunxian$nightVisionGoggles(PartialModel partial, BlockState blockState) {
-        if (yunxian$nightVision && partial == AllPartialModels.BLAZE_GOGGLES_SMALL)
-            return CachedBuffers.partial(NightVisionGogglePartials.BLAZE_GOGGLES_SMALL, blockState);
+        if (yunxian$nightVision) {
+            if (partial == AllPartialModels.BLAZE_GOGGLES_SMALL)
+                return CachedBuffers.partial(NightVisionGogglePartials.BLAZE_GOGGLES_SMALL, blockState);
+            if (partial == AllPartialModels.BLAZE_GOGGLES)
+                return CachedBuffers.partial(NightVisionGogglePartials.BLAZE_GOGGLES, blockState);
+        }
         return CachedBuffers.partial(partial, blockState);
     }
 }

@@ -1,0 +1,144 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"1": "create_crystal_industry:block/night_vision_goggles/goggles_model",
+		"2": "create_crystal_industry:block/night_vision_goggles/goggles_model_face",
+		"particle": "create_crystal_industry:block/night_vision_goggles/goggles_model"
+	},
+	"elements": [
+		{
+			"from": [5, 2, 1],
+			"to": [7, 4, 4],
+			"rotation": {"angle": 0, "axis": "x", "origin": [8, 3.5, 9.25]},
+			"faces": {
+				"north": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"east": {"uv": [0, 2, 2, 5], "rotation": 90, "texture": "#2"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"west": {"uv": [0, 2, 2, 5], "rotation": 270, "texture": "#2"},
+				"up": {"uv": [0, 2, 2, 5], "texture": "#2"},
+				"down": {"uv": [0, 2, 2, 5], "rotation": 180, "texture": "#2"}
+			}
+		},
+		{
+			"from": [3, 1, 1],
+			"to": [5, 3, 4],
+			"rotation": {"angle": 0, "axis": "x", "origin": [8, 3.5, 9.25]},
+			"faces": {
+				"north": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"east": {"uv": [0, 2, 2, 5], "rotation": 90, "texture": "#2"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"west": {"uv": [0, 2, 2, 5], "rotation": 270, "texture": "#2"},
+				"up": {"uv": [0, 2, 2, 5], "texture": "#2"},
+				"down": {"uv": [0, 2, 2, 5], "rotation": 180, "texture": "#2"}
+			}
+		},
+		{
+			"from": [9, 2, 1],
+			"to": [11, 4, 4],
+			"rotation": {"angle": 0, "axis": "x", "origin": [8, 3.5, 9.25]},
+			"faces": {
+				"north": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"east": {"uv": [2, 5, 0, 2], "rotation": 270, "texture": "#2"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"west": {"uv": [2, 5, 0, 2], "rotation": 90, "texture": "#2"},
+				"up": {"uv": [0, 2, 2, 5], "texture": "#2"},
+				"down": {"uv": [0, 2, 2, 5], "rotation": 180, "texture": "#2"}
+			}
+		},
+		{
+			"from": [11, 1, 1],
+			"to": [13, 3, 4],
+			"rotation": {"angle": 0, "axis": "x", "origin": [8, 3.5, 9.25]},
+			"faces": {
+				"north": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"east": {"uv": [2, 5, 0, 2], "rotation": 270, "texture": "#2"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#2"},
+				"west": {"uv": [2, 5, 0, 2], "rotation": 90, "texture": "#2"},
+				"up": {"uv": [0, 2, 2, 5], "texture": "#2"},
+				"down": {"uv": [0, 2, 2, 5], "rotation": 180, "texture": "#2"}
+			}
+		},
+		{
+			"from": [3.99, 1, 3.99],
+			"to": [12.01, 6.01, 12.01],
+			"rotation": {"angle": 0, "axis": "x", "origin": [7.99, 3.5, 9.24]},
+			"faces": {
+				"north": {"uv": [8, 0, 16, 5], "texture": "#1"},
+				"east": {"uv": [16, 5, 8, 10], "texture": "#1"},
+				"south": {"uv": [8, 11, 16, 16], "texture": "#1"},
+				"west": {"uv": [8, 5, 16, 10], "texture": "#1"},
+				"up": {"uv": [0, 8, 8, 16], "texture": "#1"}
+			}
+		},
+		{
+			"from": [4, 1, 12],
+			"to": [12, 6, 4],
+			"rotation": {"angle": 0, "axis": "x", "origin": [8, 3.5, 9.25]},
+			"faces": {
+				"north": {"uv": [8, 11, 16, 16], "texture": "#1"},
+				"east": {"uv": [8, 5, 16, 10], "texture": "#1"},
+				"south": {"uv": [8, 0, 16, 5], "texture": "#1"},
+				"west": {"uv": [16, 5, 8, 10], "texture": "#1"},
+				"up": {"uv": [0, 8, 8, 16], "texture": "#1"}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [75, -149, 0],
+			"translation": [0, 2.5, 0],
+			"scale": [0.375, 0.375, 0.375]
+		},
+		"thirdperson_lefthand": {
+			"rotation": [75, -149, 0],
+			"translation": [0, 2.5, 0],
+			"scale": [0.375, 0.375, 0.375]
+		},
+		"firstperson_righthand": {
+			"rotation": [0, -55, 0],
+			"scale": [0.4, 0.4, 0.4]
+		},
+		"firstperson_lefthand": {
+			"rotation": [0, -55, 0],
+			"scale": [0.4, 0.4, 0.4]
+		},
+		"ground": {
+			"translation": [0, 1, 1.25],
+			"scale": [0.25, 0.25, 0.25]
+		},
+		"gui": {
+			"rotation": [30, 45, 0],
+			"translation": [2.5, -0.5, 0],
+			"scale": [0.625, 0.625, 0.625]
+		},
+		"fixed": {
+			"rotation": [0, -180, 0],
+			"translation": [0, 1.75, -4.5],
+			"scale": [0.5, 0.5, 0.5]
+		}
+	},
+	"groups": [
+		{
+			"name": "Goggles",
+			"origin": [0, 3, 1],
+			"scope": 0,
+			"color": 0,
+			"children": [
+				0,
+				1,
+				2,
+				3,
+				{
+					"name": "helmet",
+					"origin": [8, 8, 8],
+					"scope": 0,
+					"color": 0,
+					"children": [4, 5]
+				}
+			]
+		}
+	]
+}

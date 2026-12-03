@@ -6,16 +6,19 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * 给 Create 的护目镜彩蛋用的「夜视仪护目镜」模型。
  * <p>
- * 模型文件放在 {@code assets/create/models/block/...} 下、与 Create 自己的护目镜模型并列
- * （同名 + {@code _night_vision_goggles} 后缀），贴图则在本模组命名空间里，形状与 UV 都照原版模型摆好。
+ * 模型文件按「戴护目镜的那个方块属于谁」放：Create 的方块（蛙港、动力臂、烈焰人燃烧室）放
+ * {@code assets/create/models/block/...} 下、与 Create 自己的护目镜模型并列（同名 + {@code _night_vision_goggles}
+ * 后缀）；流体包裹的雪傀儡冷却室放 {@code assets/fluidlogistics/models/block/snow_golem_freezer/...} 下。
+ * 贴图则统一在本模组命名空间里，形状与 UV 都照原版模型摆好。
  * <p>
  * <b>必须在模型烘焙之前创建</b>：{@link PartialModel} 只有在烘焙窗口内才会去 {@code ModelManager}
  * 取 baked model，晚一步就是 {@code get() == null}。所以这两个字段由
  * {@code ModRenderers#onRegisterAdditional} 在 {@code ModelEvent.RegisterAdditional} 阶段主动引用并登记
  * （与仓库里 {@code SmartDrillRenderer.HEAD} 那批写法一致）。
  * <p>
- * 烈焰人燃烧室那支只对应 Create 的小号护目镜（{@code blaze_burner/goggles_small}，炉子没点着时才用）；
- * 大号那一支按用户要求保持 Create 原样，所以这里没有大号版本。
+ * 烈焰人燃烧室那支只对应 Create 的小号护目镜（{@code blaze_burner/goggles_small}，炉子没点着时才用），
+ * 大号那一支按用户要求保持 Create 原样；大号模型只给流体包裹的雪傀儡冷却室用（它升温后走
+ * {@code blaze_burner/goggles}）。
  */
 public final class NightVisionGogglePartials {
 
@@ -36,7 +39,21 @@ public final class NightVisionGogglePartials {
     public static final PartialModel BLAZE_GOGGLES_SMALL = PartialModel.of(
             ResourceLocation.fromNamespaceAndPath("create", "block/blaze_burner/night_vision_goggles_small"));
 
-    // ---- 可选模组兼容：机巧的冷却器 / 风室、流体包裹的铜蛙港 ----
+    /**
+     * 大号护目镜：渲染器换出来的是 Create 的 {@code blaze_burner/goggles} 那一支。
+     * <p>
+     * 这是所有大号夜视仪护目镜的<b>唯一实体模型</b>：
+     * {@code assets/create/models/block/blaze_burner/night_vision_goggles.json}，自带完整几何、贴图全用
+     * {@code create_crystal_industry:.../night_vision_goggles/*}。流体包裹、机巧新生那边的同名文件都只是
+     * {@code parent} 指向它的薄壳（见 {@link #FLUIDLOGISTICS_FREEZER_GOGGLES} 等）。
+     * <p>
+     * 烈焰人燃烧室点着（{@code BLAZE_ACTIVE} 以上）时走的就是它；雪傀儡冷却室升温后同样走它。
+     */
+    public static final PartialModel BLAZE_GOGGLES = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create", "block/blaze_burner/night_vision_goggles"));
+
+    // ---- 可选模组兼容：机巧的冷却器 / 风室、流体包裹的雪傀儡冷却室 / 铜蛙港 ----
+    // 大号模型一律是 parent 指向 create:block/blaze_burner/night_vision_goggles 的薄壳，几何只有一份。
 
     /** 冷却器的护目镜：对应它的 {@code breeze_cooler/breeze/goggles}。 */
     public static final PartialModel CCB_BREEZE_COOLER_GOGGLES = PartialModel.of(
@@ -57,6 +74,15 @@ public final class NightVisionGogglePartials {
     public static final PartialModel CCB_BREEZE_CHAMBER_GOGGLES_SMALL = PartialModel.of(
             ResourceLocation.fromNamespaceAndPath("createcraftedbeginning",
                     "block/breeze_chamber/breeze/night_vision_goggles_small"));
+
+    /**
+     * 雪傀儡冷却室升温后的护目镜：它自己的模型是
+     * {@code assets/fluidlogistics/models/block/snow_golem_freezer/snow_golem/night_vision_goggles.json}，
+     * 只有 {@code parent} 一行指向 Create 命名空间里的大号模型。
+     */
+    public static final PartialModel FLUIDLOGISTICS_FREEZER_GOGGLES = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("fluidlogistics",
+                    "block/snow_golem_freezer/snow_golem/night_vision_goggles"));
 
     /** 铜蛙港戴护目镜时的头：对应它的 {@code copper_frogport/head_goggles}。 */
     public static final PartialModel FLUIDLOGISTICS_COPPER_FROGPORT_HEAD = PartialModel.of(

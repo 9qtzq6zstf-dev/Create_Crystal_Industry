@@ -29,8 +29,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * （既有的 {@code BlazeBurnerBlockEntityMixin} 在那里读写标记）。这里只负责渲染。
  * <p>
  * 冷却室自己就有一支护目镜彩蛋（{@code AllPartialModels.BLAZE_GOGGLES_SMALL}/{@code BLAZE_GOGGLES}），
- * 只替换小号那一支——大号那一支（冷却室升温、雪傀儡头部变大时）维持 Create 原样，与烈焰人燃烧室
- * 的既定做法一致：{@code night_vision_goggles_small} 这份模型只按小号护目镜的尺寸摆过。
+ * 小号与大号都换成我们的模型：小号用 {@code create:block/blaze_burner/night_vision_goggles_small}；
+ * 大号（冷却室升温、雪傀儡头部变大时）用
+ * {@code fluidlogistics:block/snow_golem_freezer/snow_golem/night_vision_goggles}——那是冷却室自己命名空间下的
+ * 薄壳，{@code parent} 指向全模组唯一的大号实体模型 {@code create:block/blaze_burner/night_vision_goggles}。
  * <p>
  * 渲染入口是 {@code renderShared}（static，拿不到方块实体），所以标记按
  * {@code renderSafe} 头尾抄进 {@code @Unique static} 字段。
@@ -82,8 +84,13 @@ public abstract class SnowGolemFreezerRendererMixin {
             )
     )
     private static SuperByteBuffer yunxian$nightVisionGoggles(PartialModel partial, BlockState blockState) {
-        if (yunxian$nightVision && partial == AllPartialModels.BLAZE_GOGGLES_SMALL) {
-            return CachedBuffers.partial(NightVisionGogglePartials.BLAZE_GOGGLES_SMALL, blockState);
+        if (yunxian$nightVision) {
+            if (partial == AllPartialModels.BLAZE_GOGGLES_SMALL) {
+                return CachedBuffers.partial(NightVisionGogglePartials.BLAZE_GOGGLES_SMALL, blockState);
+            }
+            if (partial == AllPartialModels.BLAZE_GOGGLES) {
+                return CachedBuffers.partial(NightVisionGogglePartials.FLUIDLOGISTICS_FREEZER_GOGGLES, blockState);
+            }
         }
         return CachedBuffers.partial(partial, blockState);
     }

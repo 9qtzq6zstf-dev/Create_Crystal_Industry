@@ -1,4 +1,4 @@
 {
 	"render_type": "minecraft:cutout",
-	"parent": "createcraftedbeginning:block/breeze_cooler/breeze/night_vision_goggles"	
+	"parent": "create:block/blaze_burner/night_vision_goggles"
 }
