@@ -8,6 +8,7 @@ import com.minecart.yunxian.behaviour.MechanicalCleanerValueBoxTransform;
 import com.minecart.yunxian.block.MechanicalCleanerBlock;
 import com.minecart.yunxian.integration.deployerlib.NonItemPackageCompat;
 import com.minecart.yunxian.integration.fluidlogistics.FluidPackageCompat;
+import com.minecart.yunxian.integration.sable.SableSubLevelCompat;
 import com.minecart.yunxian.registry.ModBlockEntities;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
@@ -147,6 +148,17 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
     /** 客户端：正在渲染的幻影 */
     private final List<SuckPhantom> activePhantoms = new ArrayList<>();
 
+    // ===== 物理结构（Sable 的 sublevel）=====
+
+    /**
+     * 这台机器装在物理结构（飞船、载具）上时，它所在的那个 sublevel；不在物理结构上时为 {@code null}。
+     * <p>
+     * 惰性解析并缓存一个游戏刻：{@link #tryAbsorbDrop} 在同一 tick 里可能被掉落物事件问好几次，
+     * 没必要每次都去 plot 表里查（解析口径见 {@link SableSubLevelCompat#subLevelAt}）。
+     */
+    private Object subLevel;
+    private long subLevelTick = Long.MIN_VALUE;
+
     public MechanicalCleanerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MECHANICAL_CLEANER.get(), pos, state);
         airCurrent = new AirCurrent(this);
@@ -162,11 +174,35 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
         return activePhantoms;
     }
 
+    /**
+     * 把主世界坐标换成这台机器所在空间里的坐标；不在物理结构上时原样返回。
+     * <p>
+     * 吸尘器的风场（{@code airCurrent.bounds}）、喷嘴场覆盖、方块坐标射线全部建在
+     * {@code worldPosition} 所在的坐标系上：装在物理结构上时那就是 plot 局部坐标，
+     * 而实体位置永远是世界坐标。所以凡是拿实体位置去和这三样比较的地方，都得先过一遍这里
+     * （见 {@link #collectItemsFromNozzle}、{@link #tryAbsorbDrop} 与幻影起点）。
+     */
+    public Vec3 toLocalSpace(Vec3 worldPoint) {
+        return SableSubLevelCompat.toLocal(resolveSubLevel(), worldPoint);
+    }
+
+    /** 这台机器所在的 sublevel；不在物理结构上、或没装航空学时返回 {@code null}。 */
+    private Object resolveSubLevel() {
+        if (level == null)
+            return null;
+        long now = level.getGameTime();
+        if (now == subLevelTick)
+            return subLevel;
+        subLevelTick = now;
+        subLevel = SableSubLevelCompat.subLevelAt(level, worldPosition);
+        return subLevel;
+    }
+
     /** 一次"吸入"的视觉事件：从被吸位置飞向方块中心 */
     public static class SuckPhantom {
         public static final int DURATION = 10;   // 视觉飞行时长（tick）
         public final ItemStack stack;
-        public final Vec3 start;                  // 世界坐标（物品被吸前的位置）
+        public final Vec3 start;                  // 机器所在空间的坐标（物理结构上就是 plot 局部坐标）
         public long startTime;                    // 客户端收到时填入本地 gameTime
 
         public SuckPhantom(ItemStack stack, Vec3 start) {
@@ -575,6 +611,10 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
         // 且风力与方块融为一体（起点在凹陷上）。
         Direction facing = getAirflowOriginSide();
         int reach = Math.max(0, (int) airCurrent.maxDistance);
+        // 物理结构上气流会被"未加载的 plot 区块"截断（见方法注释），补成物理长度
+        reach = extendReachPastUnloadedSpace(reach, facing);
+        // 风力加速度按「距离 / maxDistance」计算，bounds 与它必须一致，所以写回延伸后的长度
+        airCurrent.maxDistance = reach;
         BlockPos first = worldPosition;
         BlockPos last = first.relative(facing, reach);
 
@@ -587,6 +627,34 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
                 Math.max(first.getY(), last.getY()) + 1,
                 Math.max(first.getZ(), last.getZ()) + 1);
         airCurrent.bounds = new AABB(minCorner, maxCorner);
+    }
+
+    /**
+     * Create 的 {@link AirCurrent#getFlowLimit} 会把「未加载的区块」当成墙：扫到第一格未加载的位置就直接
+     * 返回当前长度。物理结构（Sable 的 sublevel）的方块摆在各自的 plot 区块里，船体边缘之外就是没有加载的
+     * plot 区块，于是吸尘器装在船上、朝船外吸时，风场会在船体外沿齐刷刷断掉——明明前方什么都没有。
+     * <p>
+     * 这里只补这一种情况：截断点确实是「未加载的空区」时，跳过这段空区，再用 Create 原来的
+     * {@link AirCurrent#getFlowLimit} 规则继续往后扫。真撞上方块时保持原截断行为不变，普通世界也完全不经过
+     * 这段逻辑。
+     */
+    private int extendReachPastUnloadedSpace(int limit, Direction facing) {
+        if (level == null || resolveSubLevel() == null)
+            return limit;
+        int physical = Math.max(0, (int) getMaxDistance());
+        if (limit >= physical)
+            return limit;
+        BlockPos stop = worldPosition.relative(facing, limit + 1);
+        if (level.isLoaded(stop))
+            return limit;   // 停下的原因是真方块，保持 Create 的截断
+        int restart = limit + 1;
+        while (restart <= physical && !level.isLoaded(worldPosition.relative(facing, restart)))
+            restart++;
+        if (restart > physical)
+            return physical;
+        float rest = AirCurrent.getFlowLimit(level, worldPosition.relative(facing, restart - 1),
+                physical - (restart - 1), facing);
+        return Math.min(physical, Math.max(limit, (int) ((restart - 1) + rest)));
     }
 
     @Override
@@ -784,9 +852,12 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
         NozzleFieldIndex.add(level, worldPosition, nozzlePos);
 
         // 与喷嘴自身行为一致：超出半边长或无视线的不吸（掉落物与包裹同一套条件）
-        suckAllIn(coverage, entity ->
-                withinCube(entity.position(), center, radius)
-                        && lineOfSightToNozzle(entity.position(), CollisionContext.of(entity), nozzlePos));
+        // 实体位置永远是世界坐标，先投回机器所在空间（物理结构上就是 plot 坐标）再和立方体场、方块射线比
+        suckAllIn(coverage, entity -> {
+            Vec3 point = toLocalSpace(entity.position());
+            return withinCube(point, center, radius)
+                    && lineOfSightToNozzle(point, CollisionContext.of(entity), nozzlePos);
+        });
     }
 
     /**
@@ -1302,6 +1373,9 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
      * 掉落物"直接入库存"：物品实体即将进入世界时由 {@link CleanerDropAbsorption} 调用，
      * 判定通过就把整份物品收进库存并返回 {@code true}（调用方会取消这次实体生成）。
      * <p>
+     * {@code worldPoint} 由掉落物事件给出，是<b>世界坐标</b>；机器装在物理结构上时，风场与喷嘴场却都建在
+     * plot 坐标里，所以进来第一件事就是把它投回机器所在空间（见 {@link #toLocalSpace}）。
+     * <p>
      * 只在"这一 tick 本来就会被收走"时才接管：
      * <ol>
      *   <li>这台机器此刻真在吸：{@code getSpeed() != 0}、{@code getMaxDistance() > 0} 且
@@ -1329,9 +1403,12 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
      *   <li>过滤不通过、或库存放不下整份：放不下就整份不收——不吞物品。</li>
      * </ul>
      */
-    public boolean tryAbsorbDrop(Vec3 point, ItemStack stack, float radius) {
+    public boolean tryAbsorbDrop(Vec3 worldPoint, ItemStack stack, float radius) {
         if (stack.isEmpty() || airCurrent == null || getSpeed() == 0 || radius <= 0 || !isPulling())
             return false;
+
+        // 调用方拿到的永远是世界坐标（掉落物事件里物品还没进世界），而风场与喷嘴场都建在机器所在空间里
+        Vec3 point = toLocalSpace(worldPoint);
 
         // 气流轴线范围 或 喷嘴分散网立方体场，命中任一即可
         // 视线用 CollisionContext.empty()：这条路上物品实体还没进世界，没有实体可传
@@ -1393,8 +1470,9 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
             return;
 
         // 吸走前先备份一份 + 记录起始位置（用于幻影动画）
+        // 起点要存机器所在空间里的坐标：渲染时目标点就是该方块的中心（plot 坐标），两个空间混用幻影会飞歪
         ItemStack phantomStack = itemEntity.getItem().copy();
-        Vec3 origin = itemEntity.position();
+        Vec3 origin = toLocalSpace(itemEntity.position());
 
         itemEntity.getItem().shrink(inserted);
         if (itemEntity.getItem().isEmpty()) {
@@ -1437,8 +1515,9 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
             return;
 
         // 吸走前先备份一份 + 记录起始位置（用于幻影动画）
+        // 同 suckItem：起点与渲染目标点必须在同一个空间里
         ItemStack phantomStack = box.copy();
-        Vec3 origin = packageEntity.position();
+        Vec3 origin = toLocalSpace(packageEntity.position());
 
         if (remaining.isEmpty())
             packageEntity.discard();

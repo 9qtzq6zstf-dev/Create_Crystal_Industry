@@ -1,6 +1,7 @@
 package com.minecart.yunxian.blockentity;
 
 import com.minecart.yunxian.config.ModConfig;
+import com.minecart.yunxian.integration.sable.SableSubLevelCompat;
 import com.minecart.yunxian.registry.ModBlocks;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import net.minecraft.core.BlockPos;
@@ -49,6 +50,11 @@ import java.util.Map;
  * 这个事件对<b>世界里每一个</b>物品实体入场都会跑，而第一条路对绝大多数落点都是落空的——矿洞里挖掉的
  * 方块、怪物掉落、任何离吸尘器 20 格以外的物品。等于每次入场都付 6.9 万格，扫完多半还是"附近根本
  * 没有喷嘴"。换成登记表后，"实体压根不生成"这个收益一点没丢，每次入场的代价降到一次空表判断。
+ * <p>
+ * <b>物理结构（航空学）</b>：装在 Sable 的 sublevel（飞船、载具）上的吸尘器，方块仍在 plot 坐标里，
+ * 而本事件给的是世界坐标。所以 {@link #absorbByAxis} 交给
+ * {@link SableSubLevelCompat#checkInAnySpace}：先在主世界扫一遍（不装航空学时这就是全部），
+ * 再把落点投进每个把它罩在世界包围盒里的 sublevel 各扫一遍。没装航空学时一次 ModList 判断就短路。
  * <p>
  * 已知不覆盖（保持原样：掉落物照常生成实体，随后由吸尘器收走，只是没省下这个实体）：
  * <ul>
@@ -117,7 +123,7 @@ public final class CleanerDropAbsorption {
      */
     private static boolean absorbIntoSuction(ServerLevel level, Vec3 point, ItemStack stack) {
         BlockPos origin = BlockPos.containing(point);
-        return absorbByAxis(level, point, origin, stack) || absorbByNozzle(level, point, origin, stack);
+        return absorbByAxis(level, point, stack) || absorbByNozzle(level, point, origin, stack);
     }
 
     /**
@@ -135,8 +141,18 @@ public final class CleanerDropAbsorption {
      * 注意"没加载"和"已排队但还在生成"都不能读：直接 {@code level.getBlockState} 会让主线程走
      * {@code managedBlock} 等它生成完，而本事件可能正发生在另一个区块的 post-load 任务里，
      * 两边互等就会把服务端主线程永久挂住。所以这里只用 {@code getChunkNow} 拿已经完整的区块再读。
+     * <p>
+     * {@code point} 始终是世界坐标（{@link MechanicalCleanerBlockEntity#tryAbsorbDrop} 自己会把它投回
+     * 机器所在空间）；方块坐标则按 {@link SableSubLevelCompat#checkInAnySpace} 给出的那一套来取。
      */
-    private static boolean absorbByAxis(ServerLevel level, Vec3 point, BlockPos origin, ItemStack stack) {
+    private static boolean absorbByAxis(ServerLevel level, Vec3 point, ItemStack stack) {
+        return SableSubLevelCompat.checkInAnySpace(level, point,
+                spacePoint -> scanAxis(level, point, spacePoint, stack));
+    }
+
+    /** 在 {@code spacePoint} 所在的那个坐标系里沿六轴找吸尘器，命中就交给它复判。 */
+    private static boolean scanAxis(ServerLevel level, Vec3 point, Vec3 spacePoint, ItemStack stack) {
+        BlockPos origin = BlockPos.containing(spacePoint);
         Block block = ModBlocks.MECHANICAL_CLEANER.get();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
@@ -188,6 +204,10 @@ public final class CleanerDropAbsorption {
      * 粗筛只用整数比较，真正的边界（视线、过滤、容量）留给 {@code tryAbsorbDrop}——这里多放进来一格
      * 没关系，那边会拦；少放就会漏收，所以半径取的是上限而不是当前真实半径。
      * <p>
+     * 机器在物理结构上时，{@code origin}（落点，世界坐标）和 {@code nozzlePos}（登记表里的 plot 坐标）
+     * 不在一个坐标系里，世界距离没有意义，恒超出上限。这时先把落点投进该结构自己的坐标系再比一次——
+     * 只有"机器确实在某个物理结构上"才会走这一步，普通世界里这条分支根本不会进。
+     * <p>
      * 读那台机器之前先确认它的区块已经完整（{@code getChunkNow}）：这张表是懒清理的，机器可能在前一刻
      * 随区块卸载、也可能已被拆掉，而 {@code level.getBlockEntity} 在区块还没就绪时会阻塞等待生成——
      * 本事件正好可能发生在别的区块的 post-load 任务里，等下去就是死锁。
@@ -213,7 +233,11 @@ public final class CleanerDropAbsorption {
                 continue;
             }
             if (cubeDistance(origin, nozzlePos) > radius) {
-                continue;
+                Object subLevel = SableSubLevelCompat.subLevelAt(level, nozzlePos);
+                if (subLevel == null
+                        || cubeDistance(BlockPos.containing(SableSubLevelCompat.toLocal(subLevel, point)), nozzlePos) > radius) {
+                    continue;
+                }
             }
             BlockPos cleanerPos = entry.getKey();
             LevelChunk chunk = readyChunk(level, cleanerPos);
