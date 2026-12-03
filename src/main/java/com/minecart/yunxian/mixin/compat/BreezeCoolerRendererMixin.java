@@ -1,6 +1,7 @@
 package com.minecart.yunxian.mixin.compat;
 
 import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
+import com.minecart.yunxian.client.nightvision.NightVisionLensBuffers;
 import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -49,6 +50,7 @@ public abstract class BreezeCoolerRendererMixin {
                                           MultiBufferSource bufferSource, int light, int overlay, CallbackInfo ci) {
         // 静态位跨方块实体复用，画完立刻归零，避免泄到动态结构 / 界面预览那条路径
         yunxian$nightVision = false;
+        NightVisionLensBuffers.clear();
     }
 
     @Redirect(
@@ -65,7 +67,8 @@ public abstract class BreezeCoolerRendererMixin {
         if (yunxian$nightVision) {
             PartialModel replacement = NightVisionGogglePartials.breezeCoolerGoggles(partial.modelLocation());
             if (replacement != null) {
-                return CachedBuffers.partial(replacement, blockState);
+                return NightVisionLensBuffers.queue(CachedBuffers.partial(replacement, blockState), replacement,
+                        blockState);
             }
         }
         return CachedBuffers.partial(partial, blockState);

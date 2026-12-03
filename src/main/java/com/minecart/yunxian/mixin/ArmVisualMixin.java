@@ -1,6 +1,7 @@
 package com.minecart.yunxian.mixin;
 
 import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
+import com.minecart.yunxian.client.nightvision.NightVisionLensVisual;
 import com.minecart.yunxian.duck.MechanicalArmGogglesAccess;
 import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.minecart.yunxian.duck.VisualBlockEntityAccess;
@@ -50,6 +51,9 @@ public abstract class ArmVisualMixin {
     @Unique
     private boolean yunxian$appliedNightVision;
 
+    @Unique
+    private NightVisionLensVisual yunxian$lensVisual;
+
     @Redirect(
             method = "update(F)V",
             at = @At(
@@ -91,5 +95,30 @@ public abstract class ArmVisualMixin {
 
     private static boolean isNightVision(BlockEntity blockEntity) {
         return blockEntity instanceof NightVisionGogglesHolder holder && holder.yunxian$isNightVisionGoggles();
+    }
+
+    @Inject(
+            method = "beginFrame(Ldev/engine_room/flywheel/api/visual/DynamicVisual$Context;)V",
+            at = @At("TAIL")
+    )
+    private void yunxian$syncLens(DynamicVisual.Context context, CallbackInfo ci) {
+        BlockEntity blockEntity = ((VisualBlockEntityAccess) (Object) this).yunxian$visualBlockEntity();
+        if (!isNightVision(blockEntity)) {
+            if (yunxian$lensVisual != null)
+                yunxian$lensVisual.clear();
+            return;
+        }
+        if (yunxian$lensVisual == null)
+            yunxian$lensVisual = new NightVisionLensVisual();
+        yunxian$lensVisual.sync(((VisualInstancerAccess) (Object) this).yunxian$instancerProvider(),
+                NightVisionGogglePartials.ARM_CLAW_BASE_LENS, claw);
+    }
+
+    @Inject(method = "_delete()V", at = @At("HEAD"))
+    private void yunxian$clearLens(CallbackInfo ci) {
+        if (yunxian$lensVisual != null) {
+            yunxian$lensVisual.clear();
+            yunxian$lensVisual = null;
+        }
     }
 }

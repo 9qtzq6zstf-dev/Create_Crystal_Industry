@@ -1,6 +1,7 @@
 package com.minecart.yunxian.mixin;
 
 import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
+import com.minecart.yunxian.client.nightvision.NightVisionLensBuffers;
 import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
@@ -57,8 +58,21 @@ public abstract class ArmRendererMixin {
             )
     )
     private SuperByteBuffer yunxian$nightVisionClaw(PartialModel partial, BlockState blockState) {
-        if (yunxian$nightVisionGoggles && partial == AllPartialModels.ARM_CLAW_BASE_GOGGLES)
-            return CachedBuffers.partial(NightVisionGogglePartials.ARM_CLAW_BASE, blockState);
+        if (yunxian$nightVisionGoggles && partial == AllPartialModels.ARM_CLAW_BASE_GOGGLES) {
+            PartialModel model = NightVisionGogglePartials.ARM_CLAW_BASE;
+            return NightVisionLensBuffers.queue(CachedBuffers.partial(model, blockState), model, blockState);
+        }
         return CachedBuffers.partial(partial, blockState);
+    }
+
+    @Inject(
+            method = "renderSafe(Lcom/simibubi/create/content/kinetics/mechanicalArm/ArmBlockEntity;"
+                    + "FLcom/mojang/blaze3d/vertex/PoseStack;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+            at = @At("RETURN")
+    )
+    private void yunxian$clearLens(ArmBlockEntity be, float pt, PoseStack ms, MultiBufferSource buffer,
+                                   int light, int overlay, CallbackInfo ci) {
+        NightVisionLensBuffers.clear();
     }
 }

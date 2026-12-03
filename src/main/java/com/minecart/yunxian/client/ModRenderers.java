@@ -144,6 +144,13 @@ public class ModRenderers {
         registerPartial(event, NightVisionGogglePartials.FLUIDLOGISTICS_FREEZER_GOGGLES);
         registerPartial(event, NightVisionGogglePartials.FLUIDLOGISTICS_COPPER_FROGPORT_HEAD);
 
+        // 镜片自发光用的「只有镜片」的同款模型：本体照常受光，镜片再以 FULL_BRIGHT 补画一遍
+        // （对应玩家护目镜 tintindex=1 的那批 quad）。同样要赶在本次烘焙前引用。
+        registerPartial(event, NightVisionGogglePartials.FROGPORT_HEAD_LENS);
+        registerPartial(event, NightVisionGogglePartials.ARM_CLAW_BASE_LENS);
+        registerPartial(event, NightVisionGogglePartials.BLAZE_GOGGLES_SMALL_LENS);
+        registerPartial(event, NightVisionGogglePartials.BLAZE_GOGGLES_LENS);
+
         event.register(NIGHT_VISION_GOGGLES_3D);
         event.register(NIGHT_VISION_GOGGLES_3D_ON);
         event.register(EchoSpyglassFrameRenderer.FLAT_MODEL);

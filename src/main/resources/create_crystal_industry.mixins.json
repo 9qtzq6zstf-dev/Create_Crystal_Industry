@@ -31,7 +31,8 @@
         "ArmRendererMixin",
         "ArmVisualMixin",
         "BlazeBurnerRendererMixin",
-        "BlazeBurnerVisualMixin"
+        "BlazeBurnerVisualMixin",
+        "ShadeSeparatingSuperByteBufferMixin"
     ],
     "injectors": {
         "defaultRequire": 1

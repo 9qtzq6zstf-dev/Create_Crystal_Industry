@@ -1,0 +1,160 @@
+{
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "0": "create_crystal_industry:block/night_vision_goggles/goggles_model",
+    "1": "create_crystal_industry:block/night_vision_goggles/goggles_model_face",
+    "particle": "create_crystal_industry:block/night_vision_goggles/goggles_model"
+  },
+  "elements": [
+    {
+      "from": [
+        4.1,
+        0.18,
+        2.7
+      ],
+      "to": [
+        5.7,
+        1.78,
+        4.95
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          -0.85,
+          1.03,
+          -5.25
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#1"
+        }
+      }
+    },
+    {
+      "from": [
+        5.7,
+        0.93,
+        2.7
+      ],
+      "to": [
+        7.3,
+        2.53,
+        4.95
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0.75,
+          1.78,
+          -5.25
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#1"
+        }
+      }
+    },
+    {
+      "from": [
+        10.3,
+        0.18,
+        2.7
+      ],
+      "to": [
+        11.9,
+        1.78,
+        4.95
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          16.85,
+          1.03,
+          -5.25
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#1"
+        }
+      }
+    },
+    {
+      "from": [
+        8.7,
+        0.93,
+        2.7
+      ],
+      "to": [
+        10.3,
+        2.53,
+        4.95
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          15.25,
+          1.78,
+          -5.25
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#1"
+        }
+      }
+    }
+  ],
+  "groups": [
+    0,
+    {
+      "name": "group",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "scope": 0,
+      "color": 0,
+      "children": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "parent": "block/block"
+}

@@ -1,0 +1,60 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "2": "create_crystal_industry:block/night_vision_goggles/night_vision_froggles",
+    "particle": "create:block/port2"
+  },
+  "elements": [
+    {
+      "from": [3.8, 10.95, -2],
+      "to": [7, 14.15, 2],
+      "faces": {
+        "north": {
+          "uv": [13, 2, 16, 5],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "from": [3.67014, 10.25, -2.81822],
+      "to": [6.67014, 13.25, 1.18178],
+      "rotation": {
+        "angle": 22.5,
+        "axis": "y",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "north": {
+          "uv": [13, 2, 16, 5],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "from": [9, 10.95, -2],
+      "to": [12.2, 14.15, 2],
+      "faces": {
+        "north": {
+          "uv": [13, 2, 16, 5],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "from": [9.32986, 10.25, -2.81822],
+      "to": [12.32986, 13.25, 1.18178],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "y",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "north": {
+          "uv": [13, 2, 16, 5],
+          "texture": "#2"
+        }
+      }
+    }
+  ]
+}

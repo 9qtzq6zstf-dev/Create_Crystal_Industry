@@ -1,6 +1,7 @@
 package com.minecart.yunxian.mixin.compat;
 
 import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
+import com.minecart.yunxian.client.nightvision.NightVisionLensBuffers;
 import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -47,6 +48,7 @@ public abstract class CopperFrogportRendererMixin {
     private void yunxian$clearNightVision(@Coerce Object frogport, float partialTicks, PoseStack poseStack,
                                           MultiBufferSource bufferSource, int light, int overlay, CallbackInfo ci) {
         yunxian$nightVision = false;
+        NightVisionLensBuffers.clear();
     }
 
     @Redirect(
@@ -63,7 +65,8 @@ public abstract class CopperFrogportRendererMixin {
         if (yunxian$nightVision) {
             PartialModel replacement = NightVisionGogglePartials.fluidlogisticsFrogportHead(partial.modelLocation());
             if (replacement != null) {
-                return CachedBuffers.partial(replacement, blockState);
+                return NightVisionLensBuffers.queue(CachedBuffers.partial(replacement, blockState), replacement,
+                        blockState);
             }
         }
         return CachedBuffers.partial(partial, blockState);

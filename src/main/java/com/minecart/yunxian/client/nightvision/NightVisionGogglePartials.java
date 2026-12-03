@@ -89,6 +89,30 @@ public final class NightVisionGogglePartials {
             ResourceLocation.fromNamespaceAndPath("fluidlogistics",
                     "block/copper_frogport/head_night_vision_goggles"));
 
+    // ---- 镜片（自发光用）：只含镜片元素的同款小模型 ----
+    // 本体模型受世界光照，镜片再单独用 FULL_BRIGHT 画一遍（对应玩家护目镜的 tintindex=1 那一批）。
+    // 由 NightVisionLensBuffers / NightVisionLensVisual 按「本体模型 → 镜片模型」的对应关系取用。
+
+    /** 蛙港头部的镜片：{@code head_night_vision_goggles} 里 froggles 那 4 个立方体。 */
+    public static final PartialModel FROGPORT_HEAD_LENS = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create",
+                    "block/package_frogport/head_night_vision_goggles_lens"));
+
+    /** 动力臂夹爪的镜片：{@code claw_base_night_vision_goggles} 里 4 个面贴 face 贴图的立方体。 */
+    public static final PartialModel ARM_CLAW_BASE_LENS = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create",
+                    "block/mechanical_arm/claw_base_night_vision_goggles_lens"));
+
+    /** 小号护目镜的镜片：{@code night_vision_goggles_small} 里 4 个镜片立方体。 */
+    public static final PartialModel BLAZE_GOGGLES_SMALL_LENS = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create",
+                    "block/blaze_burner/night_vision_goggles_small_lens"));
+
+    /** 大号护目镜的镜片：{@code night_vision_goggles} 里 4 个镜片立方体。 */
+    public static final PartialModel BLAZE_GOGGLES_LENS = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create",
+                    "block/blaze_burner/night_vision_goggles_lens"));
+
     private static final ResourceLocation CCB_BREEZE_COOLER_GOGGLES_LOCATION = ResourceLocation
             .fromNamespaceAndPath("createcraftedbeginning", "block/breeze_cooler/breeze/goggles");
     private static final ResourceLocation CCB_BREEZE_COOLER_GOGGLES_SMALL_LOCATION = ResourceLocation
@@ -132,6 +156,39 @@ public final class NightVisionGogglePartials {
     public static PartialModel fluidlogisticsFrogportHead(ResourceLocation location) {
         if (FLUIDLOGISTICS_FROGPORT_HEAD_LOCATION.equals(location)) {
             return FLUIDLOGISTICS_COPPER_FROGPORT_HEAD;
+        }
+        return null;
+    }
+
+    /**
+     * 「戴在方块上的护目镜本体 → 它的镜片模型」。给 {@code NightVisionLensBuffers} /
+     * {@code NightVisionLensVisual} 用来补画那遍满亮的镜片；没有对应镜片（不是我们的夜视仪模型）时返回
+     * {@code null}，调用方就什么都不做。
+     * <p>
+     * 大号/小号是两套几何：大号（含冷却室、冷却器、风室的大号薄壳）共用
+     * {@link #BLAZE_GOGGLES_LENS}，小号共用 {@link #BLAZE_GOGGLES_SMALL_LENS}；铜蛙港与普通蛙港只差
+     * 头部外壳贴图，镜片元素完全一样，也共用 {@link #FROGPORT_HEAD_LENS}。
+     */
+    public static PartialModel lensFor(PartialModel bodyModel) {
+        if (bodyModel == null) {
+            return null;
+        }
+        if (bodyModel == FROGPORT_HEAD || bodyModel == FLUIDLOGISTICS_COPPER_FROGPORT_HEAD) {
+            return FROGPORT_HEAD_LENS;
+        }
+        if (bodyModel == ARM_CLAW_BASE) {
+            return ARM_CLAW_BASE_LENS;
+        }
+        if (bodyModel == BLAZE_GOGGLES_SMALL
+                || bodyModel == CCB_BREEZE_COOLER_GOGGLES_SMALL
+                || bodyModel == CCB_BREEZE_CHAMBER_GOGGLES_SMALL) {
+            return BLAZE_GOGGLES_SMALL_LENS;
+        }
+        if (bodyModel == BLAZE_GOGGLES
+                || bodyModel == CCB_BREEZE_COOLER_GOGGLES
+                || bodyModel == CCB_BREEZE_CHAMBER_GOGGLES
+                || bodyModel == FLUIDLOGISTICS_FREEZER_GOGGLES) {
+            return BLAZE_GOGGLES_LENS;
         }
         return null;
     }

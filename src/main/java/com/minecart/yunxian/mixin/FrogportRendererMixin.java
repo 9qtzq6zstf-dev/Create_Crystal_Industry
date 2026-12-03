@@ -1,6 +1,7 @@
 package com.minecart.yunxian.mixin;
 
 import com.minecart.yunxian.client.nightvision.NightVisionGogglePartials;
+import com.minecart.yunxian.client.nightvision.NightVisionLensBuffers;
 import com.minecart.yunxian.duck.NightVisionGogglesHolder;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.logistics.packagePort.frogport.FrogportBlockEntity;
@@ -65,8 +66,21 @@ public abstract class FrogportRendererMixin {
             )
     )
     private SuperByteBuffer yunxian$nightVisionHead(PartialModel partial, BlockState state) {
-        if (yunxian$nightVisionGoggles && partial == AllPartialModels.FROGPORT_HEAD_GOGGLES)
-            return CachedBuffers.partial(NightVisionGogglePartials.FROGPORT_HEAD, state);
+        if (yunxian$nightVisionGoggles && partial == AllPartialModels.FROGPORT_HEAD_GOGGLES) {
+            PartialModel model = NightVisionGogglePartials.FROGPORT_HEAD;
+            return NightVisionLensBuffers.queue(CachedBuffers.partial(model, state), model, state);
+        }
         return CachedBuffers.partial(partial, state);
+    }
+
+    @Inject(
+            method = "renderSafe(Lcom/simibubi/create/content/logistics/packagePort/frogport/FrogportBlockEntity;"
+                    + "FLcom/mojang/blaze3d/vertex/PoseStack;"
+                    + "Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+            at = @At("RETURN")
+    )
+    private void yunxian$clearLens(FrogportBlockEntity blockEntity, float partialTicks, PoseStack ms,
+                                   MultiBufferSource buffer, int light, int overlay, CallbackInfo ci) {
+        NightVisionLensBuffers.clear();
     }
 }
