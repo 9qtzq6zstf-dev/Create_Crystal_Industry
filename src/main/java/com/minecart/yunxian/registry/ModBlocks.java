@@ -4,6 +4,7 @@ import com.minecart.yunxian.*;
 import com.minecart.yunxian.block.AcceleratorBlock;
 import com.minecart.yunxian.block.CreativeAcceleratorBlock;
 import com.minecart.yunxian.block.CrystalBatteryBlock;
+import com.minecart.yunxian.block.ExperienceOreBlock;
 import com.minecart.yunxian.block.FlammableIceSlurryBlock;
 import com.minecart.yunxian.block.FlammableSundaeBlock;
 import com.minecart.yunxian.block.MechanicalAcceleratorBlock;
@@ -234,14 +235,14 @@ public final class ModBlocks {
      * （见 {@code data/create_crystal_industry/loot_table/blocks/experience_ore.json}）。
      */
     public static final DeferredBlock<Block> EXPERIENCE_ORE = registerBlock("experience_ore",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)
+            () -> new ExperienceOreBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE)
                     .lightLevel(state -> EXPERIENCE_ORE_LIGHT)));
 
     /**
      * 经验矿石的深板岩变体：除底材与硬度外与 {@link #EXPERIENCE_ORE} 完全一致。
      */
     public static final DeferredBlock<Block> DEEPSLATE_EXPERIENCE_ORE = registerBlock("deepslate_experience_ore",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE)
+            () -> new ExperienceOreBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DEEPSLATE_IRON_ORE)
                     .lightLevel(state -> EXPERIENCE_ORE_LIGHT)));
 
     /**
