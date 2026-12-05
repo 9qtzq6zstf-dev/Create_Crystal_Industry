@@ -106,12 +106,14 @@ public final class ModBlockEntities {
                     ModBlocks.SMART_TEMPERATURE_CHAMBER.get()
             ).build(null));
 
-    // 水晶电池：多方块容器，骨架复用 Create 的 ConnectivityHandler
-    public static final Supplier<BlockEntityType<CrystalBatteryBlockEntity>> CRYSTAL_BATTERY =
-            BLOCK_ENTITIES.register("crystal_battery", () -> BlockEntityType.Builder.of(
-                    CrystalBatteryBlockEntity::new,
-                    ModBlocks.CRYSTAL_BATTERY.get()
-            ).build(null));
+    // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复时去掉下面各行行首的 "// "，
+    // 并恢复 ModBlocks#CRYSTAL_BATTERY、ModCapabilities 的 FE 能力与电池类文件
+    // // 水晶电池：多方块容器，骨架复用 Create 的 ConnectivityHandler
+    // public static final Supplier<BlockEntityType<CrystalBatteryBlockEntity>> CRYSTAL_BATTERY =
+    //         BLOCK_ENTITIES.register("crystal_battery", () -> BlockEntityType.Builder.of(
+    //                 CrystalBatteryBlockEntity::new,
+    //                 ModBlocks.CRYSTAL_BATTERY.get()
+    //         ).build(null));
     // 可燃冰母岩：纯展示 BE，仅用于护目镜信息
     public static final Supplier<BlockEntityType<FlammableIceBuddingBlockEntity>> FLAMMABLE_ICE_BUDDING =
             BLOCK_ENTITIES.register("flammable_ice_budding", () -> BlockEntityType.Builder.of(

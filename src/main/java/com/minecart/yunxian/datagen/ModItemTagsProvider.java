@@ -3,7 +3,7 @@ package com.minecart.yunxian.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.minecart.yunxian.Yunxian;
-import com.minecart.yunxian.battery.CrystalTier;
+// import com.minecart.yunxian.battery.CrystalTier; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingFamilies.RegisteredFamily;
 import com.minecart.yunxian.registry.ModBlocks;
@@ -69,11 +69,12 @@ public class ModItemTagsProvider extends net.minecraft.data.tags.ItemTagsProvide
             }
         }
 
-        // 水晶电池的晶体：物品标签直接复制方块标签的内容，两个列表不会各写一份、也不会脱节
-        for (CrystalTier tier : CrystalTier.values()) {
-            copy(tier.tag(), tier.itemTag());
-        }
-        copy(ModTags.BATTERY_CRYSTAL, ModTags.BATTERY_CRYSTAL_ITEM);
+        // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复说明见 ModBlocks#CRYSTAL_BATTERY
+        // // 水晶电池的晶体：物品标签直接复制方块标签的内容，两个列表不会各写一份、也不会脱节
+        // for (CrystalTier tier : CrystalTier.values()) {
+        //     copy(tier.tag(), tier.itemTag());
+        // }
+        // copy(ModTags.BATTERY_CRYSTAL, ModTags.BATTERY_CRYSTAL_ITEM);
         // 可燃冰墙的 minecraft:walls：方块侧在 ModBlockTagsProvider 里生成，这里原样复制
         copy(BlockTags.WALLS, ItemTags.WALLS);
 

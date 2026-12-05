@@ -3,7 +3,7 @@ package com.minecart.yunxian.registry;
 import com.minecart.yunxian.*;
 import com.minecart.yunxian.block.AcceleratorBlock;
 import com.minecart.yunxian.block.CreativeAcceleratorBlock;
-import com.minecart.yunxian.block.CrystalBatteryBlock;
+// import com.minecart.yunxian.block.CrystalBatteryBlock; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.block.ExperienceOreBlock;
 import com.minecart.yunxian.block.FlammableIceSlurryBlock;
 import com.minecart.yunxian.block.FlammableSundaeBlock;
@@ -14,7 +14,7 @@ import com.minecart.yunxian.block.ResonanceTableBlock;
 import com.minecart.yunxian.block.SmartPressureReliefHatchBlock;
 import com.minecart.yunxian.block.SmartDrillBlock;
 import com.minecart.yunxian.block.SmartTemperatureChamberBlock;
-import com.minecart.yunxian.item.CrystalBatteryItem;
+// import com.minecart.yunxian.item.CrystalBatteryItem; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.item.FlammableSundaeItem;
 import com.minecart.yunxian.item.ResonanceTableItem;
 import com.simibubi.create.content.decoration.palettes.ConnectedPillarBlock;
@@ -334,14 +334,20 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> SMART_PRESSURE_RELIEF_HATCH = registerBlock("smart_pressure_relief_hatch",
             () -> new SmartPressureReliefHatchBlock(hatchProperties()));
 
-    // 水晶电池：属性逐条对齐机械动力流体储罐（铜块底 + 无遮挡 + 始终导电 + 掉落自己算，不走掉落表）
-    // 物品用 CrystalBatteryItem：在 2x2 / 3x3 结构上再放一层时一次补齐整层
-    public static final DeferredBlock<Block> CRYSTAL_BATTERY = registerBlock("crystal_battery",
-            () -> new CrystalBatteryBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK)
-                    .noOcclusion()
-                    .isRedstoneConductor((state, level, pos) -> true)
-                    .noLootTable()),
-            CrystalBatteryItem::new);
+    // ===== 水晶电池：尚未实装，整条链暂时注释（2026-12-05，用户要求）=====
+    // 它不像弧光石那样有 isHidden 门控——DeferredRegister 的字段一声明就会注册，没法"登记但不生效"，
+    // 所以连方块、物品、方块实体、能力、渲染、交互一起停掉（那几处与 battery/、client/battery/
+    // 下的类文件都已整份注释）。恢复时把下面各行行首的 "// " 去掉，并恢复：
+    // ModBlockEntities 的 CRYSTAL_BATTERY、ModCapabilities 的 FE 能力、Yunxian 的监听、
+    // ModRenderers 的模型登记、Config 的 crystalBattery 节、两个 datagen 的晶体标签。
+    // // 水晶电池：属性逐条对齐机械动力流体储罐（铜块底 + 无遮挡 + 始终导电 + 掉落自己算，不走掉落表）
+    // // 物品用 CrystalBatteryItem：在 2x2 / 3x3 结构上再放一层时一次补齐整层
+    // public static final DeferredBlock<Block> CRYSTAL_BATTERY = registerBlock("crystal_battery",
+    //         () -> new CrystalBatteryBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK)
+    //                 .noOcclusion()
+    //                 .isRedstoneConductor((state, level, pos) -> true)
+    //                 .noLootTable()),
+    //         CrystalBatteryItem::new);
 
     /**
      * 共振台：上面放一样东西，接了「共振过滤器」的漏斗/溜槽/工作盆就按那样东西过滤。

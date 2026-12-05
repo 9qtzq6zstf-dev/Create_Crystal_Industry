@@ -1,50 +1,62 @@
-package com.minecart.yunxian.battery;
+// ============================================================================
+// 水晶电池（Crystal Battery）尚未实装，整条链按用户要求整体注释掉（2026-12-05）。
+// 恢复时：去掉本文件每一行行首的 "// "，并把下面这些地方一并恢复——
+//   registry/ModBlocks.java 的 import 与 CRYSTAL_BATTERY 字段；
+//   registry/ModBlockEntities.java 的 CRYSTAL_BATTERY 字段；
+//   registry/ModCapabilities.java 的 FE 能力注册；
+//   Yunxian.java 的 import 与 CrystalBatteryInteractions 监听；
+//   client/ModRenderers.java 的 import 与 CrystalBatteryModel.register()；
+//   config/ModConfig.java 的 crystalBattery 配置节；
+//   datagen/ModBlockTagsProvider.java 与 datagen/ModItemTagsProvider.java 的晶体标签。
+// 方块、物品、方块实体、能力、渲染、交互是同一条链，只放回一部分会编译不过。
+// ============================================================================
+// package com.minecart.yunxian.battery;
 
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import org.jetbrains.annotations.Nullable;
+// import net.minecraft.world.item.BlockItem;
+// import net.minecraft.world.item.ItemStack;
+// import net.minecraft.world.level.block.Block;
+// import org.jetbrains.annotations.Nullable;
 
-/**
- * 判断某个方块 / 物品能不能当晶体塞进水晶电池，以及算哪一档。
- * <p>
- * 判定就是查 {@link CrystalTier} 的四个方块标签，<b>每次现查、不做缓存</b>：标签是数据包内容，
- * 整合包能随时用 {@code /reload} 或数据包改，缓存就得操心失效时机，而一次标签查询只是几次哈希查找，
- * 摊到每格电池上完全可以忽略。档位按枚举声明顺序返回，靠前的档优先。
- */
-public final class CrystalCapacities {
+// /**
+//  * 判断某个方块 / 物品能不能当晶体塞进水晶电池，以及算哪一档。
+//  * <p>
+//  * 判定就是查 {@link CrystalTier} 的四个方块标签，<b>每次现查、不做缓存</b>：标签是数据包内容，
+//  * 整合包能随时用 {@code /reload} 或数据包改，缓存就得操心失效时机，而一次标签查询只是几次哈希查找，
+//  * 摊到每格电池上完全可以忽略。档位按枚举声明顺序返回，靠前的档优先。
+//  */
+// public final class CrystalCapacities {
 
-    /** 档位表缓存：{@code CrystalTier.values()} 每次调用都会复制一份数组，这里只取一次 */
-    private static final CrystalTier[] TIERS = CrystalTier.values();
+//     /** 档位表缓存：{@code CrystalTier.values()} 每次调用都会复制一份数组，这里只取一次 */
+//     private static final CrystalTier[] TIERS = CrystalTier.values();
 
-    private CrystalCapacities() {
-    }
+//     private CrystalCapacities() {
+//     }
 
-    /** 该方块是不是晶体方块；不是则返回 null */
-    @Nullable
-    public static CrystalTier tierOf(Block block) {
-        for (CrystalTier tier : TIERS) {
-            if (block.defaultBlockState().is(tier.tag())) {
-                return tier;
-            }
-        }
-        return null;
-    }
+//     /** 该方块是不是晶体方块；不是则返回 null */
+//     @Nullable
+//     public static CrystalTier tierOf(Block block) {
+//         for (CrystalTier tier : TIERS) {
+//             if (block.defaultBlockState().is(tier.tag())) {
+//                 return tier;
+//             }
+//         }
+//         return null;
+//     }
 
-    /** 物品是不是晶体方块（方块物品且方块进了某个档位标签）；不是则返回 null */
-    @Nullable
-    public static CrystalTier tierOf(ItemStack stack) {
-        return stack.getItem() instanceof BlockItem blockItem ? tierOf(blockItem.getBlock()) : null;
-    }
+//     /** 物品是不是晶体方块（方块物品且方块进了某个档位标签）；不是则返回 null */
+//     @Nullable
+//     public static CrystalTier tierOf(ItemStack stack) {
+//         return stack.getItem() instanceof BlockItem blockItem ? tierOf(blockItem.getBlock()) : null;
+//     }
 
-    /** 该物品能不能塞进电池 */
-    public static boolean isCrystal(ItemStack stack) {
-        return tierOf(stack) != null;
-    }
+//     /** 该物品能不能塞进电池 */
+//     public static boolean isCrystal(ItemStack stack) {
+//         return tierOf(stack) != null;
+//     }
 
-    /** 一块该晶体方块的电容量（FE）；不是晶体方块则为 0 */
-    public static int capacityOf(ItemStack stack) {
-        CrystalTier tier = tierOf(stack);
-        return tier == null ? 0 : tier.capacityPerBlock();
-    }
-}
+//     /** 一块该晶体方块的电容量（FE）；不是晶体方块则为 0 */
+//     public static int capacityOf(ItemStack stack) {
+//         CrystalTier tier = tierOf(stack);
+//         return tier == null ? 0 : tier.capacityPerBlock();
+//     }
+// }

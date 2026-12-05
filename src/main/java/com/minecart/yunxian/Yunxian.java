@@ -10,7 +10,7 @@ import com.minecart.yunxian.effect.SlurryShock;
 import com.minecart.yunxian.effect.FlameBreath;
 import com.minecart.yunxian.attachment.EchoAttachments;
 import com.minecart.yunxian.behaviour.SmartDrillMovementBehaviour;
-import com.minecart.yunxian.battery.CrystalBatteryInteractions;
+// import com.minecart.yunxian.battery.CrystalBatteryInteractions; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.blockentity.CleanerDropAbsorption;
 import com.minecart.yunxian.budding.BuddingConversions;
 import com.minecart.yunxian.budding.BuddingFamilies;
@@ -103,7 +103,9 @@ public class Yunxian {
         NeoForge.EVENT_BUS.addListener(WindKnockbackGuard::onExplosionKnockback);
         // 潜行右键换晶体：只能挂在物品层（原版潜行时会跳过方块的 useItemOn），且手持的是任意晶体方块，
         // 所以走 UseItemOnBlockEvent 这个对任何物品都生效的钩子，见该类注释
-        NeoForge.EVENT_BUS.addListener(CrystalBatteryInteractions::onUseItemOnBlock);
+        // 但水晶电池尚未实装，整条链暂时注释（2026-12-05）：这条监听先不挂。
+        // 恢复时去掉下一行的注释，并恢复 ModBlocks/ModBlockEntities 的注册与电池类文件。
+        // NeoForge.EVENT_BUS.addListener(CrystalBatteryInteractions::onUseItemOnBlock);
         // 远距离查看共振类别：离开模拟距离后客户端的 CLIENT_LINKS 是空的，判定会 fail-closed，
         // 于是界面把所有物品都归到「未分类」。打开仓储界面时把服务端解析到的规则推下去，
         // 界面开着时每 20 tick 补刷一次（内容没变不发包），见 ResonanceRulesEvents 的类注释

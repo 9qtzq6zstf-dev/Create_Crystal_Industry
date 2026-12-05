@@ -3,7 +3,7 @@ package com.minecart.yunxian.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.minecart.yunxian.Yunxian;
-import com.minecart.yunxian.battery.CrystalTier;
+// import com.minecart.yunxian.battery.CrystalTier; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingFamilies.RegisteredFamily;
 import com.minecart.yunxian.registry.ModBlocks;
@@ -63,7 +63,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.ACCELERATOR.get(),
                 ModBlocks.CREATIVE_ACCELERATOR.get(),
                 ModBlocks.SMART_DRILL.get(), ModBlocks.MECHANICAL_ACCELERATOR.get(),
-                ModBlocks.MECHANICAL_CLEANER.get(), ModBlocks.CRYSTAL_BATTERY.get(),
+                ModBlocks.MECHANICAL_CLEANER.get(),
+                // 水晶电池尚未实装（见 ModBlocks#CRYSTAL_BATTERY），这里不再登记
                 ModBlocks.PRESSURE_RELIEF_HATCH.get(), ModBlocks.SMART_PRESSURE_RELIEF_HATCH.get(),
                 ModBlocks.RESONANCE_TABLE.get(), ModBlocks.SMART_TEMPERATURE_CHAMBER.get(),
                 // 经验矿两兄弟同样是 requiresCorrectToolForDrops，不进这里挖掘速度与掉落都不对
@@ -87,9 +88,10 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.SMART_PRESSURE_RELIEF_HATCH.get());
         // 挖掘等级：只有指定了等级的家族才登记（荧石与可燃冰不设等级）
         IntrinsicTagAppender<Block> needsStone = tag(BlockTags.NEEDS_STONE_TOOL);
-        // 水晶电池底子取的是铜块属性（requiresCorrectToolForDrops），
-        // 等级必须跟着一起登记，否则任何工具都算不上"正确"，挖掉一格都不掉东西
-        needsStone.add(ModBlocks.CRYSTAL_BATTERY.get());
+        // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复时把下面这行加回来——
+        // 它底子取的是铜块属性（requiresCorrectToolForDrops），等级必须跟着一起登记，
+        // 否则任何工具都算不上"正确"，挖掉一格都不掉东西
+        // needsStone.add(ModBlocks.CRYSTAL_BATTERY.get());
         IntrinsicTagAppender<Block> needsIron = tag(BlockTags.NEEDS_IRON_TOOL);
         // 失活母岩抄的是弧光石母岩的属性（于是也带 requiresCorrectToolForDrops），
         // 而弧光石母岩属于 IRON 档，所以这一格的等级得跟着它一起登记——否则同样是什么都不掉
@@ -131,38 +133,41 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
             }
         }
 
-        addBatteryCrystalTags(provider);
+        // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）
+        // addBatteryCrystalTags(provider);
     }
 
-    /**
-     * 水晶电池的晶体档位标签：内容全部来自 {@link CrystalTier#defaultBlocks()}。
-     * <p>
-     * 物品侧不在这里生成，而是由 {@link ModItemTagsProvider} 用 {@code ItemTagsProvider#copy}
-     * 把这些标签原样复制过去——标签不能跨方块/物品互相引用，只能这样避免两份列表各写一遍。
-     * {@code copy} 要求被复制的方块标签由本次生成产出，所以这些标签必须是数据生成的，
-     * 不能留在 resources 下手写（同路径会与生成结果冲突，构建直接失败）。
-     */
-    private void addBatteryCrystalTags(HolderLookup.Provider provider) {
-        HolderGetter<Block> blocks = provider.lookupOrThrow(Registries.BLOCK);
-
-        for (CrystalTier tier : CrystalTier.values()) {
-            IntrinsicTagAppender<Block> tierTag = tag(tier.tag());
-            for (ResourceLocation id : tier.defaultBlocks()) {
-                // 用 add(Block) 而不是 addOptional(id)：默认成员全是硬依赖（原版/机械动力/本模组），
-                // 写错就该当场抛异常，而不是生成一条 required:false 把错误静默吞掉。
-                tierTag.add(blocks.get(ResourceKey.create(Registries.BLOCK, id))
-                        .orElseThrow(() -> new IllegalStateException(
-                                "晶体容量档 " + tier + " 的默认方块不存在：" + id))
-                        .value());
-            }
-        }
-
-        // 汇总标签：引用四个档位标签，而不是把方块再列一遍，所以永远不会和档位表脱节
-        IntrinsicTagAppender<Block> crystal = tag(ModTags.BATTERY_CRYSTAL);
-        for (CrystalTier tier : CrystalTier.values()) {
-            crystal.addTag(tier.tag());
-        }
-    }
+    // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复时去掉本方法的注释并恢复
+    // ModBlockTagsProvider 里的调用、ModItemTagsProvider 里的 copy 与 CrystalTier 类
+    // /**
+    //  * 水晶电池的晶体档位标签：内容全部来自 {@link CrystalTier#defaultBlocks()}。
+    //  * <p>
+    //  * 物品侧不在这里生成，而是由 {@link ModItemTagsProvider} 用 {@code ItemTagsProvider#copy}
+    //  * 把这些标签原样复制过去——标签不能跨方块/物品互相引用，只能这样避免两份列表各写一遍。
+    //  * {@code copy} 要求被复制的方块标签由本次生成产出，所以这些标签必须是数据生成的，
+    //  * 不能留在 resources 下手写（同路径会与生成结果冲突，构建直接失败）。
+    //  */
+    // private void addBatteryCrystalTags(HolderLookup.Provider provider) {
+    //     HolderGetter<Block> blocks = provider.lookupOrThrow(Registries.BLOCK);
+    //
+    //     for (CrystalTier tier : CrystalTier.values()) {
+    //         IntrinsicTagAppender<Block> tierTag = tag(tier.tag());
+    //         for (ResourceLocation id : tier.defaultBlocks()) {
+    //             // 用 add(Block) 而不是 addOptional(id)：默认成员全是硬依赖（原版/机械动力/本模组），
+    //             // 写错就该当场抛异常，而不是生成一条 required:false 把错误静默吞掉。
+    //             tierTag.add(blocks.get(ResourceKey.create(Registries.BLOCK, id))
+    //                     .orElseThrow(() -> new IllegalStateException(
+    //                             "晶体容量档 " + tier + " 的默认方块不存在：" + id))
+    //                     .value());
+    //         }
+    //     }
+    //
+    //     // 汇总标签：引用四个档位标签，而不是把方块再列一遍，所以永远不会和档位表脱节
+    //     IntrinsicTagAppender<Block> crystal = tag(ModTags.BATTERY_CRYSTAL);
+    //     for (CrystalTier tier : CrystalTier.values()) {
+    //         crystal.addTag(tier.tag());
+    //     }
+    // }
 
     private static void add(IntrinsicTagAppender<Block> tag, DeferredBlock<Block> block, boolean optional) {
         if (optional) {

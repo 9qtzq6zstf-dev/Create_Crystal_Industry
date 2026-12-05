@@ -34,12 +34,13 @@ public final class ModCapabilities {
                 ModBlockEntities.RESONANCE_TABLE.get(),
                 (be, context) -> be.depotBehaviour.itemHandler
         );
-        // 水晶电池：整座多方块结构共用一个 FE 接口，从任意一格接出去看到的都是同一池电
-        event.registerBlockEntity(
-                Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.CRYSTAL_BATTERY.get(),
-                (blockEntity, side) -> blockEntity.getEnergyCapability(side)
-        );
+        // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复说明见 ModBlocks#CRYSTAL_BATTERY
+        // // 水晶电池：整座多方块结构共用一个 FE 接口，从任意一格接出去看到的都是同一池电
+        // event.registerBlockEntity(
+        //         Capabilities.EnergyStorage.BLOCK,
+        //         ModBlockEntities.CRYSTAL_BATTERY.get(),
+        //         (blockEntity, side) -> blockEntity.getEnergyCapability(side)
+        // );
         // 母岩的流体罐（远古残骸的熔岩罐、脚本用 needfluid 声明的那些）：管道/泵与手持容器
         // 都靠这个能力进出（六个面都通）。罐的容量与认哪种流体由方块自己的定义给出
         event.registerBlockEntity(

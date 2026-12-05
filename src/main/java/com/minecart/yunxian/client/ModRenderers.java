@@ -7,7 +7,7 @@ import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.block.MechanicalAcceleratorBlock;
 import com.minecart.yunxian.blockentity.MechanicalAcceleratorBlockEntity;
 import com.minecart.yunxian.client.accelerator.AcceleratorModel;
-import com.minecart.yunxian.client.battery.CrystalBatteryModel;
+// import com.minecart.yunxian.client.battery.CrystalBatteryModel; // 水晶电池尚未实装，整条链暂时注释
 import com.minecart.yunxian.client.deco.FlammableIceLayeredModel;
 import com.minecart.yunxian.client.deco.FlammableIcePillarModel;
 import com.minecart.yunxian.client.deco.SmartTemperatureChamberModel;
@@ -214,10 +214,11 @@ public class ModRenderers {
                             entity != null && entity.isUsingItem() && entity.getUseItem() == stack
                                     ? 1.0F : 0.0F);
 
-            // 水晶电池：连接材质 / 侧面剔除模型（半成品，暂不并入下面那次统一登记）。
-            // 渲染层（窗那几片薄面要镂空）写在模型文件的 render_type 里，不走已过时的
-            // ItemBlockRenderTypes.setRenderLayer
-            CrystalBatteryModel.register();
+            // 水晶电池：尚未实装，整条链暂时注释（2026-12-05）；恢复说明见 ModBlocks#CRYSTAL_BATTERY
+            // // 水晶电池：连接材质 / 侧面剔除模型（半成品，暂不并入下面那次统一登记）。
+            // // 渲染层（窗那几片薄面要镂空）写在模型文件的 render_type 里，不走已过时的
+            // // ItemBlockRenderTypes.setRenderLayer
+            // CrystalBatteryModel.register();
             // 电力催生器：外壳（electric_casing）连接材质，8x8 图集；
             // 叠在上面的十字覆盖层是另一张贴图，CTModel 不会碰它
             AcceleratorModel.register();
