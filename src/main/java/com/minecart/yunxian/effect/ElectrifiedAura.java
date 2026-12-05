@@ -14,6 +14,10 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * 「感电」的施加规则：生物待在**弧光石系列方块**（母岩 + 三级芽 + 晶簇）或**电流浆**附近即获得，
  * 离开约 3 秒后自然消退（效果本身做什么见 {@link ElectrifiedZap}）。
  * <p>
+ * <b>现在不生效</b>：弧光石那条链还是半成品（{@code BuddingFamilies.isHidden}），玩家在正常游戏里
+ * 拿不到弧光石，也就没人带得上感电。注册处（{@code Yunxian} 的构造器）据此没挂 {@link #onEntityTick}，
+ * 让这套实体侧判定先不空转；家族做完、把 isHidden 里的判断删掉，注册处会跟着一起挂回来。
+ * <p>
  * 判定放在<b>实体 tick 侧</b>而不是方块侧：方块没有每 tick 的钩子（随机刻太稀疏，撑不起"待着就有"的手感），
  * 而生物数量有限、扫描半径又小，代价可控。三处细节都是为了便宜：
  * <ul>

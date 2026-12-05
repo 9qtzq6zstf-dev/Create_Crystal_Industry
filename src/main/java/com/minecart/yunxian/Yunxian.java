@@ -77,11 +77,16 @@ public class Yunxian {
         // 结束后发出（含开机与 /reload），晚于 RecipeManager 自己 apply，所以读到的一定是新配方
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class,
                 event -> BuddingConversions.onRecipesReloaded());
-        // 「感电」：生物待在弧光石系列方块或电流浆附近就获得（见 ElectrifiedAura 的类注释）
-        NeoForge.EVENT_BUS.addListener(ElectrifiedAura::onEntityTick);
-        // 泡在电流浆里持续挨雷劈（见 SlurryShock 的类注释）
-        NeoForge.EVENT_BUS.addListener(SlurryShock::onEntityTick);
-        // 「感电」的实际效果：带电的生物挨打时放电，自己再吃一发雷击并电到旁边带电的那个（见 ElectrifiedZap）
+        // 「感电」与电流浆的电击都只对弧光石那条链有意义，而那条链还是半成品（见 BuddingFamilies.isHidden：
+        // 方块、弧光石、电流浆与桶都在注册表里，但玩家在正常游戏里拿不到）。这两个都是实体侧的判定——
+        // 每只生物每 10 tick 一个、每 tick 一个，前者还要扫周围方块——链没放出来就别让它空转。
+        // 家族做完、isHidden 里的判断删掉之后，这里会跟着一起挂上，不必再改。
+        if (!BuddingFamilies.isHidden(BuddingFamilies.ARCLIGHT)) {
+            NeoForge.EVENT_BUS.addListener(ElectrifiedAura::onEntityTick);
+            NeoForge.EVENT_BUS.addListener(SlurryShock::onEntityTick);
+        }
+        // 「感电」的实际效果：带电的生物挨打时放电，自己再吃一发雷击并电到旁边带电的那个（见 ElectrifiedZap）。
+        // 这一条不跟着关：上面两个不挂就没人带得上状态；万一脚本（KubeJS）直接给了状态，它照样该生效。
         NeoForge.EVENT_BUS.addListener(ElectrifiedZap::onDamagePost);
         // 全套 shock_immune 盔甲免疫闪电伤害：电流浆的电击与真实落雷共用 lightning_bolt 伤害类型，
         // 所以一个拦截点就够（见 ShockWard 的类注释）

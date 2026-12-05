@@ -10,6 +10,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /**
  * 电流浆的电击：泡在浆里的生物持续挨雷劈。
  * <p>
+ * <b>现在不生效</b>：电流浆属于弧光石那条半成品链（见 {@code BuddingFamilies.isHidden}），
+ * 注册处（{@code Yunxian} 的构造器）没有挂 {@link #onEntityTick}；链放出来时会一起挂回去。
+ * <p>
  * 伤害用的是本模组自己的 <b>{@code electric_shock}</b>（见 {@link ModDamageTypes}）：
  * 它登记在 {@code minecraft:bypasses_armor} 里，所以<b>无视护甲</b>，是这个模组意义上的真实伤害。
  * 死亡讯息走 {@code electricShock} 那一对（「xxx死于电刑」/「xxx被xxx造成的闪电劈死了」）。
