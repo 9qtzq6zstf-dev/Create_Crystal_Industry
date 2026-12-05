@@ -378,13 +378,19 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
      * 吸尘器正前方（FACING 方向）区块面向自身的那个面所暴露的容器；没有则返回 {@code null}。
      * 吸气取数、吹出直送、以及数量滑块的显隐都用它，保证判定口径一致。
      * 能力在客户端同样注册（无 dist 门控），故两端结果一致。
+     * <p>
+     * 服务端先确认正前方区块已经就绪：能力查询内部会先 {@code level.getBlockState(前方)}
+     * （见 {@code BlockCapability#getCapability}），区块未就绪时会被同步加载——与吸嘴场、视线检测
+     * 是同一道守卫（见 {@link #readyChunkAt}）。客户端读未加载区块拿到的是空区块，不会阻塞，保持原样。
      */
     private IItemHandler getFrontContainer() {
         if (level == null)
             return null;
         Direction facing = getBlockState().getValue(MechanicalCleanerBlock.FACING);
-        return level.getCapability(Capabilities.ItemHandler.BLOCK,
-                worldPosition.relative(facing), facing.getOpposite());
+        BlockPos front = worldPosition.relative(facing);
+        if (level instanceof ServerLevel && readyChunkAt(front) == null)
+            return null;
+        return level.getCapability(Capabilities.ItemHandler.BLOCK, front, facing.getOpposite());
     }
 
     /** 渲染用转速：方向反转时取负，仅影响视觉旋转方向（不改变动能网络） */
@@ -1326,15 +1332,19 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
             return;
         }
 
+        Direction facing = getBlockState().getValue(MechanicalCleanerBlock.FACING);
+        BlockPos frontPos = worldPosition.relative(facing);
+        // 正前方区块还没就绪：这一拍先不动。否则 getFrontContainer() 会返回 null，
+        // 下面就会把整批物品当成"前方没有容器"吐到地上（见 readyChunkAt：只等就绪，绝不触发加载）。
+        if (level instanceof ServerLevel && readyChunkAt(frontPos) == null)
+            return;
+
         // 按批量抽："=" 凑不满一整批时整批不动，"≤" 有多少抽多少（可跨格合并同种物品）
         ItemStack stack = ItemHelper.extract(inventory, this::canEject,
                 getExtractionMode(), getExtractionAmount(), false);
         if (stack.isEmpty())
             return;
         ejectCooldown = interval;
-
-        Direction facing = getBlockState().getValue(MechanicalCleanerBlock.FACING);
-        BlockPos frontPos = worldPosition.relative(facing);
 
         // 正前方是容器：直接输送
         IItemHandler target = getFrontContainer();
