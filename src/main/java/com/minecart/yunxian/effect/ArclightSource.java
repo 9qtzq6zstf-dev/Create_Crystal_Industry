@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,7 +62,14 @@ public final class ArclightSource {
 
     /** 该位置是弧光石系列方块，或是电流浆 */
     public static boolean isSource(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
+        return isSourceState(level.getBlockState(pos));
+    }
+
+    /**
+     * 该方块状态算不算「弧光石的场」的一部分——{@link #isSource} 与 {@link #maybeHasSource} 共用这一份判定，
+     * 免得两条路径对「什么算源方块」各说各话。
+     */
+    public static boolean isSourceState(BlockState state) {
         if (state.isAir()) {
             return false; // 绝大多数位置都是空气，先短路
         }
@@ -70,6 +78,24 @@ public final class ArclightSource {
         }
         return state.getBlock() instanceof LiquidBlock
                 && state.getFluidState().getFluidType() == ModFluids.CURRENT_SLURRY_TYPE.get();
+    }
+
+    /**
+     * 这一整段 16³ 分区里有没有可能藏着源方块——<b>只查分区的调色板，一个方块也不读</b>。
+     * <p>
+     * 两个方向的结论都用得上：返回 {@code false} 是<b>确定</b>的（调色板里没有的方块，这一整段里
+     * 一个都不会有），调用方可以整段跳过；返回 {@code true} 只代表「可能有」——分区里的方块状态
+     * 超过 256 种时原版会退回全局调色板，那时 {@code maybeHas} 一律回答 {@code true}，
+     * 于是退回逐个读方块的旧判定，只是不会再快而已，<b>不会漏判</b>。
+     * <p>
+     * 这是实体侧那圈扫描能便宜下来的关键：刷怪塔、动物圈、绝大多数野外，生物周围的 8 个分区
+     * 一个都不含场方块，于是 7³ 次 {@code getBlockState} 一次也不用做。
+     */
+    public static boolean maybeHasSource(LevelChunkSection section) {
+        if (section.hasOnlyAir()) {
+            return false;
+        }
+        return section.maybeHas(ArclightSource::isSourceState);
     }
 
     private static Set<Block> familyBlocks() {
