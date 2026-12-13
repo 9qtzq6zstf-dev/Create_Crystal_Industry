@@ -1,7 +1,7 @@
 {
     "required": false,
     "minVersion": "0.8",
-    "package": "com.minecart.yunxian.mixin.compat",
+    "package": "com.cci.mixin.compat",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
         "BreezeCoolerBlockMixin",

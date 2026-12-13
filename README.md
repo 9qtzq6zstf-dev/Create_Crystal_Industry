@@ -568,8 +568,8 @@ ServerEvents.tags('block', event => {
 需要完全自定义时，可以直接取生长引擎与定义类自行拼装。`CustomBudding` 与 `CustomBuddingOptions` 由本模组的 KubeJS 插件绑定为全局对象，无需 `Java.loadClass`；生长引擎与定义类则需要显式加载。
 
 ```js
-const BuddingGrowthEngine = Java.loadClass('com.minecart.yunxian.budding.BuddingGrowthEngine')
-const GrowthDefinition  = Java.loadClass('com.minecart.yunxian.budding.GrowthDefinition')
+const BuddingGrowthEngine = Java.loadClass('com.cci.budding.BuddingGrowthEngine')
+const GrowthDefinition  = Java.loadClass('com.cci.budding.GrowthDefinition')
 
 // of(小, 中, 大, 簇, n)：四个阶段方块 + 概率基数 n（每次随机刻有 1/n 的概率推进一级）。
 // 阶段方块写 id 即可，原版紫水晶芽、本模组的芽/簇、自己注册的方块都行；
