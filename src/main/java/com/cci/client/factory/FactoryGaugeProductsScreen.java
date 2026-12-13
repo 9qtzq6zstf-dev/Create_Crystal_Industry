@@ -66,7 +66,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int CONFIRM_Y = 135;
 
     /** 左侧 3×3 配方网格的内格起点（贴图格线 48/68/88/108 与 24/44/64/84，减面板原点的 32 得 16/36/56 与 28/48/68）。 */
-    private static final int ARRANGEMENT_X = 16;
+    private static final int ARRANGEMENT_X = 17;
     private static final int ARRANGEMENT_Y = 28;
     private static final int ARRANGEMENT_STEP = 20;
 
