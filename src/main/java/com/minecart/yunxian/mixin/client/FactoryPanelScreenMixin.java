@@ -36,9 +36,9 @@ public abstract class FactoryPanelScreenMixin {
     private static final ResourceLocation YUNXIAN_PRODUCT_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/product.png");
 
-    /** Create 的仪表窗口宽 200（{@code FACTORY_GAUGE_BOTTOM} 的宽度）；tab 贴图左侧画了与窗口相连的接口，
-     *  所以往窗口里收 5px 才贴得上。 */
-    private static final int TAB_OFFSET_X = 194;
+    /** Create 的仪表窗口宽 200，但面板本体只占 0..192，右边 8px 是底部三角装饰。
+     *  tab 贴图左侧画了 5px 的接口，要压在面板右缘上才连得上，所以起点是 192 - 5。 */
+    private static final int TAB_OFFSET_X = 187;
     private static final int TAB_MAIN_Y = 40;
     private static final int TAB_PRODUCT_Y = 68;
     private static final int TAB_WIDTH = 20;

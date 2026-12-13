@@ -43,8 +43,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
 
     private static final int TAB_WIDTH = 20;
     private static final int TAB_HEIGHT = 26;
-    /** tab 贴图左侧画了与窗口相连的接口，所以往窗口里收 5px 才贴得上。 */
-    private static final int TAB_X = PANEL_WIDTH - 6;
+    /** 面板本体右缘在 192；tab 贴图左侧画了 5px 的接口，压在面板上才连得上。 */
+    private static final int TAB_X = PANEL_WIDTH - 5;
     private static final int TAB_MAIN_Y = 40;
     private static final int TAB_PRODUCT_Y = 68;
 
