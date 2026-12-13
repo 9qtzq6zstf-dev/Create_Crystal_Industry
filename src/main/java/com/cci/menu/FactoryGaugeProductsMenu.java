@@ -151,6 +151,27 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
             ghostInventory.setStackInSlot(i, ItemStack.EMPTY);
     }
 
+    /** 整批替换 12 格：先清空，再按顺序填（JEI「+」按钮、以及服务端同步都走这里）。 */
+    public void applyProducts(List<ItemStack> products) {
+        resetRequested = false;
+        List<ItemStack> cleaned = sanitizeProducts(products);
+        for (int i = 0; i < PRODUCT_SLOTS; i++)
+            ghostInventory.setStackInSlot(i, i < cleaned.size() ? cleaned.get(i).copy() : ItemStack.EMPTY);
+    }
+
+    /** 只保留非空物品、数量压到 1、最多 12 个。 */
+    public static List<ItemStack> sanitizeProducts(List<ItemStack> products) {
+        List<ItemStack> cleaned = new ArrayList<>();
+        for (ItemStack stack : products) {
+            if (cleaned.size() >= PRODUCT_SLOTS)
+                break;
+            if (stack == null || stack.isEmpty())
+                continue;
+            cleaned.add(stack.copyWithCount(1));
+        }
+        return cleaned;
+    }
+
     public static String titleKey() {
         return "create_crystal_industry.gui.factory_gauge_products.title";
     }

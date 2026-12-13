@@ -30,6 +30,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IIngredientManager;
@@ -361,6 +362,12 @@ public class YunxianJeiPlugin implements IModPlugin {
         // Create 的幽灵拖拽是按具体 Screen 类注册的，不注册到 AbstractSimiContainerScreen 基类，
         // 所以仪表第二界面必须自己登记一份，才能把 JEI 里的物品拖进主/副产物槽。
         registration.addGhostIngredientHandler(FactoryGaugeProductsScreen.class, new GhostIngredientHandler());
+    }
+
+    @Override
+    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+        // 仪表第二界面：配方界面的「+」→ 清空右侧 12 格并填入该配方的产物
+        registration.addUniversalRecipeTransferHandler(new FactoryGaugeProductsTransferHandler());
     }
 
     /** 幽灵拖拽处理器：只对回响望远镜过滤界面生效 */

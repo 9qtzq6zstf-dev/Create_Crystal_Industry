@@ -613,5 +613,6 @@
     "create_crystal_industry.gui.factory_gauge_products.main": "Main Product",
     "create_crystal_industry.gui.factory_gauge_products.secondary": "Secondary Products",
     "create_crystal_industry.gui.factory_gauge_products.reset_all": "Reset all settings",
-    "create_crystal_industry.gui.factory_gauge_products.save_and_close": "Save and close"
+    "create_crystal_industry.gui.factory_gauge_products.save_and_close": "Save and close",
+    "create_crystal_industry.gui.factory_gauge_products.no_products": "This recipe has no readable products"
 }

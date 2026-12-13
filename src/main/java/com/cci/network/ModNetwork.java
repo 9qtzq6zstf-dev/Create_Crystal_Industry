@@ -71,5 +71,10 @@ public final class ModNetwork {
                 SyncGaugeArrangementPayload.STREAM_CODEC,
                 SyncGaugeArrangementPayload::handle
         );
+        registrar.playToServer(                                 // JEI「+」把配方产物整批塞进第二界面
+                SetGaugeProductsPayload.TYPE,
+                SetGaugeProductsPayload.STREAM_CODEC,
+                SetGaugeProductsPayload::handle
+        );
     }
 }
