@@ -39,6 +39,9 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     /** 点了「重置所有设置」：关界面时即使幽灵槽里还有东西，也强制写成空。 */
     private boolean resetRequested;
 
+    /** 服务端推过来的 3×3 配方排列（客户端只用它显示，不参与槽位）。 */
+    private List<ItemStack> syncedArrangement;
+
     /** 主产物槽（贴图 (138,48) 的 16×16 内格；背景从 x=32 起裁，故窗口内是 106）。 */
     public static final int MAIN_X = 106;
     public static final int MAIN_Y = 48;
@@ -137,6 +140,15 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     protected FactoryPanelBehaviour createOnClient(RegistryFriendlyByteBuf extraData) {
         FactoryPanelPosition position = FactoryPanelPosition.STREAM_CODEC.decode(extraData);
         return FactoryPanelBehaviour.at(Minecraft.getInstance().level, position);
+    }
+
+    /** 客户端：服务端推来的配方排列，{@code null} 表示还没收到。 */
+    public List<ItemStack> yunxian$getSyncedArrangement() {
+        return syncedArrangement;
+    }
+
+    public void yunxian$setSyncedArrangement(List<ItemStack> arrangement) {
+        this.syncedArrangement = arrangement;
     }
 
     public void clearProducts() {

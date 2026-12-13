@@ -42,7 +42,8 @@
         "StockKeeperRequestScreenMixin",
         "client.AbstractSimiScreenAccessor",
         "client.FactoryPanelScreenAccessor",
-        "client.FactoryPanelScreenMixin"
+        "client.FactoryPanelScreenMixin",
+        "client.MouseHandlerAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

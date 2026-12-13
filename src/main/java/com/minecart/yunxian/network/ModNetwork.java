@@ -56,5 +56,15 @@ public final class ModNetwork {
                 ResetGaugeProductsPayload.STREAM_CODEC,
                 ResetGaugeProductsPayload::handle
         );
+        registrar.playToClient(                                 // 第二界面左侧 3×3 的配方排列同步
+                GaugeArrangementPayload.TYPE,
+                GaugeArrangementPayload.STREAM_CODEC,
+                GaugeArrangementPayload::handle
+        );
+        registrar.playToServer(                                 // 第二界面主动要一次配方排列
+                RequestGaugeArrangementPayload.TYPE,
+                RequestGaugeArrangementPayload.STREAM_CODEC,
+                RequestGaugeArrangementPayload::handle
+        );
     }
 }

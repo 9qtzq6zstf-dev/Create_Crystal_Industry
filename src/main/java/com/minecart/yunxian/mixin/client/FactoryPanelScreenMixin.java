@@ -88,8 +88,10 @@ public abstract class FactoryPanelScreenMixin {
             return;
         FactoryPanelBehaviour behaviour =
                 ((FactoryPanelScreenAccessor) this).yunxian$getFactoryPanelBehaviour();
-        if (behaviour != null)
+        if (behaviour != null) {
+            com.minecart.yunxian.client.factory.FactoryGaugeProductsScreen.rememberCursorForRestore();
             PacketDistributor.sendToServer(new OpenGaugeProductsPayload(behaviour.getPanelPosition()));
+        }
         cir.setReturnValue(true);
     }
 }

@@ -9,6 +9,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.menu.FactoryGaugeProductsMenu;
+import com.minecart.yunxian.mixin.client.MouseHandlerAccessor;
+import com.minecart.yunxian.network.RequestGaugeArrangementPayload;
 import com.minecart.yunxian.network.ResetGaugeProductsPayload;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
@@ -18,6 +20,8 @@ import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 import com.simibubi.create.foundation.gui.widget.IconButton;
 import net.createmod.catnip.gui.element.GuiGameElement;
+
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 工厂仪表第二界面：主产物 1 格 + 副产物 12 格，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
@@ -67,6 +71,23 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private IconButton confirmButton;
     private IconButton deleteButton;
 
+    /** 打开第二界面时鼠标会被 MC 拽回屏幕中心（{@code MouseHandler#releaseMouse} 用旧的 xpos/ypos），
+     *  这里记住点 tab 那一刻的物理像素坐标，{@code init()} 里再放回去。 */
+    private static double pendingCursorX;
+    private static double pendingCursorY;
+    private static boolean pendingCursorValid;
+
+    /** 每 10 tick 向服务端要一次配方排列，保证第一界面那边改完切过来能立刻看到。 */
+    private int arrangementTimer;
+
+    /** 第一界面点产物 tab 时调用：记住鼠标位置，等第二界面 {@code init()} 时还原。 */
+    public static void rememberCursorForRestore() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        pendingCursorX = mc.mouseHandler.xpos();
+        pendingCursorY = mc.mouseHandler.ypos();
+        pendingCursorValid = true;
+    }
+
     public FactoryGaugeProductsScreen(FactoryGaugeProductsMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         this.behaviour = menu.contentHolder;
@@ -90,6 +111,33 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                 minecraft.player.closeContainer();
         });
         addRenderableWidgets(deleteButton, confirmButton);
+
+        restoreCursor();
+        arrangementTimer = 0;
+        requestArrangement();
+    }
+
+    /** 把鼠标放回点 tab 的位置，并同步 {@code MouseHandler} 里的坐标。 */
+    private void restoreCursor() {
+        if (!pendingCursorValid || minecraft == null)
+            return;
+        pendingCursorValid = false;
+        GLFW.glfwSetCursorPos(minecraft.getWindow().getWindow(), pendingCursorX, pendingCursorY);
+        MouseHandlerAccessor handler = (MouseHandlerAccessor) minecraft.mouseHandler;
+        handler.yunxian$setXPos(pendingCursorX);
+        handler.yunxian$setYPos(pendingCursorY);
+    }
+
+    private void requestArrangement() {
+        if (behaviour != null)
+            PacketDistributor.sendToServer(new RequestGaugeArrangementPayload(behaviour.getPanelPosition()));
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (++arrangementTimer % 10 == 0)
+            requestArrangement();
     }
 
     private void sendReset() {
@@ -146,11 +194,11 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                 && mouseY < topPos + y + BUTTON_SIZE;
     }
 
-    /** 3x3 只读：画出仪表当前的配方原料排列（{@code activeCraftingArrangement}），不接菜单槽位。 */
+    /** 3x3 只读：优先画服务端推来的排列，其次退回客户端 behaviour 里的旧值。 */
     private void renderGaugeArrangement(GuiGraphics graphics) {
-        if (behaviour == null)
-            return;
-        java.util.List<ItemStack> arrangement = behaviour.activeCraftingArrangement;
+        java.util.List<ItemStack> arrangement = getMenu() == null ? null : getMenu().yunxian$getSyncedArrangement();
+        if (arrangement == null && behaviour != null)
+            arrangement = behaviour.activeCraftingArrangement;
         if (arrangement == null)
             return;
         for (int i = 0; i < Math.min(9, arrangement.size()); i++) {

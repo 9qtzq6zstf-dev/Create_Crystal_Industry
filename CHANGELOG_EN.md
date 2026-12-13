@@ -22,6 +22,8 @@ section at the top.
 - Items can now be dragged in from JEI onto the main and secondary product slots of the second page.
 - Package tooltips now split products into a "target product" line and a "target byproducts" line; the second line only appears when byproducts are configured.
 - Breaking a resonance link station (mining or quick-dismantling with a wrench) now immediately drops the whitelist it contributed to the resonance network; previously a network left with only that station kept filtering by its stale whitelist.
+- The second page's left 3x3 recipe grid now follows the first page: it asks the server for the arrangement when opened and refreshes twice a second, so switching straight after editing the first page shows the current grid.
+- Opening the second page no longer yanks the mouse cursor to the middle of the screen; it stays where the tab was clicked.
 
 ## 1.0.19-beta.1 · 2026-12-13
 
