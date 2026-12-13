@@ -5,14 +5,14 @@ import java.util.List;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 工厂仪表面板上的「产物配置」：主产物直接跟第一界面箭头后面那个产物格同步（就是
- * {@code FactoryPanelBehaviour#getFilter()}，不单独存），这里只存玩家在第二界面右侧
- * 3×4 里配的最多 12 个副产物。
+ * 工厂仪表面板上的「产物配置」：只存玩家在第二界面右侧 3×4 里配的最多 12 个产物。
+ *
+ * <p>箭头后面那个产物格只是<b>显示</b>仪表自己声明的产物（{@code FactoryPanelBehaviour#getFilter()}），
+ * 不参与产物信息——包裹里带的产物完全由这 12 格决定。</p>
  *
  * <p>由 {@code com.cci.mixin.FactoryPanelBehaviourMixin} 挂到 Create 的
- * {@code FactoryPanelBehaviour} 上，随面板的 NBT 一起存盘与同步。副产物有任何一个
- * 配了东西，仪表请求发出的包裹才带产物信息（见 {@code GaugeProductHints}）；
- * 12 格全空就不带。</p>
+ * {@code FactoryPanelBehaviour} 上，随面板的 NBT 一起存盘与同步。12 格里有任何一个
+ * 配了东西，仪表请求发出的包裹才带产物信息（见 {@code GaugeProductHints}）；全空就不带。</p>
  */
 public interface PanelProductConfig {
 

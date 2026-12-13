@@ -20,14 +20,14 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 给工厂仪表面板挂上「主产物 + 最多 12 个副产物」的配置（第二界面）。
+ * 给工厂仪表面板挂上「最多 12 个副产物」的配置（第二界面右侧 3×4）。
  *
  * <p>数据写在面板 NBT 的外层：面板自己的数据由一个按槽位命名的 {@code panelTag} 承载，
  * 这里直接用 {@code 键名$槽位名} 的扁平键，避免改 Create 的 panelTag 结构。同一台方块
  * 最多四块面板共用外层 NBT，所以键名带槽位后缀。</p>
  *
- * <p>同时替换第一版「产物＝输出槽物品」的提示：现在只有<b>配了产物</b>的仪表请求才带产物
- * 提示，没配就不带（共振链接站会无视这种包裹）。</p>
+ * <p>同时替换第一版「产物＝输出槽物品」的提示：现在<b>只有那 12 格里配了东西</b>的仪表请求
+ * 才带产物信息，仪表自己声明的产物不参与；没配就不带（共振链接站会无视这种包裹）。</p>
  */
 @Mixin(FactoryPanelBehaviour.class)
 public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
@@ -206,27 +206,18 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     }
 
     /**
-     * 仪表请求要带的产物提示：主产物直接取第一界面箭头后面那个产物格（{@code getFilter()}），
-     * 副产物取第二界面右侧 3×4 里配的东西。
+     * 仪表请求要带的产物提示：**只有**第二界面右侧 3×4 那 12 格里配的东西，仪表自己声明的产物
+     * （{@code getFilter()}）不参与——产物信息完全由玩家在那个界面决定。
      *
-     * <p>12 格全空时一律返回空表——「仪表发的包裹带产物信息」只在第二界面配了副产物时才生效，
-     * 这样普通仪表（没动过第二界面）的行为跟原版一致，链接站也会无视。</p>
+     * <p>12 格全空时一律返回空表，仪表发的包裹就跟原版一样不带产物信息，链接站也会无视。</p>
      */
     @Unique
     private List<ItemStack> yunxian$collectHintProducts() {
-        List<ItemStack> secondary = new ArrayList<>();
+        List<ItemStack> products = new ArrayList<>();
         for (ItemStack stack : yunxian$secondary()) {
             if (!stack.isEmpty())
-                secondary.add(stack.copyWithCount(1));
+                products.add(stack.copyWithCount(1));
         }
-        if (secondary.isEmpty())
-            return List.of();
-
-        List<ItemStack> products = new ArrayList<>();
-        ItemStack main = ((FactoryPanelBehaviour) (Object) this).getFilter();
-        if (main != null && !main.isEmpty())
-            products.add(main.copyWithCount(1));
-        products.addAll(secondary);
-        return products;
+        return List.copyOf(products);
     }
 }

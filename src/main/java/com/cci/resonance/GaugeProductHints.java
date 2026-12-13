@@ -8,11 +8,12 @@ import java.util.List;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 工厂仪表请求期间要跟随包裹一起发出去的「产物」（第二界面配的主产物 + 副产物）。
+ * 工厂仪表请求期间要跟随包裹一起发出去的「产物」（就是第二界面右侧 12 格里配的东西；
+ * 仪表自己声明的产物不参与）。
  *
  * <p>为什么需要它：仓储管理员的订单自带 9 格合成网格，产物能按网格反推；工厂仪表
  * （{@code FactoryPanelBehaviour}）的下单只是「要哪些原料」，配方网格只在面板配置了
- * 排列时才有，而它的产物是玩家在仪表第二界面单独配的。</p>
+ * 排列时才有，而它要写进包裹的产物完全由玩家在第二界面决定。</p>
  *
  * <p>用 {@link ThreadLocal} 传递：{@code tickRequests}/{@code tryRestock} 与
  * {@code LogisticsManager#findPackagersForRequest} 在同一线程里一层套一层地执行，
