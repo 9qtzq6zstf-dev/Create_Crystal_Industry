@@ -1,8 +1,17 @@
 package com.cci.client.factory;
 
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -69,6 +78,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int CONFIRM_Y = 135;
 
     /** 左侧 3×3 配方网格的内格起点（贴图格线 48/68/88/108 与 24/44/64/84，减面板原点的 32 得 16/36/56 与 28/48/68）。 */
+    /** 虚化物品的 alpha（顶点色乘这个系数）。 */
+    private static final float GHOST_ALPHA = 0.35F;
+
     private static final int ARRANGEMENT_X = 17;
     private static final int ARRANGEMENT_Y = 28;
     private static final int ARRANGEMENT_STEP = 20;
@@ -258,8 +270,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     /**
      * 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}。
      *
-     * <p>虚化用「盖一层格子底色」实现：{@code GuiGraphics#setColor} 对物品的 GUI 渲染不生效（只影响
-     * 数量数字），所以把格子底色半透明地铺在物品上，视觉上像被冲淡。</p>
+     * <p>虚化走「把顶点 alpha 乘下去再画一遍」：{@code GuiGraphics#setColor} 只改 shader 的
+     * ColorModulator，而 1.21 的 GUI 物品走 {@code ItemRenderer} 自己的 RenderType，看起来不受影响；
+     * 所以自己起一个 {@link MultiBufferSource} 包装器，把物品顶点色里的 alpha 压到 {@link #GHOST_ALPHA}。</p>
      */
     private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean ghosted,
             boolean showCount) {
@@ -270,9 +283,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             return;
         int x = leftPos + offsetX;
         int y = topPos + offsetY;
-        graphics.renderItem(product, x, y);
         if (ghosted)
-            graphics.fill(x, y, x + 16, y + 16, 0x73B59370);
+            renderGhostItem(graphics, product, x, y, GHOST_ALPHA);
+        else
+            graphics.renderItem(product, x, y);
         if (showCount) {
             int count = Math.max(1, behaviour.recipeOutput);
             graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
@@ -324,6 +338,82 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             graphics.blit(TAB, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
         // 图标画在同一张 26x26 画布上，图片本身留了内边距
         graphics.blit(icon, tabX, y, 0, 0, 26, 26, 26, 26);
+    }
+
+    /** 按 Create 的 GUI 物品画法手动画一个半透明物品（alpha 直接乘在顶点色上）。 */
+    private void renderGhostItem(GuiGraphics graphics, ItemStack stack, int x, int y, float alpha) {
+        if (minecraft == null)
+            return;
+        BakedModel model = minecraft.getItemRenderer().getModel(stack, minecraft.level, minecraft.player, 0);
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x + 8.0F, y + 8.0F, 150.0F);
+        pose.scale(16.0F, -16.0F, 16.0F);
+        boolean flat = !model.usesBlockLight();
+        if (flat)
+            Lighting.setupForFlatItems();
+        minecraft.getItemRenderer()
+                .render(stack, ItemDisplayContext.GUI, false, pose,
+                        new AlphaBufferSource(graphics.bufferSource(), alpha), 15728880,
+                        OverlayTexture.NO_OVERLAY, model);
+        graphics.flush();
+        if (flat)
+            Lighting.setupFor3DItems();
+        pose.popPose();
+    }
+
+    /** 把每个顶点色的 alpha 乘上系数，其余全部透传。 */
+    private record AlphaBufferSource(MultiBufferSource delegate, float alpha) implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return new AlphaVertexConsumer(delegate.getBuffer(type), alpha);
+        }
+    }
+
+    private static final class AlphaVertexConsumer implements VertexConsumer {
+        private final VertexConsumer delegate;
+        private final float alpha;
+
+        private AlphaVertexConsumer(VertexConsumer delegate, float alpha) {
+            this.delegate = delegate;
+            this.alpha = alpha;
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            delegate.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int colorAlpha) {
+            delegate.setColor(red, green, blue, Math.round(colorAlpha * alpha));
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            delegate.setUv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            delegate.setUv1(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            delegate.setUv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            delegate.setNormal(x, y, z);
+            return this;
+        }
     }
 
     private boolean isHoveringTab(double mouseX, double mouseY, int tabY) {
