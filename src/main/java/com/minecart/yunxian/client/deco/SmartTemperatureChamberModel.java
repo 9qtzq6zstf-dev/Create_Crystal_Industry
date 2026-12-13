@@ -82,10 +82,40 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
             ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
                     "block/smart_temperature_chamber/smart_temperature_chamber_connected"));
 
+    /** 顶部两侧的 hitter_side：48x16，3x1，与 side 同一版式 */
+    private static final CTSpriteShiftEntry HITTER_SIDE = CTSpriteShifter.getCT(AllCTTypes.HORIZONTAL,
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_side"),
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_side_connected"));
+
     /** 顶/底面的一对 sprite：基础图就是 Create 的黄铜块，连接图是美术给的那张 4x4 */
     private static final CTSpriteShiftEntry BRASS = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE,
             ResourceLocation.fromNamespaceAndPath("create", "block/brass_block"),
             ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "block/common/brass_block_connected"));
+
+    /** 顶部 hitter_top：64x64，同样是 4x4 RECTANGLE 版式 */
+    private static final CTSpriteShiftEntry HITTER_TOP = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE,
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_top"),
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_top_connected"));
+
+    /** 发光版 hitter_side：同样 48x16 3x1 */
+    private static final CTSpriteShiftEntry HITTER_SIDE_LIT = CTSpriteShifter.getCT(
+            AllCTTypes.HORIZONTAL,
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_side_lit"),
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_side_connected_lit"));
+
+    /** 发光版 hitter_top：同样 64x64 4x4 */
+    private static final CTSpriteShiftEntry HITTER_TOP_LIT = CTSpriteShifter.getCT(
+            AllCTTypes.RECTANGLE,
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_top_lit"),
+            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+                    "block/smart_temperature_chamber/hitter_top_connected_lit"));
 
     private static final ContextRequirement HORIZONTAL = ContextRequirement.builder()
             .horizontal()
@@ -194,7 +224,19 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
         TextureAtlasSprite sideTarget = SIDE.getTarget();
         TextureAtlasSprite brassBase = BRASS.getOriginal();
         TextureAtlasSprite brassTarget = BRASS.getTarget();
-        if (sideBase == null || sideTarget == null || brassBase == null || brassTarget == null) {
+        TextureAtlasSprite hitterBase = HITTER_TOP.getOriginal();
+        TextureAtlasSprite hitterTarget = HITTER_TOP.getTarget();
+        TextureAtlasSprite hitterSideBase = HITTER_SIDE.getOriginal();
+        TextureAtlasSprite hitterSideTarget = HITTER_SIDE.getTarget();
+        TextureAtlasSprite hitterLitBase = HITTER_TOP_LIT.getOriginal();
+        TextureAtlasSprite hitterLitTarget = HITTER_TOP_LIT.getTarget();
+        TextureAtlasSprite hitterSideLitBase = HITTER_SIDE_LIT.getOriginal();
+        TextureAtlasSprite hitterSideLitTarget = HITTER_SIDE_LIT.getTarget();
+        if (sideBase == null || sideTarget == null || brassBase == null || brassTarget == null
+                || hitterBase == null || hitterTarget == null
+                || hitterSideBase == null || hitterSideTarget == null
+                || hitterLitBase == null || hitterLitTarget == null
+                || hitterSideLitBase == null || hitterSideLitTarget == null) {
             return quads;
         }
 
@@ -211,13 +253,26 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
             TextureAtlasSprite source = quad.getSprite();
             boolean isSide = source == sideBase;
             boolean isBrass = !isSide && source == brassBase;
-            if (!isSide && !isBrass) {
+            boolean isHitter = !isSide && !isBrass && source == hitterBase;
+            boolean isHitterSide = !isSide && !isBrass && !isHitter && source == hitterSideBase;
+            boolean isHitterLit = !isSide && !isBrass && !isHitter && !isHitterSide
+                    && source == hitterLitBase;
+            boolean isHitterSideLit = !isSide && !isBrass && !isHitter && !isHitterSide
+                    && !isHitterLit && source == hitterSideLitBase;
+            if (!isSide && !isBrass && !isHitter && !isHitterSide
+                    && !isHitterLit && !isHitterSideLit) {
                 continue;
             }
 
-            int columns = isSide ? SIDE_COLUMNS : BRASS_COLUMNS;
-            int rows = isSide ? SIDE_ROWS : BRASS_ROWS;
-            TextureAtlasSprite target = isSide ? sideTarget : brassTarget;
+            int columns = isSide || isHitterSide || isHitterSideLit
+                    ? SIDE_COLUMNS : BRASS_COLUMNS;
+            int rows = isSide || isHitterSide || isHitterSideLit
+                    ? SIDE_ROWS : BRASS_ROWS;
+            TextureAtlasSprite target = isSide ? sideTarget
+                    : isHitter ? hitterTarget
+                    : isHitterSide ? hitterSideTarget
+                    : isHitterLit ? hitterLitTarget
+                    : isHitterSideLit ? hitterSideLitTarget : brassTarget;
             int column = tile % columns;
             int row = tile / columns;
 

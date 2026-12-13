@@ -7,7 +7,8 @@
 		"1": "create:block/industrial_iron_block_top",
 		"2": "create_crystal_industry:block/smart_temperature_chamber/smart_temperature_chamber",
 		"3": "create:block/brass_block",
-		"4": "create_crystal_industry:block/smart_temperature_chamber/smart_temperature_chamber_top",
+		"5": "create_crystal_industry:block/smart_temperature_chamber/hitter_side",
+		"6": "create_crystal_industry:block/smart_temperature_chamber/hitter_top",
 		"particle": "create_crystal_industry:block/smart_temperature_chamber/smart_temperature_chamber"
 	},
 	"elements": [
@@ -58,15 +59,11 @@
 			}
 		},
 		{
-			"from": [2, 13, 2],
-			"to": [14, 16, 14],
+			"from": [0, 13, 0],
+			"to": [16, 16, 16],
 			"shade": false,
 			"faces": {
-				"north": {"uv": [0, 11, 12, 14], "texture": "#4"},
-				"east": {"uv": [0, 11, 12, 14], "texture": "#4"},
-				"south": {"uv": [0, 11, 12, 14], "texture": "#4"},
-				"west": {"uv": [0, 11, 12, 14], "texture": "#4"},
-				"up": {"uv": [0, 0, 12, 12], "texture": "#4"}
+				"up": {"uv": [0, 0, 16, 16], "texture": "#6"}
 			}
 		},
 		{
@@ -104,6 +101,43 @@
 			"faces": {
 				"south": {"uv": [0, 8, 16, 13], "texture": "#2"}
 			}
+		},
+		{
+			"from": [0, 13, 2],
+			"to": [16, 16, 14],
+			"shade": false,
+			"faces": {
+				"north": {"uv": [0, 0, 16, 3], "texture": "#5"},
+				"south": {"uv": [0, 0, 16, 3], "texture": "#5"}
+			}
+		},
+		{
+			"from": [2, 13, 0],
+			"to": [14, 16, 16],
+			"shade": false,
+			"rotation": {"angle": 0, "axis": "y", "origin": [16, 0, 0]},
+			"faces": {
+				"east": {"uv": [0, 0, 16, 3], "texture": "#5"},
+				"west": {"uv": [0, 0, 16, 3], "texture": "#5"}
+			}
+		}
+	],
+	"groups": [
+		0,
+		1,
+		2,
+		3,
+		4,
+		5,
+		6,
+		7,
+		8,
+		{
+			"name": "group",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [9, 10]
 		}
 	]
 }
