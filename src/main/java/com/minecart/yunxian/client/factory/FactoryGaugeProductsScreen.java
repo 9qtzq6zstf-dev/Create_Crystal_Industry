@@ -49,6 +49,12 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int TAB_MAIN_Y = 40;
     private static final int TAB_PRODUCT_Y = 68;
 
+    private static final int BUTTON_SIZE = 18;
+    private static final int DELETE_X = 145;
+    private static final int DELETE_Y = 135;
+    private static final int CONFIRM_X = 167;
+    private static final int CONFIRM_Y = 135;
+
     private final FactoryPanelBehaviour behaviour;
     private IconButton confirmButton;
     private IconButton deleteButton;
@@ -68,9 +74,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         int x = leftPos;
         int y = topPos;
 
-        deleteButton = new IconButton(x + 146, y + 136, AllIcons.I_TRASH);
+        deleteButton = new IconButton(x + DELETE_X, y + DELETE_Y, AllIcons.I_TRASH);
         deleteButton.withCallback(this::sendReset);
-        confirmButton = new IconButton(x + 168, y + 136, AllIcons.I_CONFIRM);
+        confirmButton = new IconButton(x + CONFIRM_X, y + CONFIRM_Y, AllIcons.I_CONFIRM);
         confirmButton.withCallback(() -> {
             if (minecraft != null && minecraft.player != null)
                 minecraft.player.closeContainer();
@@ -111,6 +117,19 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                     mouseY);
         else if (isHoveringTab(mouseX, mouseY, TAB_PRODUCT_Y))
             graphics.renderTooltip(font, Component.translatable(FactoryGaugeProductsMenu.titleKey()), mouseX, mouseY);
+        else if (isHovering(mouseX, mouseY, DELETE_X, DELETE_Y))
+            graphics.renderTooltip(font,
+                    Component.translatable("create_crystal_industry.gui.factory_gauge_products.reset_all"), mouseX,
+                    mouseY);
+        else if (isHovering(mouseX, mouseY, CONFIRM_X, CONFIRM_Y))
+            graphics.renderTooltip(font,
+                    Component.translatable("create_crystal_industry.gui.factory_gauge_products.save_and_close"),
+                    mouseX, mouseY);
+    }
+
+    private boolean isHovering(double mouseX, double mouseY, int x, int y) {
+        return mouseX >= leftPos + x && mouseX < leftPos + x + BUTTON_SIZE && mouseY >= topPos + y
+                && mouseY < topPos + y + BUTTON_SIZE;
     }
 
     private void drawTab(GuiGraphics graphics, int tabY, boolean selected, ResourceLocation icon) {

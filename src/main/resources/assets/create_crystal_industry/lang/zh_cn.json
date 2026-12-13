@@ -606,7 +606,9 @@
     "create_crystal_industry.display_source.resonance_filter_list": "共振网络过滤物",
     "create_crystal_industry.gui.factory_gauge_products.title": "产物配置",
     "create_crystal_industry.gui.factory_gauge_products.tab": "产物配置",
-  "create_crystal_industry.gui.factory_gauge_products.tab_main": "配方设置",
+    "create_crystal_industry.gui.factory_gauge_products.tab_main": "配方设置",
     "create_crystal_industry.gui.factory_gauge_products.main": "主产物",
-    "create_crystal_industry.gui.factory_gauge_products.secondary": "副产物"
+    "create_crystal_industry.gui.factory_gauge_products.secondary": "副产物",
+    "create_crystal_industry.gui.factory_gauge_products.reset_all": "重置所有设置",
+    "create_crystal_industry.gui.factory_gauge_products.save_and_close": "保存并关闭"
 }
