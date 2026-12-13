@@ -79,7 +79,14 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     protected void initAndReadInventory(FactoryPanelBehaviour contentHolder) {
         super.initAndReadInventory(contentHolder);
         if (contentHolder instanceof PanelProductConfig config) {
-            ghostInventory.setStackInSlot(MAIN_SLOT, config.yunxian$getMainProduct().copy());
+            ItemStack main = config.yunxian$getMainProduct().copy();
+            // 默认值：仪表自己声明的产物（配方页的输出 / 补货页的过滤物）
+            if (main.isEmpty()) {
+                ItemStack declared = contentHolder.getFilter();
+                if (declared != null && !declared.isEmpty())
+                    main = declared.copyWithCount(1);
+            }
+            ghostInventory.setStackInSlot(MAIN_SLOT, main);
             List<ItemStack> products = config.yunxian$getProducts();
             for (int i = 0; i < Math.min(MAX_SECONDARY, products.size()); i++)
                 ghostInventory.setStackInSlot(MAIN_SLOT + 1 + i, products.get(i).copy());
