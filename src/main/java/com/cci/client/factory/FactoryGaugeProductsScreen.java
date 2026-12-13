@@ -56,8 +56,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int TAB_WIDTH = 20;
     private static final int TAB_HEIGHT = 26;
     private static final int TAB_X = BODY_WIDTH - 6;
-    private static final int TAB_MAIN_Y = 40;
-    private static final int TAB_PRODUCT_Y = 68;
+    private static final int TAB_MAIN_Y = 41;
+    private static final int TAB_PRODUCT_Y = 69;
 
     private static final int BUTTON_SIZE = 18;
     private static final int DELETE_X = 145;

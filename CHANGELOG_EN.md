@@ -31,6 +31,7 @@ section at the top.
 ### Fixed
 
 - Display links no longer show potions as "Uncraftable Potion": items whose name lives in their components are listed under their own name.
+- The vertical tabs on the right of the Factory Gauge's first and second page no longer sit one pixel off from the panel frame's light/dark banding.
 
 ## 1.0.16-beta.3 · 2026-12-10
 
