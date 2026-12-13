@@ -70,9 +70,6 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int CONFIRM_Y = 135;
 
     /** 左侧 3×3 配方网格的内格起点（贴图格线 48/68/88/108 与 24/44/64/84，减面板原点的 32 得 16/36/56 与 28/48/68）。 */
-    /** 虚化点阵的颜色：格子底色（181,147,112）取 75% 不透明。 */
-    private static final int GHOST_DOT_COLOR = 0xC0B59370;
-
     private static final int ARRANGEMENT_X = 17;
     private static final int ARRANGEMENT_Y = 28;
     private static final int ARRANGEMENT_STEP = 20;
@@ -191,8 +188,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderGaugeArrangement(graphics);
 
         // 箭头后的产物格与大格：都只读，跟第一界面同步显示仪表自己声明的产物
-        renderMainProduct(graphics, MAIN_X, MAIN_Y, false, true);
-        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, !isDeclaredProductIncluded(), false);
+        renderMainProduct(graphics, MAIN_X, MAIN_Y, true);
+        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, false);
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
@@ -259,13 +256,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         }
     }
 
-    /**
-     * 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}。
-     *
-     * <p>虚化用「点阵覆盖」实现，原因见 {@link #renderGhostItem}。</p>
-     */
-    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean ghosted,
-            boolean showCount) {
+    /** 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}。 */
+    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean showCount) {
         if (behaviour == null)
             return;
         ItemStack product = behaviour.getFilter();
@@ -273,10 +265,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             return;
         int x = leftPos + offsetX;
         int y = topPos + offsetY;
-        if (ghosted)
-            renderGhostItem(graphics, product, x, y);
-        else
-            graphics.renderItem(product, x, y);
+        graphics.renderItem(product, x, y);
         if (showCount) {
             int count = Math.max(1, behaviour.recipeOutput);
             graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
@@ -328,20 +317,6 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             graphics.blit(TAB, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
         // 图标画在同一张 26x26 画布上，图片本身留了内边距
         graphics.blit(icon, tabX, y, 0, 0, 26, 26, 26, 26);
-    }
-
-    /**
-     * 虚化：物品照常画，再在它上面铺一层「格子底色的点阵」（每 3 个像素盖 1 个），读起来像褪色/虚影。
-     *
-     * <p>不能直接用 alpha：1.21 的 GUI 物品走 {@code ItemRenderer} 的 RenderType，那些类型会把
-     * 混合关掉（顶点 alpha 被忽略），{@code GuiGraphics#setColor} 也只影响 shader 的 ColorModulator。</p>
-     */
-    private void renderGhostItem(GuiGraphics graphics, ItemStack stack, int x, int y) {
-        graphics.renderItem(stack, x, y);
-        for (int dy = 0; dy < 16; dy++)
-            for (int dx = 0; dx < 16; dx++)
-                if ((dx + dy) % 3 == 0)
-                    graphics.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, GHOST_DOT_COLOR);
     }
 
     private boolean isHoveringTab(double mouseX, double mouseY, int tabY) {
