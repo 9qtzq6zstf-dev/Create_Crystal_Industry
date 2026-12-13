@@ -39,4 +39,13 @@ public class ResonanceFilterDisplaySource extends DisplaySource {
                 .map(Component::copy)
                 .toList();
     }
+
+    /**
+     * 网络成员或白名单一变，显示板就得跟着变：Create 默认被动刷新要 100 tick，
+     * 而充能状态下干脆不刷。压到 20 tick，再配合共振链接站拆掉时主动刷新。
+     */
+    @Override
+    public int getPassiveRefreshTicks() {
+        return 20;
+    }
 }

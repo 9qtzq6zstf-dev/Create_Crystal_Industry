@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import com.cci.block.ResonanceLinkBlock;
 import com.cci.registry.ModBlockEntities;
 import com.cci.resonance.PackageProducts;
+import com.cci.resonance.ResonanceNetworkDisplay;
 import com.cci.resonance.ResonanceNetworkMember;
 import com.cci.resonance.ResonanceRulesSync;
 import com.simibubi.create.AllDataComponents;
@@ -162,6 +163,7 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
         setChanged();
         sendData();
         flash();
+        ResonanceNetworkDisplay.refresh(getLevel(), getNetwork());
     }
 
     /** 是否是我们该解读的「网络订单包裹」；玩家自己做的包裹没有订单数据。 */
@@ -246,6 +248,7 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
         LogisticallyLinkedBehaviour.keepAlive(behaviour);
         setChanged();
         sendData();
+        ResonanceNetworkDisplay.refresh(getLevel(), network);
     }
 
     /**
@@ -265,6 +268,7 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
         lastOrderId = -1;
         setChanged();
         ResonanceRulesSync.invalidateNetwork(network);
+        ResonanceNetworkDisplay.refresh(getLevel(), network);
     }
 
     // ==================== 同步与存档 ====================
