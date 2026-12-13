@@ -606,5 +606,9 @@
     "create_crystal_industry.resonance_filter.mode.ignore_data.description": "Compare item types only, so items differing in enchantments or custom names count as the same.",
     "message.create_crystal_industry.resonance_table.new_network_started": "New link network started",
     "create.create_crystal_industry.resonance_table.stack_size": "Item Stack Size",
-    "create_crystal_industry.display_source.resonance_filter_list": "Resonance Network Filter"
+    "create_crystal_industry.display_source.resonance_filter_list": "Resonance Network Filter",
+    "create_crystal_industry.gui.factory_gauge_products.title": "Product Configuration",
+    "create_crystal_industry.gui.factory_gauge_products.tab": "Product Configuration",
+    "create_crystal_industry.gui.factory_gauge_products.main": "Main Product",
+    "create_crystal_industry.gui.factory_gauge_products.secondary": "Secondary Products"
 }

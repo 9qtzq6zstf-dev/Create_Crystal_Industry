@@ -12,6 +12,23 @@ section at the top.
 
 ---
 
+## 1.0.19-beta.1 · 2026-12-13
+
+### Added
+
+- The factory gauge has a second page, "Product Configuration": open it from the vertical tab on the right of the first page. It holds one **main product** slot and twelve **secondary product** slots (3x4). Click a stack in your inventory to place it, right-click a slot with an empty hand to clear it, or drag it in from JEI.
+- Orders placed by the gauge now carry those thirteen stacks as the package's product information, main and secondary products alike. With nothing configured, no product information is attached and packages behave exactly as before.
+- The two check buttons at the bottom of the second page follow Create's factory gauge layout: the left one clears **all** configuration (address, crafting arrangement, promise expiration, filter, connections, and the second page's products), the right one confirms.
+
+### Changed
+
+- The Resonance Link Station now only reads packages that carry product information - restock orders, crafting orders and gauge orders alike. Packages without resolvable products (hand-fed, fragment packages, continuation packages of the same order without details) are ignored entirely: no flash, no whitelist change.
+- Continuation packages of the same order no longer overwrite the whitelist back to raw ingredients; duplicate products are recorded once.
+
+### Fixed
+
+- Continuation packages of crafting orders also carry the "target product" hint now (every package in the order shows what it is for), without interfering with how mechanical crafters arrange ingredients from the recipe grid.
+
 ## 1.0.18-beta.1 · 2026-12-12
 
 ### Added

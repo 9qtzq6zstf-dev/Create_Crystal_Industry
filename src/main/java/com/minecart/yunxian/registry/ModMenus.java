@@ -1,5 +1,6 @@
 package com.minecart.yunxian.registry;
 
+import com.minecart.yunxian.menu.FactoryGaugeProductsMenu;
 import com.minecart.yunxian.menu.MechanicalCleanerMenu;
 import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.menu.EchoSpyglassFilterMenu;
@@ -24,6 +25,9 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<ResonanceFilterMenu>> RESONANCE_FILTER_MENU =
             MENUS.register("resonance_filter",
                     () -> IMenuTypeExtension.create(ResonanceFilterMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<FactoryGaugeProductsMenu>> FACTORY_GAUGE_PRODUCTS =
+            MENUS.register("factory_gauge_products",
+                    () -> IMenuTypeExtension.create(FactoryGaugeProductsMenu::new));
 
     private ModMenus() {
     }

@@ -54,7 +54,18 @@ public final class PackageProducts {
             if (!product.isEmpty())
                 products.add(product);
         }
-        return products;
+        List<ItemStack> unique = new ArrayList<>(products.size());
+        for (ItemStack product : products) {
+            boolean duplicate = false;
+            for (ItemStack seen : unique)
+                if (ItemStack.isSameItemSameComponents(seen, product)) {
+                    duplicate = true;
+                    break;
+                }
+            if (!duplicate)
+                unique.add(product);
+        }
+        return unique;
     }
 
     /**

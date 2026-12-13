@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.ItemStackHandler;
+
 
 /**
  * 共振链接站的方块实体：一枚挂在打包机上的「共振网络接入点」。
@@ -123,31 +123,18 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
     /**
      * 打包机拆开一个包裹时被调用（服务端）。
      * <p>
-     * 白名单的来源按 Create 的 {@code PackageOrderWithCrafts} 语义决定：
-     * <ul>
-     *   <li>包裹是「网络订单」且恰好只含一条配方（{@code hasCraftingInformation}）时，
-     *       用配方网格反推出<b>将要合成的最终产物</b>——和机械动力的机械合成器一样，
-     *       包裹里本身没有产物，产物是现场按网格匹配 {@code RecipeType.CRAFTING} 得到的；</li>
-     *   <li>拿不到配方（普通包裹、手动打包、多配方订单、碎片包裹）时，退回「包裹内容物」。</li>
-     * </ul>
-     * 闪烁不管哪种情况都先做（这就是仓储链接站在拆包时的表现）。
-     */
-    /**
-     * 打包机拆开一个包裹时被调用（服务端）。
-     * <p>
-     * 只有<b>带网络订单数据</b>的包裹才解读：玩家手搓/手动塞进去的普通包裹完全不动
-     * （白名单不变、也不闪），表现和没有链接站时一模一样。
+     * 只解读<b>带产物信息</b>的包裹；解析不出产物的包裹（普通包裹、手动打包、碎片包裹、
+     * 同订单里不带细节的后续包裹）<b>完全无视</b>：白名单不变、也不闪、没有粒子与音效。
      * <p>
      * 白名单<b>整体重写</b>：先清空上一次写进去的条目，再写入本次结果，
      * 所以它永远只反映「最近一次解读的包裹」，不会只增不减。
      * <p>
-     * 结果来源按优先级：
+     * 产物来源按优先级：
      * <ol>
      *   <li>包裹里的配方信息里，{@code count <= 0} 的条目是发货端塞进来的<b>产物提示</b>
      *       （熔炉/烟熏/高炉/切石机这类非合成配方，客户端在发货时把产物写进订单，见
      *       {@code StockKeeperRequestScreenMixin}）；</li>
-     *   <li>{@code count > 0} 的条目是合成网格，按网格反推产物（和机械合成器一致）；</li>
-     *   <li>没有配方信息时退回「包裹内容物」。</li>
+     *   <li>{@code count > 0} 的条目是合成网格，按网格反推产物（和机械合成器一致）。</li>
      * </ol>
      */
     public void onPackageContents(ItemStack box) {
@@ -157,16 +144,18 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
             return;
 
         int orderId = PackageItem.getOrderId(box);
-        boolean carriesRecipeInfo = carriesRecipeInfo(box);
-        boolean continuation = orderId != -1 && orderId == lastOrderId;
+        // Create 只把订单细节挂在第一个包裹上，同订单的后续包裹上下文为空：
+        // 这时保留第一包解析出的白名单，不当作「无产物的新包裹」处理。
+        if (orderId != -1 && orderId == lastOrderId && !carriesRecipeInfo(box))
+            return;
 
-        // 同一订单的后续包裹往往带着「空上下文」（Create 只把订单细节挂在第一个包裹上）。
-        // 这时保留第一个包裹解析出来的白名单，否则多容器订单会被第二包的原料覆盖回去。
-        if (!(continuation && !carriesRecipeInfo && !whitelist.isEmpty())) {
-            whitelist.clear();
-            for (ItemStack stack : resolvePackageContents(box))
-                addToWhitelist(stack);
-        }
+        List<ItemStack> products = resolvePackageContents(box);
+        if (products.isEmpty())
+            return;
+
+        whitelist.clear();
+        for (ItemStack stack : products)
+            addToWhitelist(stack);
         lastOrderId = orderId;
 
         setChanged();
@@ -189,23 +178,11 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
     /** 包裹要被记进白名单的物品；空列表表示这次解读没有解析出任何产物。 */
     private List<ItemStack> resolvePackageContents(ItemStack box) {
         PackageOrderWithCrafts order = PackageItem.getOrderContext(box);
-        if (order != null && !order.orderedCrafts()
+        if (order == null || order.orderedCrafts()
                 .isEmpty())
-            // 有配方信息就只认产物；一条都没解析出来（碎片包裹、配方被数据包改过）时不猜，也不退回原料
-            return PackageProducts.resolve(getLevel(), order);
-        return packagedStacks(box);
-    }
-
-    /** 普通包裹：把内容物（非空槽位）原样交出来。 */
-    private static List<ItemStack> packagedStacks(ItemStack box) {
-        ItemStackHandler contents = PackageItem.getContents(box);
-        List<ItemStack> stacks = new ArrayList<>(contents.getSlots());
-        for (int i = 0; i < contents.getSlots(); i++) {
-            ItemStack stack = contents.getStackInSlot(i);
-            if (!stack.isEmpty())
-                stacks.add(stack.copy());
-        }
-        return stacks;
+            return List.of();
+        // 只认产物；一条都没解析出来（碎片包裹、配方被数据包改过）时也返回空，不退回原料
+        return PackageProducts.resolve(getLevel(), order);
     }
 
     /** 去重、限长地记一条白名单；返回是否真的写入了新条目。 */

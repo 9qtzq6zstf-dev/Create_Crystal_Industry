@@ -603,5 +603,9 @@
     "create_crystal_industry.resonance_filter.mode.ignore_data.description": "只比较物品种类，附魔、自定义名称等不同的物品视为同一物品。",
     "message.create_crystal_industry.resonance_table.new_network_started": "成功新建了一个过滤网络",
     "create.create_crystal_industry.resonance_table.stack_size": "物品堆数量",
-    "create_crystal_industry.display_source.resonance_filter_list": "共振网络过滤物"
+    "create_crystal_industry.display_source.resonance_filter_list": "共振网络过滤物",
+    "create_crystal_industry.gui.factory_gauge_products.title": "产物配置",
+    "create_crystal_industry.gui.factory_gauge_products.tab": "产物配置",
+    "create_crystal_industry.gui.factory_gauge_products.main": "主产物",
+    "create_crystal_industry.gui.factory_gauge_products.secondary": "副产物"
 }

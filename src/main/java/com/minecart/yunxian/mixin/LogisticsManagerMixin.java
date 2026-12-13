@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.google.common.collect.Multimap;
+import com.minecart.yunxian.resonance.GaugeProductHints;
 import com.minecart.yunxian.resonance.PackageProducts;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
@@ -74,7 +75,11 @@ public abstract class LogisticsManagerMixin {
     private static Pair<PackagerBlockEntity, PackagingRequest> yunxian$fillContext(LogisticallyLinkedBehaviour link,
             ItemStack stack, int amount, String address, int linkIndex, MutableBoolean finalLink, int orderId,
             PackageOrderWithCrafts context, @Nullable IdentifiedInventory ignoredHandler) {
-        PackageOrderWithCrafts effective = context != null ? context : yunxian$hintOnlyOrder();
+        boolean hasCrafts = context != null && !context.orderedCrafts()
+                .isEmpty();
+        PackageOrderWithCrafts effective = hasCrafts ? context : yunxian$hintOnlyOrder();
+        if (effective == null)
+            effective = context;
         return link.processRequest(stack, amount, address, linkIndex, finalLink, orderId, effective, ignoredHandler);
     }
 
@@ -82,20 +87,23 @@ public abstract class LogisticsManagerMixin {
     @Nullable
     private static PackageOrderWithCrafts yunxian$hintOnlyOrder() {
         PackageOrderWithCrafts order = yunxian$order.get();
-        if (order == null || order.orderedCrafts()
-                .isEmpty())
+        if (order == null)
             return null;
 
         List<ItemStack> products = PackageProducts.resolve(yunxian$level(), order);
+        // 工厂仪表下的是「原料」而不是合成网格：产物是玩家在仪表第二界面配的主产物 + 副产物。
+        List<ItemStack> gaugeProducts = GaugeProductHints.current();
+        if (!gaugeProducts.isEmpty()) {
+            List<ItemStack> merged = new ArrayList<>(products);
+            merged.addAll(gaugeProducts);
+            products = merged;
+        }
         if (products.isEmpty())
             return null;
 
-        // 真合成订单（含 count>0 的合成网格）不补：后续包裹里装的是<b>原料</b>，
-        // 而机械合成器的拆包处理器会拿上下文里的网格去放物品，喂「产物提示」会把原料摆错。
-        for (CraftingEntry entry : order.orderedCrafts())
-            if (entry.count() > 0)
-                return null;
-
+        // 合成订单也要补：后续包裹里虽然装的是原料，但下游（提示框、共振链接站）要的是产物。
+        // 这里给的是「只含产物提示」的上下文——末尾的空标记条目让 hasCraftingInformation 保持
+        // false，机械合成器的拆包处理器不会把它误当 9 格网格，仍按原逻辑摆原料。
         return PackageProducts.hintContext(order, products);
     }
 

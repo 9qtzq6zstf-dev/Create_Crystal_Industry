@@ -23,7 +23,8 @@
         "PackagerBlockEntityLinkMixin",
         "PackagerBlockEntityUnwrapMixin",
         "PackagerBlockUseItemOnMixin",
-        "PackageRepackageHelperMixin"
+        "PackageRepackageHelperMixin",
+        "FactoryPanelBehaviourMixin"
     ],
     "client": [
         "LevelChunkMixin",
@@ -38,7 +39,10 @@
         "BlazeBurnerRendererMixin",
         "BlazeBurnerVisualMixin",
         "ShadeSeparatingSuperByteBufferMixin",
-        "StockKeeperRequestScreenMixin"
+        "StockKeeperRequestScreenMixin",
+        "client.AbstractSimiScreenAccessor",
+        "client.FactoryPanelScreenAccessor",
+        "client.FactoryPanelScreenMixin"
     ],
     "injectors": {
         "defaultRequire": 1

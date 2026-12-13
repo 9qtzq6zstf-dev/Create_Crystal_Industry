@@ -46,5 +46,15 @@ public final class ModNetwork {
                 NightVisionTogglePayload::handle
         );
         registrar.playToServer(CameraModePayload.TYPE, CameraModePayload.STREAM_CODEC, CameraModePayload::handle);
+        registrar.playToServer(                                 // 工厂仪表第二界面（产物配置页）
+                OpenGaugeProductsPayload.TYPE,
+                OpenGaugeProductsPayload.STREAM_CODEC,
+                OpenGaugeProductsPayload::handle
+        );
+        registrar.playToServer(                                 // 工厂仪表第二界面的「清空所有配置」
+                ResetGaugeProductsPayload.TYPE,
+                ResetGaugeProductsPayload.STREAM_CODEC,
+                ResetGaugeProductsPayload::handle
+        );
     }
 }
