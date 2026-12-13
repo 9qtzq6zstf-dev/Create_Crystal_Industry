@@ -58,6 +58,11 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int CONFIRM_X = 167;
     private static final int CONFIRM_Y = 135;
 
+    /** 左侧 3×3 配方网格的内格起点（贴图 48/68/88，减 32 得 16/36/56）。 */
+    private static final int ARRANGEMENT_X = 16;
+    private static final int ARRANGEMENT_Y = 48;
+    private static final int ARRANGEMENT_STEP = 20;
+
     private final FactoryPanelBehaviour behaviour;
     private IconButton confirmButton;
     private IconButton deleteButton;
@@ -152,10 +157,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             ItemStack stack = arrangement.get(i);
             if (stack == null || stack.isEmpty())
                 continue;
-            int sx = leftPos + FactoryGaugeProductsMenu.GRID_X
-                    + i % 3 * FactoryGaugeProductsMenu.GRID_STEP;
-            int sy = topPos + FactoryGaugeProductsMenu.GRID_Y
-                    + i / 3 * FactoryGaugeProductsMenu.GRID_STEP;
+            int sx = leftPos + ARRANGEMENT_X + i % 3 * ARRANGEMENT_STEP;
+            int sy = topPos + ARRANGEMENT_Y + i / 3 * ARRANGEMENT_STEP;
             graphics.renderItem(stack, sx, sy);
             graphics.renderItemDecorations(font, stack, sx, sy);
         }
