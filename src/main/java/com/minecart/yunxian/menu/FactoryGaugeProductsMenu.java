@@ -29,12 +29,15 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * 即清空，JEI 拖拽也由 Create 的 {@code GhostIngredientHandler} 自动支持。槽位 0 是主产物，
  * 1..12 是副产物，按 3 列 × 4 行排布。</p>
  */
-@MethodsReturnNonnullByDefault
+    @MethodsReturnNonnullByDefault
 public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviour> {
 
     public static final int PRODUCT_SLOTS = 13;
     public static final int MAIN_SLOT = 0;
     public static final int MAX_SECONDARY = 12;
+
+    /** 点了「重置所有设置」：关界面时即使幽灵槽里还有东西，也强制写成空。 */
+    private boolean resetRequested;
 
     /** 主产物槽（贴图 (138,48) 的 16×16 内格；背景从 x=32 起裁，故窗口内是 106）。 */
     public static final int MAIN_X = 106;
@@ -107,15 +110,20 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
         if (!(contentHolder instanceof PanelProductConfig config))
             return;
 
-        ItemStack main = ghostInventory.getStackInSlot(MAIN_SLOT);
-        List<ItemStack> products = new ArrayList<>();
-        for (int i = 0; i < MAX_SECONDARY; i++) {
-            ItemStack stack = ghostInventory.getStackInSlot(MAIN_SLOT + 1 + i);
-            if (!stack.isEmpty())
-                products.add(stack.copyWithCount(1));
+        if (resetRequested) {
+            config.yunxian$setMainProduct(ItemStack.EMPTY);
+            config.yunxian$setProducts(List.of());
+        } else {
+            ItemStack main = ghostInventory.getStackInSlot(MAIN_SLOT);
+            List<ItemStack> products = new ArrayList<>();
+            for (int i = 0; i < MAX_SECONDARY; i++) {
+                ItemStack stack = ghostInventory.getStackInSlot(MAIN_SLOT + 1 + i);
+                if (!stack.isEmpty())
+                    products.add(stack.copyWithCount(1));
+            }
+            config.yunxian$setMainProduct(main);
+            config.yunxian$setProducts(products);
         }
-        config.yunxian$setMainProduct(main);
-        config.yunxian$setProducts(products);
 
         if (contentHolder.blockEntity instanceof FactoryPanelBlockEntity panelBlockEntity
                 && panelBlockEntity.getLevel() != null && !panelBlockEntity.getLevel().isClientSide) {
@@ -132,6 +140,7 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     }
 
     public void clearProducts() {
+        resetRequested = true;
         for (int i = 0; i < PRODUCT_SLOTS; i++)
             ghostInventory.setStackInSlot(i, ItemStack.EMPTY);
     }
