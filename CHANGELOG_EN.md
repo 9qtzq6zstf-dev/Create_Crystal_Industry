@@ -12,62 +12,39 @@ section at the top.
 
 ---
 
-## 1.0.20-beta.1 · 2026-12-13
-
-### Fixed
-
-- A freshly placed factory gauge crashed the game before ever being loaded from disk (product fields were uninitialised and ticked into a null pointer).
-- The second page's background drew the artist's alignment markers from the left edge of the texture; it is now cropped to the panel itself.
-- The second page's tab is now a vertical pair: "Recipe Configuration" on top and "Product Configuration" below, the current page's tab highlighted, click either to switch.
-- Items can now be dragged in from JEI onto the main and secondary product slots of the second page.
-- Package tooltips now split products into a "target product" line and a "target byproducts" line; the second line only appears when byproducts are configured.
-- Breaking a resonance link station (mining or quick-dismantling with a wrench) now immediately drops the whitelist it contributed to the resonance network; previously a network left with only that station kept filtering by its stale whitelist.
-- The second page's left 3x3 recipe grid now follows the first page: it asks the server for the arrangement when opened and refreshes twice a second, so switching straight after editing the first page shows the current grid.
-- Opening the second page no longer yanks the mouse cursor to the middle of the screen; it stays where the tab was clicked.
-- The first page's trash button now clears the second page's main and secondary products as well.
-- The second page's left 3x3 grid now shows exactly what the first page shows at that moment: the grid is carried over when switching pages, with the same positions and counts (both the "packaged ingredients" and the "crafting" states).
-- The gauge model in the bottom right of the second page was drawn at the right middle; it is back in the bottom right corner, matching the first page.
-- The second page's left 3x3 now shows the amounts the first page actually draws - the configured connection amount for "packaged ingredients" and 1 for the crafting grid - instead of whatever count the stack happens to carry.
-- The second page's left 3x3 grid drew its items one row too low; they now line up with the same cells as the first page.
-- Fixed a crash where a factory panel connection asking for more than 99 of an item (588, for example) threw `Value must be within range [1;99]` while the panel saved, taking the server down. Display amounts are now stored in their own field and item stacks always save with a count of 1; old saves are clamped back into range when read.
-- Fixed the rose quartz panel around the packager reverting to Create's green `linked` indicator from some viewing angles: the overlay is now drawn by the packager's own renderer, so it no longer disappears together with the resonance link station's frustum culling.
-
-## 1.0.19-beta.1 · 2026-12-13
+## 1.1.0-beta.1 · 2026-12-13
 
 ### Added
 
-- The factory gauge has a second page, "Product Configuration": open it from the vertical tab on the right of the first page. It holds one **main product** slot and twelve **secondary product** slots (3x4). Click a stack in your inventory to place it, right-click a slot with an empty hand to clear it, or drag it in from JEI.
-- Orders placed by the gauge now carry those thirteen stacks as the package's product information, main and secondary products alike. With nothing configured, no product information is attached and packages behave exactly as before.
-- The two check buttons at the bottom of the second page follow Create's factory gauge layout: the left one clears **all** configuration (address, crafting arrangement, promise expiration, filter, connections, and the second page's products), the right one confirms.
+- New block "Resonance Link Station", used like Create's Stock Link by attaching it to a Packager. Attaching it lights the Packager's `linked` indicator and swaps its surround for a rose quartz panel; when the Packager unpacks a **warehouse-ordered** package the station flashes (glow, sound, WiFi particles - the glow sits on the red cuboid in the middle of the model and the particles rise from slightly above the centre). While flashing it reads the "final product" the package was ordered for and writes it into its own filter whitelist - smelting-type recipes included (the sender writes the product into the package), crafting recipes resolved from the package's 9-slot grid exactly like a Mechanical Crafter would.
+- The whitelist is **rewritten wholesale on every unpack**, so it only ever reflects the latest delivery; plain packages inserted by hand never trigger it. Right-clicking with a Resonance Filter binds the station to a resonance network, after which it contributes filter rules alongside Resonance Tables; placing it reports the network state just like a table, sneak-right-clicking a member remembers the network and sneak-right-clicking air clears it. Holding it outlines tables and filters of the same network, like holding a table.
+- Packages carrying order data show a rose quartz "Target product: ..." line in their tooltip, plus a "Target by-products: ..." line when by-products are configured.
+- Non-crafting recipes (furnace, smoker, blast furnace, stonecutter, pressing) now send their result along with the package, so a receiving link station can read the final product.
+- The Factory Gauge has a second page, "Product Configuration", opened from the vertical tab on the right of the first page. It has one **main product** slot and twelve **by-product** slots (3x4); click with an item to set, right-click empty-handed to clear, or drag in from JEI. Ordering from the gauge writes those slots into the package as "product information"; with nothing configured no product information is attached. The bottom bar follows Create's layout: "clear all settings" on the left (address, arrangement, promise expiry, filter, connections and this page's products) and "confirm" on the right.
 
 ### Changed
 
-- The Resonance Link Station now only reads packages that carry product information - restock orders, crafting orders and gauge orders alike. Packages without resolvable products (hand-fed, fragment packages, continuation packages of the same order without details) are ignored entirely: no flash, no whitelist change.
-- Continuation packages of the same order no longer overwrite the whitelist back to raw ingredients; duplicate products are recorded once.
+- The link station only interprets packages that **carry product information** (restock, crafting and gauge orders); packages it cannot resolve (hand-inserted, fragments, follow-up packages of the same order without details) are ignored entirely - no flash, no whitelist change.
+- Follow-up packages of the same order no longer overwrite the whitelist with raw materials, and duplicate products are recorded once.
 
 ### Fixed
 
-- Continuation packages of crafting orders also carry the "target product" hint now (every package in the order shows what it is for), without interfering with how mechanical crafters arrange ingredients from the recipe grid.
-
-## 1.0.18-beta.1 · 2026-12-12
-
-### Added
-
-- Packages that carry order data now show a rose-quartz coloured "Target products: …" line in their tooltip, so you can tell what an order will produce without opening it; plain packages with no recipe information gain no such line.
-- When ordering from a Stock Keeper, the products of **non-crafting recipes** — furnace, smoker, blast furnace, stonecutter, compacting and the like — now travel with the package too, so a receiving Resonance Link Station can read the final product about to be crafted.
-
-### Fixed
-
-- When an order's ingredients are spread over several Packagers, every package after the first keeps its "target products" hint, so each one still shows what the order will produce.
-- The Repackager no longer mistakes the product hint for a crafting recipe and spits out a dummy package holding the product itself (ordering Andesite Alloy no longer conjures an extra "Andesite Alloy x1" package).
-- Repacked packages keep carrying the product information, so Resonance Link Stations further down the line can still read the target product.
-
-## 1.0.17-beta.1 · 2026-12-12
-
-### Added
-
-- New block, the Resonance Link Station: it attaches to a Packager much like Create's Stock Link. While attached, the Packager's `linked` indicator lights up, and the station flashes (glow, sound and WiFi particles) whenever the Packager unpacks a **package ordered from a Stock Keeper** — the glow coats the red cuboid at the model's centre, and the particles rise from slightly above the block centre. On that flash it works out the **final product that package is going to craft** and writes it into its own filter whitelist: furnace, smoker, blast furnace and stonecutter recipes count too (the sending side records the product in the package), while crafting recipes are resolved from the package's 9-slot grid exactly like a Mechanical Crafter would. The whitelist is **replaced wholesale on every unpack** (whatever the previous package put in is removed), so it only ever reflects the most recent delivery and cannot grow without bound; plain packages a player stuffs in themselves trigger nothing and behave exactly as if the station were not there. Right-clicking it with a Resonance Filter joins it to a resonance network, after which it feeds that network's filter rules alongside the Resonance Table. Placing the station reports the network state just like placing a Resonance Table (new network started / connected to an existing network); sneak-right-clicking any resonance member makes the item remember that network, and sneak-right-clicking air clears it.
-  Holding it also outlines every Resonance Table and every filter holder on the same network, just like holding a Resonance Table does.
+- Follow-up packages of crafting orders now also carry the "target product" hint without interfering with the Mechanical Crafter's grid.
+- Orders split across several packagers no longer lose the hint on packages after the first.
+- The repackager no longer mistakes the product hint for a recipe and spawns a bogus package containing the product itself; repacked packages keep their product information.
+- A freshly placed factory gauge could crash the game (product field not initialised, null pointer during tick).
+- The second page's background drew the artist alignment strip from the texture; it is now cropped to the panel body.
+- The second page's right side is now two vertical tabs ("Recipe Configuration" / "Product Configuration") with the current page highlighted, switchable both ways.
+- Items could not be dragged from JEI into the main / by-product slots.
+- Package tooltips now split products into "Target product" and "Target by-products" lines, the latter only when by-products are configured.
+- Removing a link station (breaking it or quick-wrenching it) did not invalidate the whitelist it contributed to its network.
+- The second page's 3x3 grid did not follow the first page: the current grid is handed over when switching pages, then refreshed from the server every half second, matching position and amounts (both "packaged ingredients" - by connection amount - and "crafting ingredients" - always 1).
+- Opening the second page yanked the mouse to the centre of the screen; the cursor now stays where the tab was clicked.
+- The first page's reset button did not clear the main / by-product configuration of the second page.
+- The working component model on the second page rendered mid-right instead of the bottom-right corner.
+- Connections requesting more than 99 items (588, for example) threw `Value must be within range [1;99]` while the panel saved and crashed the server; display amounts are now stored separately, stacks always save with count 1, and old saves are clamped back into range.
+- The rose quartz panel around the packager could revert to Create's green `linked` indicator from some angles; the overlay is now drawn by the packager's own renderer so it no longer disappears with the link station's frustum culling.
+- The second page failed to open: a mixin helper shared its name with an accessor, so the accessor implementation was skipped (`AbstractMethodError`).
 
 ## 1.0.16-beta.3 · 2026-12-10
 
