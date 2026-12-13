@@ -10,6 +10,7 @@ import com.minecart.yunxian.block.ResonanceLinkBlock;
 import com.minecart.yunxian.registry.ModBlockEntities;
 import com.minecart.yunxian.resonance.PackageProducts;
 import com.minecart.yunxian.resonance.ResonanceNetworkMember;
+import com.minecart.yunxian.resonance.ResonanceRulesSync;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.logistics.box.PackageItem;
@@ -245,6 +246,25 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
         LogisticallyLinkedBehaviour.keepAlive(behaviour);
         setChanged();
         sendData();
+    }
+
+    /**
+     * 方块被拆掉（玩家挖掉、扳手快捷拆）时调用：把自己从网络上摘掉，并清空它记的白名单。
+     * <p>
+     * 清白名单是为了「拆掉就不再有贡献」——网络里其他成员（共振台）的规则照旧生效；
+     * 若这一台是网络的最后一员，还要让所有客户端立刻丢掉这个网络的旧快照，否则拿旧白名单
+     * 过滤的物品会一直持续到下一次仓储界面同步为止。
+     * </p>
+     */
+    public void onStationRemoved() {
+        if (getLevel() == null || getLevel().isClientSide)
+            return;
+        UUID network = getNetwork();
+        LogisticallyLinkedBehaviour.remove(behaviour);
+        whitelist.clear();
+        lastOrderId = -1;
+        setChanged();
+        ResonanceRulesSync.invalidateNetwork(network);
     }
 
     // ==================== 同步与存档 ====================

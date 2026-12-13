@@ -9,10 +9,12 @@ import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -86,6 +88,38 @@ public final class ResonanceRulesSync {
     /** 玩家下线，把快照丢掉（同一个 UUID 下次进来时不该沿用旧内容）。 */
     public static void forget(UUID playerId) {
         LAST_SENT.remove(playerId);
+    }
+
+    /**
+     * 网络里的成员（共振台 / 共振链接站）被拆掉了：把这个网络的旧快照作废。
+     * <p>
+     * 拆掉的若是最后一员，还要立刻把客户端的快照清空——客户端解析时拿不到成员会退回这份
+     * 快照，不清空就会继续拿已经拆掉的那台的旧白名单过滤到下一次同步为止。
+     * </p>
+     */
+    public static void invalidateNetwork(UUID network) {
+        if (network == null)
+            return;
+        LAST_SENT.replaceAll((playerId, payloads) -> {
+            List<ResonanceRulesPayload> kept = new ArrayList<>(payloads.size());
+            for (ResonanceRulesPayload payload : payloads)
+                if (!payload.network()
+                        .equals(network))
+                    kept.add(payload);
+            return kept;
+        });
+        // 还有别的成员在：等下一次正常同步刷新即可
+        if (!LogisticallyLinkedBehaviour.getAllPresent(network, false)
+                .isEmpty())
+            return;
+
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null)
+            return;
+        ResonanceRulesPayload empty = new ResonanceRulesPayload(network, List.of(), 0);
+        for (ServerPlayer player : server.getPlayerList()
+                .getPlayers())
+            PacketDistributor.sendToPlayer(player, empty);
     }
 
     // ------------------------------------------------------------------ 构建

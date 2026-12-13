@@ -194,6 +194,10 @@ public class ResonanceLinkBlock extends FaceAttachedHorizontalDirectionalBlock
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        // 拆掉（挖掉或扳手快捷拆）之前先把自己的网络贡献摘干净：退网 + 清白名单 + 作废快照
+        if (!newState.is(state.getBlock()) && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof ResonanceLinkBlockEntity link)
+            link.onStationRemoved();
         IBE.onRemove(state, level, pos, newState);
         // 被拆掉之后打包机得把 linked 熄掉
         if (!newState.is(state.getBlock()))
