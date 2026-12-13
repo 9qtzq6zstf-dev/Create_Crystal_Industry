@@ -93,9 +93,11 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     @Override
     protected void addSlots() {
         addPlayerSlots(INVENTORY_X, INVENTORY_Y);
+        // 按「从上到下、再从左往右」编号：一列 4 个，槽位 0..3 是第一列，4..7 第二列，8..11 第三列。
+        // 产物信息写进包裹时按同样的顺序排列。
         for (int i = 0; i < PRODUCT_SLOTS; i++)
             addSlot(new SlotItemHandler(ghostInventory, i,
-                    GRID_X + i % 3 * GRID_STEP, GRID_Y + i / 3 * GRID_STEP));
+                    GRID_X + i / 4 * GRID_STEP, GRID_Y + i % 4 * GRID_STEP));
     }
 
     @Override

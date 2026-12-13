@@ -26,6 +26,10 @@ section at the top.
 - The second page's 3x3 grid follows the first page (including the connection amount of "packaged ingredients" and "crafting ingredients"), and the bottom-right corner shows the gauge's current working-state model.
 - Removing a link station now rebuilds display links attached to the network's blocks on the spot, so its rows vanish immediately - even on display links that are redstone-powered.
 
+### Fixed
+
+- Display links no longer show potions as "Uncraftable Potion": items whose name lives in their components are listed under their own name.
+
 ## 1.0.16-beta.3 · 2026-12-10
 
 ### Added

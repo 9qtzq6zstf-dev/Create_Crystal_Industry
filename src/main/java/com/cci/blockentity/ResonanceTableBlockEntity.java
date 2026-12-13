@@ -27,7 +27,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -467,9 +466,13 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
     }
 
     private static void putItemName(Map<String, Component> out, ItemStack stack) {
-        Item item = stack.getItem();
-        out.putIfAbsent("item:" + BuiltInRegistries.ITEM.getKey(item),
-                new ItemStack(item).getHoverName());
+        // 名字必须取「这一份栈」的显示名：药水、附魔书、成书这类物品的名字写在组件里，
+        // 重新 new ItemStack(item) 会丢组件，药水一律变成「不可合成的药水」。
+        // 去重键也带上组件，否则不同药水会被并成同一条。
+        out.putIfAbsent(
+                "item:" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + stack.getComponents(),
+                stack.copyWithCount(1)
+                        .getHoverName());
     }
 
     /**
