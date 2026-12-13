@@ -48,7 +48,7 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
             // 没推过（例如刚放下的仪表）才退回面板上真正保存的排列。
             List<ItemStack> arrangement = null;
             List<Integer> counts = null;
-            boolean declaredProductIncluded = true;
+            boolean declaredProductIncluded = false;
             if (behaviour instanceof PanelProductConfig config) {
                 List<ItemStack> display = config.yunxian$getDisplayArrangement();
                 if (display != null && !display.isEmpty()) {

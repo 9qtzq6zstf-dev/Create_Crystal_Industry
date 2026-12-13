@@ -273,7 +273,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    /** 大格里的声明产物当前是否计入产物信息（默认 true，点一下虚化）。 */
+    /** 大格里的声明产物当前是否计入产物信息（默认 false＝虚化，点一下才计入）。 */
     private boolean isDeclaredProductIncluded() {
         return !(behaviour instanceof PanelProductConfig config) || config.yunxian$isDeclaredProductIncluded();
     }

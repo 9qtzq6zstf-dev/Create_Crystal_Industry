@@ -22,7 +22,7 @@ public interface PanelProductConfig {
     void yunxian$setProducts(List<ItemStack> stacks);
 
     /**
-     * 大格里那个「仪表声明的产物」是否计入产物信息。默认 true；玩家在第二界面点一下大格会把这
+     * 大格里那个「仪表声明的产物」是否计入产物信息。默认 false（虚化、不计入）；玩家在第二界面点一下大格会把这
      * 个开关翻成 false（物品显示成虚化），此时仪表发的包裹只带右侧 12 格。
      */
     boolean yunxian$isDeclaredProductIncluded();

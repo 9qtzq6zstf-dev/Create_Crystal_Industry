@@ -45,7 +45,7 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     private List<Integer> syncedCounts;
 
     /** 大格里的声明产物是否计入产物信息；由 {@link com.cci.network.GaugeArrangementPayload} 推来。 */
-    private boolean syncedDeclaredProductIncluded = true;
+    private boolean syncedDeclaredProductIncluded = false;
 
     /** 副产物 3×4 网格左上角内格，间距 20（贴图 x=161 → 窗口内 129）。 */
     public static final int GRID_X = 129;

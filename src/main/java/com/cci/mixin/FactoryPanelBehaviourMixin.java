@@ -47,7 +47,7 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     private List<ItemStack> yunxian$products = List.of();
 
     @Unique
-    private boolean yunxian$declaredProductIncluded = true;
+    private boolean yunxian$declaredProductIncluded = false;
 
     @Unique
     private List<ItemStack> yunxian$displayArrangement = List.of();
@@ -172,8 +172,8 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         if (!products.isEmpty())
             nbt.put(YUNXIAN_PRODUCTS_KEY + suffix, products);
 
-        if (!yunxian$declaredProductIncluded)
-            nbt.putBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix, false);
+        if (yunxian$declaredProductIncluded)
+            nbt.putBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix, true);
 
         ListTag arrangement = new ListTag();
         for (ItemStack stack : yunxian$getDisplayArrangement())
@@ -204,8 +204,8 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         }
         yunxian$products = List.copyOf(products);
 
-        yunxian$declaredProductIncluded = !nbt.contains(YUNXIAN_DECLARED_INCLUDED_KEY + suffix)
-                || nbt.getBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix);
+        yunxian$declaredProductIncluded = nbt.contains(YUNXIAN_DECLARED_INCLUDED_KEY + suffix)
+                && nbt.getBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix);
 
         List<ItemStack> arrangement = new ArrayList<>();
         if (nbt.contains(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_LIST)) {
