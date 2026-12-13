@@ -5,6 +5,7 @@ import com.minecart.yunxian.budding.BuddingConversions;
 import com.minecart.yunxian.budding.BuddingFamilies;
 import com.minecart.yunxian.budding.BuddingFamilies.RegisteredFamily;
 import com.minecart.yunxian.client.echo.EchoSpyglassFilterScreen;
+import com.minecart.yunxian.client.factory.FactoryGaugeProductsScreen;
 import com.minecart.yunxian.compat.jei.BuddingConversion;
 import com.minecart.yunxian.compat.jei.BuddingConversionCategory;
 import com.minecart.yunxian.compat.jei.BuddingInfo;
@@ -17,6 +18,7 @@ import com.minecart.yunxian.registry.ModFluids;
 import com.minecart.yunxian.registry.ModItems;
 import com.minecart.yunxian.registry.ModRecipes;
 import com.mojang.logging.LogUtils;
+import com.simibubi.create.compat.jei.GhostIngredientHandler;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -356,6 +358,9 @@ public class YunxianJeiPlugin implements IModPlugin {
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         LOGGER.info("[Yunxian] 注册 JEI 幽灵拖拽处理器");
         registration.addGhostIngredientHandler(EchoSpyglassFilterScreen.class, new EchoGhostIngredientHandler());
+        // Create 的幽灵拖拽是按具体 Screen 类注册的，不注册到 AbstractSimiContainerScreen 基类，
+        // 所以仪表第二界面必须自己登记一份，才能把 JEI 里的物品拖进主/副产物槽。
+        registration.addGhostIngredientHandler(FactoryGaugeProductsScreen.class, new GhostIngredientHandler());
     }
 
     /** 幽灵拖拽处理器：只对回响望远镜过滤界面生效 */

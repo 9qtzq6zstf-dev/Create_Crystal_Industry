@@ -609,6 +609,7 @@
     "create_crystal_industry.display_source.resonance_filter_list": "Resonance Network Filter",
     "create_crystal_industry.gui.factory_gauge_products.title": "Product Configuration",
     "create_crystal_industry.gui.factory_gauge_products.tab": "Product Configuration",
+  "create_crystal_industry.gui.factory_gauge_products.tab_main": "Recipe Configuration",
     "create_crystal_industry.gui.factory_gauge_products.main": "Main Product",
     "create_crystal_industry.gui.factory_gauge_products.secondary": "Secondary Products"
 }

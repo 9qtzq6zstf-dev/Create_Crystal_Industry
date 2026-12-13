@@ -13,57 +13,77 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.minecart.yunxian.Yunxian;
+import com.minecart.yunxian.menu.FactoryGaugeProductsMenu;
 import com.minecart.yunxian.network.OpenGaugeProductsPayload;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelScreen;
 
 /**
- * 工厂仪表第一界面右上角的竖 tab：点击切到第二界面（产物配置页）。
+ * 工厂仪表第一界面右侧的竖 tab 条：上面一条是配方设置（当前页，选中），下面一条是产物配置，
+ * 点击下面那条切到第二界面（{@code FactoryGaugeProductsScreen}）。
  *
- * <p>tab 画在窗口右侧外沿，位置与第二界面的 tab 对齐（见
- * {@code FactoryGaugeProductsScreen}）。</p>
+ * <p>tab 画在窗口右缘之外，位置与第二界面的 tab 完全一致。</p>
  */
 @Mixin(FactoryPanelScreen.class)
 public abstract class FactoryPanelScreenMixin {
 
-    private static final ResourceLocation YUNXIAN_TAB =
-            ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "textures/gui/sprites/container/factory_gauge_product/tab.png");
+    private static final ResourceLocation YUNXIAN_TAB = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+            "textures/gui/sprites/container/factory_gauge_product/tab.png");
     private static final ResourceLocation YUNXIAN_TAB_SELECTED = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/tab_selected.png");
     private static final ResourceLocation YUNXIAN_MAIN_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/main.png");
-    private static final int TAB_SIZE = 26;
-    private static final int TAB_OFFSET_X = 180;
-    private static final int TAB_OFFSET_Y = 67;
+    private static final ResourceLocation YUNXIAN_PRODUCT_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+            "textures/gui/sprites/container/factory_gauge_product/product.png");
+
+    /** Create 的仪表窗口宽 200（{@code FACTORY_GAUGE_BOTTOM} 的宽度），tab 贴在右缘外 1px。 */
+    private static final int TAB_OFFSET_X = 199;
+    private static final int TAB_MAIN_Y = 40;
+    private static final int TAB_PRODUCT_Y = 68;
+    private static final int TAB_WIDTH = 20;
+    private static final int TAB_HEIGHT = 26;
 
     private int yunxian$tabX() {
-        AbstractSimiScreenAccessor self = (AbstractSimiScreenAccessor) this;
-        return self.yunxian$getGuiLeft() + TAB_OFFSET_X;
+        return ((AbstractSimiScreenAccessor) this).yunxian$getGuiLeft() + TAB_OFFSET_X;
     }
 
-    private int yunxian$tabY() {
-        AbstractSimiScreenAccessor self = (AbstractSimiScreenAccessor) this;
-        return self.yunxian$getGuiTop() + TAB_OFFSET_Y;
+    private int yunxian$tabY(int offsetY) {
+        return ((AbstractSimiScreenAccessor) this).yunxian$getGuiTop() + offsetY;
+    }
+
+    private boolean yunxian$hovering(double mouseX, double mouseY, int offsetY) {
+        int x = yunxian$tabX();
+        int y = yunxian$tabY(offsetY);
+        return mouseX >= x && mouseX < x + TAB_WIDTH && mouseY >= y && mouseY < y + TAB_HEIGHT;
     }
 
     @Inject(method = "renderWindow", at = @At("TAIL"))
-    private void yunxian$renderTab(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks,
-                                   CallbackInfo ci) {
+    private void yunxian$renderTabs(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks,
+                                    CallbackInfo ci) {
         int x = yunxian$tabX();
-        int y = yunxian$tabY();
-        graphics.blit(YUNXIAN_TAB, x, y, 0, 0, TAB_SIZE, TAB_SIZE);
-        graphics.blit(YUNXIAN_MAIN_ICON, x, y, 0, 0, TAB_SIZE, TAB_SIZE);
-        if (mouseX >= x && mouseX < x + TAB_SIZE && mouseY >= y && mouseY < y + TAB_SIZE)
+
+        // 配方设置：本页选中
+        int mainY = yunxian$tabY(TAB_MAIN_Y);
+        graphics.blit(YUNXIAN_TAB_SELECTED, x, mainY, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+        graphics.blit(YUNXIAN_MAIN_ICON, x, mainY, 0, 0, 26, 26, 26, 26);
+
+        // 产物配置：未选中
+        int productY = yunxian$tabY(TAB_PRODUCT_Y);
+        graphics.blit(YUNXIAN_TAB, x, productY, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+        graphics.blit(YUNXIAN_PRODUCT_ICON, x, productY, 0, 0, 26, 26, 26, 26);
+
+        if (yunxian$hovering(mouseX, mouseY, TAB_MAIN_Y))
             graphics.renderTooltip(Minecraft.getInstance().font,
-                    Component.translatable("create_crystal_industry.gui.factory_gauge_products.tab"), mouseX, mouseY);
+                    Component.translatable(FactoryGaugeProductsMenu.mainTitleKey()), mouseX, mouseY);
+        else if (yunxian$hovering(mouseX, mouseY, TAB_PRODUCT_Y))
+            graphics.renderTooltip(Minecraft.getInstance().font,
+                    Component.translatable(FactoryGaugeProductsMenu.titleKey()), mouseX, mouseY);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void yunxian$clickTab(double mouseX, double mouseY, int button,
                                   CallbackInfoReturnable<Boolean> cir) {
-        int x = yunxian$tabX();
-        int y = yunxian$tabY();
-        if (mouseX < x || mouseX >= x + TAB_SIZE || mouseY < y || mouseY >= y + TAB_SIZE)
+        if (!yunxian$hovering(mouseX, mouseY, TAB_PRODUCT_Y))
             return;
         FactoryPanelBehaviour behaviour =
                 ((FactoryPanelScreenAccessor) this).yunxian$getFactoryPanelBehaviour();

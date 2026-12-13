@@ -19,8 +19,9 @@ import com.simibubi.create.foundation.gui.widget.IconButton;
 /**
  * 工厂仪表第二界面：主产物 1 格 + 副产物 12 格，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
  *
- * <p>底栏两个勾选框与贴图对齐：左边是「清空所有配置」（等价 Create 的垃圾桶），右边是「确定」。
- * 右侧竖 tab 回到第一界面。</p>
+ * <p>底栏两个按钮与贴图对齐：左边是「清空所有配置」（等价 Create 的垃圾桶），右边是「确定」。
+ * 右侧竖排两条 tab：上面是配方设置（main），下面是产物配置（product），当前页对应的那条用
+ * {@code tab_selected} 底图。</p>
  */
 public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<FactoryGaugeProductsMenu> {
 
@@ -30,14 +31,21 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             "textures/gui/sprites/container/factory_gauge_product/tab_selected.png");
     private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/tab.png");
+    private static final ResourceLocation MAIN_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+            "textures/gui/sprites/container/factory_gauge_product/main.png");
     private static final ResourceLocation PRODUCT_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/product.png");
 
-    public static final int PANEL_WIDTH = 240;
+    /** 背景贴图里面板本体从 (32,0) 开始，左侧 32px 是画师的对齐色块，必须裁掉。 */
+    private static final int PANEL_U = 32;
+    public static final int PANEL_WIDTH = 192;
     public static final int PANEL_HEIGHT = 160;
-    private static final int TAB_X = PANEL_WIDTH - 20;
-    private static final int TAB_Y = 67;
-    private static final int TAB_SIZE = 26;
+
+    private static final int TAB_WIDTH = 20;
+    private static final int TAB_HEIGHT = 26;
+    private static final int TAB_X = PANEL_WIDTH - 1;
+    private static final int TAB_MAIN_Y = 40;
+    private static final int TAB_PRODUCT_Y = 68;
 
     private final FactoryPanelBehaviour behaviour;
     private IconButton confirmButton;
@@ -58,9 +66,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         int x = leftPos;
         int y = topPos;
 
-        deleteButton = new IconButton(x + 177, y + 135, AllIcons.I_TRASH);
+        deleteButton = new IconButton(x + 146, y + 136, AllIcons.I_TRASH);
         deleteButton.withCallback(this::sendReset);
-        confirmButton = new IconButton(x + 199, y + 135, AllIcons.I_CONFIRM);
+        confirmButton = new IconButton(x + 168, y + 136, AllIcons.I_CONFIRM);
         confirmButton.withCallback(() -> {
             if (minecraft != null && minecraft.player != null)
                 minecraft.player.closeContainer();
@@ -84,46 +92,53 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        graphics.blit(TEXTURE, x, y, 0, 0, PANEL_WIDTH, PANEL_HEIGHT);
-        renderPlayerInventory(graphics, x + 39, y + 166);
+        graphics.blit(TEXTURE, x, y, PANEL_U, 0, PANEL_WIDTH, PANEL_HEIGHT);
+        renderPlayerInventory(graphics, x + 8, y + 166);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
 
-        int tabX = leftPos + TAB_X;
-        int tabY = topPos + TAB_Y;
-        graphics.blit(TAB_SELECTED, tabX, tabY, 0, 0, TAB_SIZE, TAB_SIZE);
-        graphics.blit(PRODUCT_ICON, tabX, tabY, 0, 0, TAB_SIZE, TAB_SIZE);
+        // 上面那条（配方设置）本页未选中，下面那条（产物配置）选中
+        drawTab(graphics, TAB_MAIN_Y, false, MAIN_ICON);
+        drawTab(graphics, TAB_PRODUCT_Y, true, PRODUCT_ICON);
 
-        if (mouseX >= tabX && mouseX < tabX + TAB_SIZE && mouseY >= tabY && mouseY < tabY + TAB_SIZE)
-            graphics.renderTooltip(font, Component.translatable(FactoryGaugeProductsMenu.titleKey()), mouseX,
+        if (isHoveringTab(mouseX, mouseY, TAB_MAIN_Y))
+            graphics.renderTooltip(font, Component.translatable(FactoryGaugeProductsMenu.mainTitleKey()), mouseX,
                     mouseY);
+        else if (isHoveringTab(mouseX, mouseY, TAB_PRODUCT_Y))
+            graphics.renderTooltip(font, Component.translatable(FactoryGaugeProductsMenu.titleKey()), mouseX, mouseY);
+    }
+
+    private void drawTab(GuiGraphics graphics, int tabY, boolean selected, ResourceLocation icon) {
+        int tabX = leftPos + TAB_X;
+        int y = topPos + tabY;
+        if (selected)
+            graphics.blit(TAB_SELECTED, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+        else
+            graphics.blit(TAB, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+        // 图标画在同一张 26x26 画布上，图片本身留了内边距
+        graphics.blit(icon, tabX, y, 0, 0, 26, 26, 26, 26);
+    }
+
+    private boolean isHoveringTab(double mouseX, double mouseY, int tabY) {
+        int tabX = leftPos + TAB_X;
+        return mouseX >= tabX && mouseX < tabX + TAB_WIDTH && mouseY >= topPos + tabY
+                && mouseY < topPos + tabY + TAB_HEIGHT;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int tabX = leftPos + TAB_X;
-        int tabY = topPos + TAB_Y;
-        if (mouseX >= tabX && mouseX < tabX + TAB_SIZE && mouseY >= tabY && mouseY < tabY + TAB_SIZE) {
+        if (isHoveringTab(mouseX, mouseY, TAB_MAIN_Y)) {
             if (behaviour != null && minecraft != null) {
                 FactoryPanelBehaviour panel = behaviour;
                 minecraft.setScreen(new FactoryPanelScreen(panel));
             }
             return true;
         }
+        if (isHoveringTab(mouseX, mouseY, TAB_PRODUCT_Y))
+            return true;
         return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (minecraft != null && minecraft.options.keyInventory.matches(keyCode, scanCode) && buttonVisible())
-            return super.keyPressed(keyCode, scanCode, modifiers);
-        return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    private boolean buttonVisible() {
-        return confirmButton != null && confirmButton.visible;
     }
 }

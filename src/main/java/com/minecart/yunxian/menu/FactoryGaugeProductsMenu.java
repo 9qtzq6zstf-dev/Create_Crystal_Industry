@@ -36,16 +36,16 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     public static final int MAIN_SLOT = 0;
     public static final int MAX_SECONDARY = 12;
 
-    /** 主产物槽（贴图 (138,48) 的 16×16 内格）。 */
-    public static final int MAIN_X = 138;
+    /** 主产物槽（贴图 (138,48) 的 16×16 内格；背景从 x=32 起裁，故窗口内是 106）。 */
+    public static final int MAIN_X = 106;
     public static final int MAIN_Y = 48;
-    /** 副产物 3×4 网格左上角内格，间距 20。 */
-    public static final int GRID_X = 161;
+    /** 副产物 3×4 网格左上角内格，间距 20（贴图 x=161 → 窗口内 129）。 */
+    public static final int GRID_X = 129;
     public static final int GRID_Y = 48;
     public static final int GRID_STEP = 20;
 
-    /** 玩家背包在窗口里的位置（面板高 160，背包贴图接在下方）。 */
-    public static final int INVENTORY_X = 47;
+    /** 玩家背包在窗口里的位置（面板宽 192、高 160，背包贴图接在下方）。 */
+    public static final int INVENTORY_X = 16;
     public static final int INVENTORY_Y = 184;
 
     public FactoryGaugeProductsMenu(MenuType<?> type, int id, Inventory inv, FactoryPanelBehaviour contentHolder) {
@@ -131,6 +131,11 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
 
     public static String titleKey() {
         return "create_crystal_industry.gui.factory_gauge_products.title";
+    }
+
+    /** 第一界面（配方设置）tab 的悬浮提示。 */
+    public static String mainTitleKey() {
+        return "create_crystal_industry.gui.factory_gauge_products.tab_main";
     }
 
     public static net.minecraft.resources.ResourceLocation titleIcon() {
