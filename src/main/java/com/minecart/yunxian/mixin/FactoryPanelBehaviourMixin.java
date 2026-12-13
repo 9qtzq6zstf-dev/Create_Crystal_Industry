@@ -37,6 +37,8 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     @Unique
     private static final String YUNXIAN_PRODUCTS_KEY = "YunxianProducts$";
     @Unique
+    private static final String YUNXIAN_ARRANGEMENT_KEY = "YunxianArrangement$";
+    @Unique
     private static final int YUNXIAN_MAX_SECONDARY = 12;
 
     @Unique
@@ -44,6 +46,9 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
 
     @Unique
     private List<ItemStack> yunxian$products = List.of();
+
+    @Unique
+    private List<ItemStack> yunxian$displayArrangement = List.of();
 
     @Override
     public ItemStack yunxian$getMainProduct() {
@@ -53,6 +58,23 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     @Override
     public List<ItemStack> yunxian$getProducts() {
         return yunxian$secondary();
+    }
+
+    @Override
+    public List<ItemStack> yunxian$getDisplayArrangement() {
+        if (yunxian$displayArrangement == null)
+            yunxian$displayArrangement = List.of();
+        return yunxian$displayArrangement;
+    }
+
+    @Override
+    public void yunxian$setDisplayArrangement(List<ItemStack> stacks) {
+        List<ItemStack> copy = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = stacks != null && i < stacks.size() ? stacks.get(i) : ItemStack.EMPTY;
+            copy.add(stack == null ? ItemStack.EMPTY : stack.copy());
+        }
+        yunxian$displayArrangement = List.copyOf(copy);
     }
 
     /**
@@ -128,6 +150,12 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         }
         if (!products.isEmpty())
             nbt.put(YUNXIAN_PRODUCTS_KEY + suffix, products);
+
+        ListTag arrangement = new ListTag();
+        for (ItemStack stack : yunxian$getDisplayArrangement())
+            arrangement.add(stack.saveOptional(registries));
+        if (!arrangement.isEmpty())
+            nbt.put(YUNXIAN_ARRANGEMENT_KEY + suffix, arrangement);
     }
 
     @Inject(method = "read", at = @At("TAIL"))
@@ -149,6 +177,14 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
                 products.add(ItemStack.parseOptional(registries, list.getCompound(i)));
         }
         yunxian$products = List.copyOf(products);
+
+        List<ItemStack> arrangement = new ArrayList<>();
+        if (nbt.contains(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_LIST)) {
+            ListTag list = nbt.getList(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_COMPOUND);
+            for (int i = 0; i < Math.min(9, list.size()); i++)
+                arrangement.add(ItemStack.parseOptional(registries, list.getCompound(i)));
+        }
+        yunxian$displayArrangement = List.copyOf(arrangement);
     }
 
     @Unique

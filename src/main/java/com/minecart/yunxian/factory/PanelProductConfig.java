@@ -22,4 +22,15 @@ public interface PanelProductConfig {
     void yunxian$setMainProduct(ItemStack stack);
 
     void yunxian$setProducts(List<ItemStack> stacks);
+
+    /**
+     * 第一界面的 3×3 网格当前显示的内容（9 个槽位，空格为 {@link ItemStack#EMPTY}）。
+     *
+     * <p>第一界面的网格在「已打包的原料」与「动力合成原料」两种状态间切换，且都只存在客户端
+     * 的 {@code FactoryPanelScreen} 里，直到关界面才写回面板。第二界面要显示同一张网格，所以
+     * 由第一界面在切页时把它推上来暂存，第二界面再取走渲染。</p>
+     */
+    List<ItemStack> yunxian$getDisplayArrangement();
+
+    void yunxian$setDisplayArrangement(List<ItemStack> stacks);
 }

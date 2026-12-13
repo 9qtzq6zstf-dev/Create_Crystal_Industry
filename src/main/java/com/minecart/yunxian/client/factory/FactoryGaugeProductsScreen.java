@@ -212,7 +212,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         }
     }
 
-    /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致。 */
+    /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致（它先 translate 了 60）。 */
     private void renderPanelModel(GuiGraphics graphics) {
         if (behaviour == null)
             return;
@@ -223,14 +223,14 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                 GuiGameElement.of(model)
                         .scale(4.0)
                         .at(0, 0, -200f)
-                        .render(graphics, leftPos + 195, topPos + 55);
+                        .render(graphics, leftPos + 195, topPos + 115);
         }
         ItemStack filter = behaviour.getFilter();
         if (filter != null && !filter.isEmpty())
             GuiGameElement.of(filter)
                     .scale(1.625)
                     .at(0, 0, 100f)
-                    .render(graphics, leftPos + 214, topPos + 68);
+                    .render(graphics, leftPos + 214, topPos + 128);
     }
 
     private void drawTab(GuiGraphics graphics, int tabY, boolean selected, ResourceLocation icon) {

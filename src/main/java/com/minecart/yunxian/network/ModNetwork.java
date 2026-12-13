@@ -66,5 +66,10 @@ public final class ModNetwork {
                 RequestGaugeArrangementPayload.STREAM_CODEC,
                 RequestGaugeArrangementPayload::handle
         );
+        registrar.playToServer(                                 // 第一界面切页前把当前网格推上来
+                SyncGaugeArrangementPayload.TYPE,
+                SyncGaugeArrangementPayload.STREAM_CODEC,
+                SyncGaugeArrangementPayload::handle
+        );
     }
 }

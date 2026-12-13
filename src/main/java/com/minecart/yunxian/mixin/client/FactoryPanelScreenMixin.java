@@ -1,9 +1,13 @@
 package com.minecart.yunxian.mixin.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.menu.FactoryGaugeProductsMenu;
 import com.minecart.yunxian.network.OpenGaugeProductsPayload;
+import com.minecart.yunxian.network.ResetGaugeProductsPayload;
+import com.minecart.yunxian.network.SyncGaugeArrangementPayload;
+import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelScreen;
 
@@ -84,14 +91,47 @@ public abstract class FactoryPanelScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void yunxian$clickTab(double mouseX, double mouseY, int button,
                                   CallbackInfoReturnable<Boolean> cir) {
-        if (!yunxian$hovering(mouseX, mouseY, TAB_PRODUCT_Y))
-            return;
         FactoryPanelBehaviour behaviour =
                 ((FactoryPanelScreenAccessor) this).yunxian$getFactoryPanelBehaviour();
+
+        // 底栏的垃圾桶：Create 自己会把 reset 标志随配置包发出去，我们额外清掉第二界面的产物。
+        if (button == 0 && behaviour != null && yunxian$insideDeleteButton(mouseX, mouseY)) {
+            PacketDistributor.sendToServer(new ResetGaugeProductsPayload(behaviour.getPanelPosition()));
+            return;
+        }
+
+        if (!yunxian$hovering(mouseX, mouseY, TAB_PRODUCT_Y))
+            return;
         if (behaviour != null) {
+            // 先把第一界面此刻显示的网格推给服务端，第二界面再取，切过去就是同一张图。
+            PacketDistributor.sendToServer(new SyncGaugeArrangementPayload(behaviour.getPanelPosition(),
+                    yunxian$currentArrangement()));
             com.minecart.yunxian.client.factory.FactoryGaugeProductsScreen.rememberCursorForRestore();
             PacketDistributor.sendToServer(new OpenGaugeProductsPayload(behaviour.getPanelPosition()));
         }
         cir.setReturnValue(true);
+    }
+
+    /** 底栏垃圾桶：窗口 200×160，垃圾桶在 (sizeX-55, sizeY-25)，18×18。 */
+    private boolean yunxian$insideDeleteButton(double mouseX, double mouseY) {
+        AbstractSimiScreenAccessor screen = (AbstractSimiScreenAccessor) this;
+        int x = screen.yunxian$getGuiLeft() + 145;
+        int y = screen.yunxian$getGuiTop() + 135;
+        return mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
+    }
+
+    /** 第一界面当前显示的那张 3×3 网格（动力合成原料或已打包的原料），按槽位顺序共 9 格。 */
+    private List<ItemStack> yunxian$currentArrangement() {
+        FactoryPanelScreenAccessor screen = (FactoryPanelScreenAccessor) this;
+        List<BigItemStack> source = screen.yunxian$isCraftingActive()
+                ? screen.yunxian$getCraftingIngredients()
+                : screen.yunxian$getInputConfig();
+
+        List<ItemStack> arrangement = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            BigItemStack stack = source != null && i < source.size() ? source.get(i) : null;
+            arrangement.add(stack == null || stack.stack == null ? ItemStack.EMPTY : stack.stack);
+        }
+        return arrangement;
     }
 }

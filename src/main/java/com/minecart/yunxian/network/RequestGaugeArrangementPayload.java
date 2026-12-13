@@ -3,6 +3,7 @@ package com.minecart.yunxian.network;
 import java.util.List;
 
 import com.minecart.yunxian.Yunxian;
+import com.minecart.yunxian.factory.PanelProductConfig;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 
@@ -11,6 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -40,8 +42,20 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
             if (behaviour == null)
                 return;
+
+            // 第一界面切页时会先把当前显示的网格推上来（SyncGaugeArrangementPayload），优先用它；
+            // 没推过（例如刚放下的仪表）才退回面板上真正保存的排列。
+            List<ItemStack> arrangement = null;
+            if (behaviour instanceof PanelProductConfig config) {
+                List<ItemStack> display = config.yunxian$getDisplayArrangement();
+                if (display != null && !display.isEmpty())
+                    arrangement = display;
+            }
+            if (arrangement == null)
+                arrangement = behaviour.activeCraftingArrangement;
+
             PacketDistributor.sendToPlayer(player,
-                    new GaugeArrangementPayload(payload.position(), List.copyOf(behaviour.activeCraftingArrangement)));
+                    new GaugeArrangementPayload(payload.position(), List.copyOf(arrangement)));
         });
     }
 }

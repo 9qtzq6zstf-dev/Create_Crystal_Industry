@@ -24,6 +24,9 @@ section at the top.
 - Breaking a resonance link station (mining or quick-dismantling with a wrench) now immediately drops the whitelist it contributed to the resonance network; previously a network left with only that station kept filtering by its stale whitelist.
 - The second page's left 3x3 recipe grid now follows the first page: it asks the server for the arrangement when opened and refreshes twice a second, so switching straight after editing the first page shows the current grid.
 - Opening the second page no longer yanks the mouse cursor to the middle of the screen; it stays where the tab was clicked.
+- The first page's trash button now clears the second page's main and secondary products as well.
+- The second page's left 3x3 grid now shows exactly what the first page shows at that moment: the grid is carried over when switching pages, with the same positions and counts (both the "packaged ingredients" and the "crafting" states).
+- The gauge model in the bottom right of the second page was drawn at the right middle; it is back in the bottom right corner, matching the first page.
 
 ## 1.0.19-beta.1 · 2026-12-13
 
