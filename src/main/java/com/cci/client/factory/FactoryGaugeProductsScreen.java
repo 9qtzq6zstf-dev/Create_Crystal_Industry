@@ -4,6 +4,7 @@ package com.cci.client.factory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -191,14 +192,12 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderMainProduct(graphics, MAIN_X, MAIN_Y, true);
         renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, false);
 
-        // 实验：不计入产物信息时在大格上刷纯黑，用来验证覆盖层到底能不能看见
-        if (!isDeclaredProductIncluded()) {
-            // fill 走 RenderType.gui()，和物品那批 render type 在同一个 BufferSource 里排队；
-            // 先 flush 把物品批次打出去，覆盖层才会落在物品上面而不是后面。
-            graphics.flush();
-            graphics.fill(leftPos + BIG_PRODUCT_X, topPos + BIG_PRODUCT_Y,
+        // 实验：不计入产物信息时在大格上刷纯黑，用来验证覆盖层到底能不能看见。
+        // 必须用 guiOverlay()（NO_DEPTH_TEST）：普通 fill 走 RenderType.gui()，带 LEQUAL 深度测试，
+        // 物品的批次留下了更近的深度值，覆盖层会被深度测试挡在物品后面。
+        if (!isDeclaredProductIncluded())
+            graphics.fill(RenderType.guiOverlay(), leftPos + BIG_PRODUCT_X, topPos + BIG_PRODUCT_Y,
                     leftPos + BIG_PRODUCT_X + 16, topPos + BIG_PRODUCT_Y + 16, 0xFF000000);
-        }
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
