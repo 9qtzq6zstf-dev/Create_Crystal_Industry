@@ -615,6 +615,5 @@
     "create_crystal_industry.gui.factory_gauge_products.reset_all": "Reset all settings",
     "create_crystal_industry.gui.factory_gauge_products.save_and_close": "Save and close",
     "create_crystal_industry.gui.factory_gauge_products.no_products": "This recipe has no readable products",
-  "create_crystal_industry.gui.factory_gauge_products.declared_included": "Counts toward package products (click to ghost)",
-  "create_crystal_industry.gui.factory_gauge_products.declared_excluded": "Ghosted, not counted in package products (click to restore)"
+  "create_crystal_industry.gui.factory_gauge_products.declared_excluded": "Not counted as a target product right now"
 }

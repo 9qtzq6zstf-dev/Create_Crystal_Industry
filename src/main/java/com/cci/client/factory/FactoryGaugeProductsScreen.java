@@ -187,8 +187,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderGaugeArrangement(graphics);
 
         // 箭头后的产物格与大格：都只读，跟第一界面同步显示仪表自己声明的产物
-        renderMainProduct(graphics, MAIN_X, MAIN_Y, false);
-        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, !isDeclaredProductIncluded());
+        renderMainProduct(graphics, MAIN_X, MAIN_Y, false, true);
+        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, !isDeclaredProductIncluded(), false);
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
@@ -215,10 +215,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                 && !behaviour.getFilter().isEmpty()) {
             ItemStack product = behaviour.getFilter();
             java.util.List<Component> lines = new java.util.ArrayList<>(Screen.getTooltipFromItem(minecraft, product));
-            lines.add(Component.translatable(isDeclaredProductIncluded()
-                    ? "create_crystal_industry.gui.factory_gauge_products.declared_included"
-                    : "create_crystal_industry.gui.factory_gauge_products.declared_excluded")
-                    .withStyle(ChatFormatting.GRAY));
+            if (!isDeclaredProductIncluded())
+                lines.add(Component
+                        .translatable("create_crystal_industry.gui.factory_gauge_products.declared_excluded")
+                        .withStyle(ChatFormatting.GRAY));
             graphics.renderTooltip(font, lines, product.getTooltipImage(), mouseX, mouseY);
         }
     }
@@ -255,8 +255,14 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         }
     }
 
-    /** 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}，数量按 {@code recipeOutput}。 */
-    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean ghosted) {
+    /**
+     * 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}。
+     *
+     * <p>虚化用「盖一层格子底色」实现：{@code GuiGraphics#setColor} 对物品的 GUI 渲染不生效（只影响
+     * 数量数字），所以把格子底色半透明地铺在物品上，视觉上像被冲淡。</p>
+     */
+    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean ghosted,
+            boolean showCount) {
         if (behaviour == null)
             return;
         ItemStack product = behaviour.getFilter();
@@ -264,13 +270,13 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             return;
         int x = leftPos + offsetX;
         int y = topPos + offsetY;
-        if (ghosted)
-            graphics.setColor(1.0F, 1.0F, 1.0F, 0.35F);
         graphics.renderItem(product, x, y);
-        int count = Math.max(1, behaviour.recipeOutput);
-        graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
         if (ghosted)
-            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.fill(x, y, x + 16, y + 16, 0x73B59370);
+        if (showCount) {
+            int count = Math.max(1, behaviour.recipeOutput);
+            graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
+        }
     }
 
     /** 大格里的声明产物当前是否计入产物信息（默认 false＝虚化，点一下才计入）。 */

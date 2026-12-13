@@ -612,6 +612,5 @@
     "create_crystal_industry.gui.factory_gauge_products.reset_all": "重置所有设置",
     "create_crystal_industry.gui.factory_gauge_products.save_and_close": "保存并关闭",
     "create_crystal_industry.gui.factory_gauge_products.no_products": "这个配方没有可读取的产物",
-  "create_crystal_industry.gui.factory_gauge_products.declared_included": "计入产物信息（点击虚化）",
-  "create_crystal_industry.gui.factory_gauge_products.declared_excluded": "已虚化，不计入产物信息（点击恢复）"
+  "create_crystal_industry.gui.factory_gauge_products.declared_excluded": "当前不计入目标产物"
 }
