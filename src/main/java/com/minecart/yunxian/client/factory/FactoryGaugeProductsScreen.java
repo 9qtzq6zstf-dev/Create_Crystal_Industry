@@ -197,6 +197,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     /** 3x3 只读：优先画服务端推来的排列，其次退回客户端 behaviour 里的旧值。 */
     private void renderGaugeArrangement(GuiGraphics graphics) {
         java.util.List<ItemStack> arrangement = getMenu() == null ? null : getMenu().yunxian$getSyncedArrangement();
+        java.util.List<Integer> counts = getMenu() == null ? null : getMenu().yunxian$getSyncedCounts();
         if (arrangement == null && behaviour != null)
             arrangement = behaviour.activeCraftingArrangement;
         if (arrangement == null)
@@ -208,7 +209,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             int sx = leftPos + ARRANGEMENT_X + i % 3 * ARRANGEMENT_STEP;
             int sy = topPos + ARRANGEMENT_Y + i / 3 * ARRANGEMENT_STEP;
             graphics.renderItem(stack, sx, sy);
-            graphics.renderItemDecorations(font, stack, sx, sy);
+            int count = counts != null && i < counts.size() && counts.get(i) != null ? counts.get(i)
+                    : stack.getCount();
+            if (count > 1)
+                graphics.renderItemDecorations(font, stack.copyWithCount(1), sx, sy, String.valueOf(count));
         }
     }
 

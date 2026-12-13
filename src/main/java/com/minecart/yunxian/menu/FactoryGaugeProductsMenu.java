@@ -42,6 +42,9 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     /** 服务端推过来的 3×3 配方排列（客户端只用它显示，不参与槽位）。 */
     private List<ItemStack> syncedArrangement;
 
+    /** {@link #syncedArrangement} 每格的显示数量（与物品分开传，数量可能远大于 99）。 */
+    private List<Integer> syncedCounts;
+
     /** 主产物槽（贴图 (138,48) 的 16×16 内格；背景从 x=32 起裁，故窗口内是 106）。 */
     public static final int MAIN_X = 106;
     public static final int MAIN_Y = 48;
@@ -147,8 +150,13 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
         return syncedArrangement;
     }
 
-    public void yunxian$setSyncedArrangement(List<ItemStack> arrangement) {
+    public List<Integer> yunxian$getSyncedCounts() {
+        return syncedCounts;
+    }
+
+    public void yunxian$setSyncedArrangement(List<ItemStack> arrangement, List<Integer> counts) {
         this.syncedArrangement = arrangement;
+        this.syncedCounts = counts;
     }
 
     public void clearProducts() {

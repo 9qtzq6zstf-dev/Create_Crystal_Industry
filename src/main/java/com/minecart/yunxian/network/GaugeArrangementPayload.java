@@ -21,8 +21,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ——第一界面的配方排列是玩家在界面里改的，只有关掉第一界面时才会打包发给服务端，客户端那份是旧的。
  * 所以由第二界面定时向服务端要一次（见 {@link RequestGaugeArrangementPayload}）。</p>
  */
-public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemStack> arrangement)
-        implements CustomPacketPayload {
+public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemStack> arrangement,
+        List<Integer> counts) implements CustomPacketPayload {
 
     public static final Type<GaugeArrangementPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "gauge_arrangement"));
@@ -31,6 +31,7 @@ public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemSt
             StreamCodec.composite(
                     OpenGaugeProductsPayload.POSITION_CODEC, GaugeArrangementPayload::position,
                     ItemStack.OPTIONAL_LIST_STREAM_CODEC, GaugeArrangementPayload::arrangement,
+                    CountListCodec.STREAM_CODEC, GaugeArrangementPayload::counts,
                     GaugeArrangementPayload::new);
 
     @Override
@@ -42,7 +43,7 @@ public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemSt
         context.enqueueWork(() -> {
             if (Minecraft.getInstance().player != null
                     && Minecraft.getInstance().player.containerMenu instanceof FactoryGaugeProductsMenu menu)
-                menu.yunxian$setSyncedArrangement(payload.arrangement());
+                menu.yunxian$setSyncedArrangement(payload.arrangement(), payload.counts());
         });
     }
 }

@@ -39,6 +39,8 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     @Unique
     private static final String YUNXIAN_ARRANGEMENT_KEY = "YunxianArrangement$";
     @Unique
+    private static final String YUNXIAN_ARRANGEMENT_COUNTS_KEY = "YunxianArrangementCounts$";
+    @Unique
     private static final int YUNXIAN_MAX_SECONDARY = 12;
 
     @Unique
@@ -49,6 +51,9 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
 
     @Unique
     private List<ItemStack> yunxian$displayArrangement = List.of();
+
+    @Unique
+    private List<Integer> yunxian$displayCounts = List.of();
 
     @Override
     public ItemStack yunxian$getMainProduct() {
@@ -68,13 +73,44 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     }
 
     @Override
-    public void yunxian$setDisplayArrangement(List<ItemStack> stacks) {
+    public List<Integer> yunxian$getDisplayCounts() {
+        if (yunxian$displayCounts == null || yunxian$displayCounts.size() != 9)
+            return yunxian$countsFor(yunxian$getDisplayArrangement());
+        return yunxian$displayCounts;
+    }
+
+    @Override
+    public void yunxian$setDisplayArrangement(List<ItemStack> stacks, List<Integer> counts) {
         List<ItemStack> copy = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
             ItemStack stack = stacks != null && i < stacks.size() ? stacks.get(i) : ItemStack.EMPTY;
-            copy.add(stack == null ? ItemStack.EMPTY : stack.copy());
+            // 数量不写进 ItemStack：组件编码只认 1..99，连接数量可能上百，塞进去会让面板存盘报错。
+            copy.add(stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
         }
         yunxian$displayArrangement = List.copyOf(copy);
+        yunxian$displayCounts = yunxian$sanitizeCounts(counts, copy);
+    }
+
+    /** 数量列表按槽位补齐/截断到 9 个，空槽位记 1，且不得小于 1。 */
+    @Unique
+    private static List<Integer> yunxian$sanitizeCounts(List<Integer> counts, List<ItemStack> stacks) {
+        List<Integer> result = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            int count = counts != null && i < counts.size() && counts.get(i) != null ? counts.get(i) : 1;
+            result.add(Math.max(1, count));
+        }
+        return List.copyOf(result);
+    }
+
+    /** 没有单独数量时（例如旧存档），退回物品栈自带的数量，仍按 1..99 截断。 */
+    @Unique
+    private static List<Integer> yunxian$countsFor(List<ItemStack> stacks) {
+        List<Integer> counts = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = i < stacks.size() ? stacks.get(i) : ItemStack.EMPTY;
+            counts.add(stack == null || stack.isEmpty() ? 1 : Math.max(1, Math.min(99, stack.getCount())));
+        }
+        return List.copyOf(counts);
     }
 
     /**
@@ -154,8 +190,14 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         ListTag arrangement = new ListTag();
         for (ItemStack stack : yunxian$getDisplayArrangement())
             arrangement.add(stack.saveOptional(registries));
-        if (!arrangement.isEmpty())
+        if (!arrangement.isEmpty()) {
             nbt.put(YUNXIAN_ARRANGEMENT_KEY + suffix, arrangement);
+            List<Integer> counts = yunxian$getDisplayCounts();
+            int[] countArray = new int[counts.size()];
+            for (int i = 0; i < countArray.length; i++)
+                countArray[i] = counts.get(i);
+            nbt.putIntArray(YUNXIAN_ARRANGEMENT_COUNTS_KEY + suffix, countArray);
+        }
     }
 
     @Inject(method = "read", at = @At("TAIL"))
@@ -181,10 +223,20 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         List<ItemStack> arrangement = new ArrayList<>();
         if (nbt.contains(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_LIST)) {
             ListTag list = nbt.getList(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_COMPOUND);
-            for (int i = 0; i < Math.min(9, list.size()); i++)
-                arrangement.add(ItemStack.parseOptional(registries, list.getCompound(i)));
+            for (int i = 0; i < Math.min(9, list.size()); i++) {
+                // 旧存档里可能存过数量 > 99 的栈（1.0.17-beta.1 那版会因此存盘崩服），读回来时先夹到 1。
+                ItemStack stack = ItemStack.parseOptional(registries, list.getCompound(i));
+                arrangement.add(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+            }
         }
         yunxian$displayArrangement = List.copyOf(arrangement);
+
+        List<Integer> counts = new ArrayList<>();
+        if (nbt.contains(YUNXIAN_ARRANGEMENT_COUNTS_KEY + suffix, Tag.TAG_INT_ARRAY)) {
+            for (int count : nbt.getIntArray(YUNXIAN_ARRANGEMENT_COUNTS_KEY + suffix))
+                counts.add(count);
+        }
+        yunxian$displayCounts = yunxian$sanitizeCounts(counts, yunxian$displayArrangement);
     }
 
     @Unique

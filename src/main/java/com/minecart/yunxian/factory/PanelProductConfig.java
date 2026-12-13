@@ -32,5 +32,13 @@ public interface PanelProductConfig {
      */
     List<ItemStack> yunxian$getDisplayArrangement();
 
-    void yunxian$setDisplayArrangement(List<ItemStack> stacks);
+    /**
+     * 与 {@link #yunxian$getDisplayArrangement()} 一一对应的显示数量（第一界面画在格子右下角的那个数）。
+     *
+     * <p>数量并不属于物品：{@code ItemStack} 的组件编码只接受 1..99，而「已打包的原料」的数量是连接配置
+     * 的量，可能是几百，所以数量单独存一份，物品本身一律按 1 存。</p>
+     */
+    List<Integer> yunxian$getDisplayCounts();
+
+    void yunxian$setDisplayArrangement(List<ItemStack> stacks, List<Integer> counts);
 }

@@ -29,6 +29,7 @@ section at the top.
 - The gauge model in the bottom right of the second page was drawn at the right middle; it is back in the bottom right corner, matching the first page.
 - The second page's left 3x3 now shows the amounts the first page actually draws - the configured connection amount for "packaged ingredients" and 1 for the crafting grid - instead of whatever count the stack happens to carry.
 - The second page's left 3x3 grid drew its items one row too low; they now line up with the same cells as the first page.
+- Fixed a crash where a factory panel connection asking for more than 99 of an item (588, for example) threw `Value must be within range [1;99]` while the panel saved, taking the server down. Display amounts are now stored in their own field and item stacks always save with a count of 1; old saves are clamped back into range when read.
 
 ## 1.0.19-beta.1 · 2026-12-13
 

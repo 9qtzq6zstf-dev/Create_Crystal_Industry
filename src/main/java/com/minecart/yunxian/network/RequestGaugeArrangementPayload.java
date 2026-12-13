@@ -1,5 +1,6 @@
 package com.minecart.yunxian.network;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.minecart.yunxian.Yunxian;
@@ -46,16 +47,29 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
             // 第一界面切页时会先把当前显示的网格推上来（SyncGaugeArrangementPayload），优先用它；
             // 没推过（例如刚放下的仪表）才退回面板上真正保存的排列。
             List<ItemStack> arrangement = null;
+            List<Integer> counts = null;
             if (behaviour instanceof PanelProductConfig config) {
                 List<ItemStack> display = config.yunxian$getDisplayArrangement();
-                if (display != null && !display.isEmpty())
+                if (display != null && !display.isEmpty()) {
                     arrangement = display;
+                    counts = config.yunxian$getDisplayCounts();
+                }
+            }
+            if (arrangement == null) {
+                arrangement = behaviour.activeCraftingArrangement;
+                counts = new ArrayList<>();
+                for (int i = 0; i < (arrangement == null ? 0 : arrangement.size()); i++) {
+                    ItemStack stack = arrangement.get(i);
+                    counts.add(stack == null || stack.isEmpty() ? 1 : Math.max(1, Math.min(99, stack.getCount())));
+                }
             }
             if (arrangement == null)
-                arrangement = behaviour.activeCraftingArrangement;
+                arrangement = List.of();
+            if (counts == null)
+                counts = List.of();
 
             PacketDistributor.sendToPlayer(player,
-                    new GaugeArrangementPayload(payload.position(), List.copyOf(arrangement)));
+                    new GaugeArrangementPayload(payload.position(), List.copyOf(arrangement), List.copyOf(counts)));
         });
     }
 }

@@ -25,8 +25,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * 的网格，因此切页时先把当前网格送到面板上，第二界面再向服务端取（见
  * {@link RequestGaugeArrangementPayload}）。</p>
  */
-public record SyncGaugeArrangementPayload(FactoryPanelPosition position, List<ItemStack> arrangement)
-        implements CustomPacketPayload {
+public record SyncGaugeArrangementPayload(FactoryPanelPosition position, List<ItemStack> arrangement,
+        List<Integer> counts) implements CustomPacketPayload {
 
     public static final Type<SyncGaugeArrangementPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "sync_gauge_arrangement"));
@@ -35,6 +35,7 @@ public record SyncGaugeArrangementPayload(FactoryPanelPosition position, List<It
             StreamCodec.composite(
                     OpenGaugeProductsPayload.POSITION_CODEC, SyncGaugeArrangementPayload::position,
                     ItemStack.OPTIONAL_LIST_STREAM_CODEC, SyncGaugeArrangementPayload::arrangement,
+                    CountListCodec.STREAM_CODEC, SyncGaugeArrangementPayload::counts,
                     SyncGaugeArrangementPayload::new);
 
     @Override
@@ -50,7 +51,7 @@ public record SyncGaugeArrangementPayload(FactoryPanelPosition position, List<It
             if (!(behaviour instanceof PanelProductConfig config))
                 return;
 
-            config.yunxian$setDisplayArrangement(payload.arrangement());
+            config.yunxian$setDisplayArrangement(payload.arrangement(), payload.counts());
             if (behaviour.blockEntity instanceof FactoryPanelBlockEntity panelBlockEntity) {
                 panelBlockEntity.redraw = true;
                 panelBlockEntity.notifyUpdate();
