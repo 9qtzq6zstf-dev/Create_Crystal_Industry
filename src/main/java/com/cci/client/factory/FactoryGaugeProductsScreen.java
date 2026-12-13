@@ -2,9 +2,9 @@ package com.cci.client.factory;
 
 
 import net.minecraft.ChatFormatting;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -50,6 +50,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             "textures/gui/sprites/container/factory_gauge_product/main.png");
     private static final ResourceLocation PRODUCT_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
             "textures/gui/sprites/container/factory_gauge_product/product.png");
+    /** 大格贴图（26×26，已烘成 50% alpha）：不计入产物信息时盖在物品上做虚化。 */
+    private static final ResourceLocation EXCLUDED_OVERLAY = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
+            "textures/gui/sprites/container/factory_gauge_product/factory_gauge_product.png");
+    private static final int EXCLUDED_OVERLAY_SIZE = 26;
 
     /** 背景贴图里面板本体从 (32,0) 开始，左侧 32px 是画师的对齐色块，必须裁掉。 */
     private static final int PANEL_U = 32;
@@ -192,12 +196,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderMainProduct(graphics, MAIN_X, MAIN_Y, true);
         renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, false);
 
-        // 实验：不计入产物信息时在大格上刷纯黑，用来验证覆盖层到底能不能看见。
-        // 必须用 guiOverlay()（NO_DEPTH_TEST）：普通 fill 走 RenderType.gui()，带 LEQUAL 深度测试，
-        // 物品的批次留下了更近的深度值，覆盖层会被深度测试挡在物品后面。
+        // 不计入产物信息时：把烘成 50% alpha 的大格贴图盖在物品上，做出「虚化」观感
         if (!isDeclaredProductIncluded())
-            graphics.fill(RenderType.guiOverlay(), leftPos + BIG_PRODUCT_X, topPos + BIG_PRODUCT_Y,
-                    leftPos + BIG_PRODUCT_X + 16, topPos + BIG_PRODUCT_Y + 16, 0xFF000000);
+            renderExcludedOverlay(graphics, leftPos + BIG_PRODUCT_BOX_X - 1, topPos + BIG_PRODUCT_BOX_Y - 1);
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
@@ -262,6 +263,19 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             if (count > 1)
                 graphics.renderItemDecorations(font, stack.copyWithCount(1), sx, sy, String.valueOf(count));
         }
+    }
+
+    /**
+     * 虚化覆盖：贴图本身已带 50% alpha，所以带混合画；同时关掉深度测试，
+     * 否则物品的深度会把覆盖层压在下面（普通 fill/贴图都过不了 LEQUAL）。
+     */
+    private void renderExcludedOverlay(GuiGraphics graphics, int x, int y) {
+        graphics.flush();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        graphics.blit(EXCLUDED_OVERLAY, x, y, 0, 0, EXCLUDED_OVERLAY_SIZE, EXCLUDED_OVERLAY_SIZE,
+                EXCLUDED_OVERLAY_SIZE, EXCLUDED_OVERLAY_SIZE);
+        RenderSystem.enableDepthTest();
     }
 
     /** 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}。 */
