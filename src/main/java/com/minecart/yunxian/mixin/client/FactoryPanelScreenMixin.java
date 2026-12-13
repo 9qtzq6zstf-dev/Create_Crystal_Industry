@@ -38,7 +38,7 @@ public abstract class FactoryPanelScreenMixin {
 
     /** Create 的仪表窗口宽 200，但面板本体只占 0..192，右边 8px 是底部三角装饰。
      *  tab 贴图左侧画了 5px 的接口，要压在面板右缘上才连得上，所以起点是 192 - 5。 */
-    private static final int TAB_OFFSET_X = 187;
+    private static final int TAB_OFFSET_X = 186;
     private static final int TAB_MAIN_Y = 40;
     private static final int TAB_PRODUCT_Y = 68;
     private static final int TAB_WIDTH = 20;
