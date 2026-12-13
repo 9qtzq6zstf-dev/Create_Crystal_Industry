@@ -47,11 +47,29 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
 
     @Override
     public ItemStack yunxian$getMainProduct() {
-        return yunxian$mainProduct;
+        return yunxian$main();
     }
 
     @Override
     public List<ItemStack> yunxian$getProducts() {
+        return yunxian$secondary();
+    }
+
+    /**
+     * 惰性初始化：Mixin 的 {@code @Unique} 字段初值在这个目标类上不一定可靠（新放置的仪表
+     * 从没走过 {@code read} 时字段会是 null），所以每次取用前补一次。
+     */
+    @Unique
+    private ItemStack yunxian$main() {
+        if (yunxian$mainProduct == null)
+            yunxian$mainProduct = ItemStack.EMPTY;
+        return yunxian$mainProduct;
+    }
+
+    @Unique
+    private List<ItemStack> yunxian$secondary() {
+        if (yunxian$products == null)
+            yunxian$products = List.of();
         return yunxian$products;
     }
 
@@ -99,11 +117,12 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
             return;
 
         String suffix = self.slot.name();
-        if (!yunxian$mainProduct.isEmpty())
-            nbt.put(YUNXIAN_MAIN_KEY + suffix, yunxian$mainProduct.saveOptional(registries));
+        ItemStack main = yunxian$main();
+        if (!main.isEmpty())
+            nbt.put(YUNXIAN_MAIN_KEY + suffix, main.saveOptional(registries));
 
         ListTag products = new ListTag();
-        for (ItemStack stack : yunxian$products) {
+        for (ItemStack stack : yunxian$secondary()) {
             if (!stack.isEmpty())
                 products.add(stack.saveOptional(registries));
         }
@@ -135,9 +154,12 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     @Unique
     private List<ItemStack> yunxian$collectHintProducts() {
         List<ItemStack> products = new ArrayList<>();
-        if (!yunxian$mainProduct.isEmpty())
-            products.add(yunxian$mainProduct.copyWithCount(1));
-        products.addAll(yunxian$products);
+        ItemStack main = yunxian$main();
+        if (!main.isEmpty())
+            products.add(main.copyWithCount(1));
+        for (ItemStack stack : yunxian$secondary())
+            if (!stack.isEmpty())
+                products.add(stack.copyWithCount(1));
         return products;
     }
 }
