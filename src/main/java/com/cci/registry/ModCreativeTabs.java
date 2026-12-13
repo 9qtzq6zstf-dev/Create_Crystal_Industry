@@ -37,19 +37,7 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.create_crystal_industry"))
                     .icon(() -> new ItemStack(BuddingFamilies.ROSE_QUARTZ.cluster().get()))
                     .displayItems((parameters, output) -> {
-                        // 母岩家族：顺序与物品栏一致，AE2 联动的家族排在工具之后
-                        for (RegisteredFamily family : BuddingFamilies.ALL) {
-                            if (family.isRegistered() && !family.spec().ae2Gated()) {
-                                // 半成品家族（弧光石那条链：母岩 / 三档芽 / 晶簇，外加上面
-                                // tabExtras 里的弧光石与失活母岩）暂时不上物品栏——方块与物品仍在
-                                // 注册表里，/give 能拿到；判定与 JEI 共用 BuddingFamilies.isHidden
-                                if (BuddingFamilies.isHidden(family)) {
-                                    continue;
-                                }
-                                acceptFamily(output, family);
-                            }
-                        }
-
+                        // 功能方块与装置：排在最前
                         output.accept(ModBlocks.ACCELERATOR.get());
                         output.accept(ModBlocks.CREATIVE_ACCELERATOR.get());
                         output.accept(ModBlocks.MECHANICAL_ACCELERATOR.get());
@@ -71,19 +59,32 @@ public final class ModCreativeTabs {
                         // （它的正途是先注成瓶，再让机械手蘸岩浆膏压成圣代）
                         output.accept(ModItems.FLAMMABLE_ICE_SLURRY_BUCKET.get());
                         output.accept(ModItems.FLAMMABLE_ICE_SLURRY_BOTTLE.get());
-                        // 可燃冰装饰套件：同一批方块也摆在机械动力的「建筑方块」页（见
-                        // addDecoToCreateTabs），这里复制一份回来，这样在本模组自己的页里也能找齐
-                        for (DeferredBlock<? extends Block> block : ModBlocks.FLAMMABLE_ICE_DECO) {
-                            output.accept(block.get());
+                        // 母岩类方块：靠后显示，整组家族（母岩 + 三档芽 + 晶簇 + tabExtras）连在一起。
+                        // AE2 联动的家族放在这一组的末尾。
+                        for (RegisteredFamily family : BuddingFamilies.ALL) {
+                            if (family.isRegistered() && !family.spec().ae2Gated()) {
+                                // 半成品家族（弧光石那条链：母岩 / 三档芽 / 晶簇，外加上面
+                                // tabExtras 里的弧光石与失活母岩）暂时不上物品栏——方块与物品仍在
+                                // 注册表里，/give 能拿到；判定与 JEI 共用 BuddingFamilies.isHidden
+                                if (BuddingFamilies.isHidden(family)) {
+                                    continue;
+                                }
+                                acceptFamily(output, family);
+                            }
                         }
-                        // 电流浆桶：弧光石那条链的产物容器，同样是半成品，跟那条链一起先不上物品栏
-                        // （流体、方块与桶都在注册表里，/give 能拿到；做完之后把这一行加回来即可）
-
                         for (RegisteredFamily family : BuddingFamilies.ALL) {
                             if (family.isRegistered() && family.spec().ae2Gated()) {
                                 acceptFamily(output, family);
                             }
                         }
+
+                        // 建筑类方块：整页最后一个分组。同一批方块也摆在机械动力的「建筑方块」页
+                        // （见 addDecoToCreateTabs），这里复制一份回来，这样在本模组自己的页里也能找齐
+                        for (DeferredBlock<? extends Block> block : ModBlocks.FLAMMABLE_ICE_DECO) {
+                            output.accept(block.get());
+                        }
+                        // 电流浆桶：弧光石那条链的产物容器，同样是半成品，跟那条链一起先不上物品栏
+                        // （流体、方块与桶都在注册表里，/give 能拿到；做完之后把这一行加回来即可）
                     })
                     .build());
 

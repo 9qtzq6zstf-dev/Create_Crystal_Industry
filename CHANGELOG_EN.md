@@ -24,6 +24,7 @@ section at the top.
 
 - The link station only interprets packages that carry product information (restock, crafting and gauge orders); packages it cannot resolve are ignored entirely - no flash, no whitelist change. Follow-up packages of the same order no longer overwrite the whitelist with raw materials, and duplicate products are recorded once.
 - The second page's 3x3 grid follows the first page (including the connection amount of "packaged ingredients" and "crafting ingredients"), and the bottom-right corner shows the gauge's current working-state model.
+- In this mod's creative page, functional blocks and devices come first; budding blocks (whole families) and the flammable-ice building set are moved to the end.
 - Removing a link station now rebuilds display links attached to the network's blocks on the spot, so its rows vanish immediately - even on display links that are redstone-powered.
 
 ### Fixed
