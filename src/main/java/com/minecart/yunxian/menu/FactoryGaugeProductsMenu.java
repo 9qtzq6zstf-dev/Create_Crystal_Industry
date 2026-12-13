@@ -44,8 +44,8 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     public static final int GRID_Y = 48;
     public static final int GRID_STEP = 20;
 
-    /** 玩家背包在窗口里的位置（面板宽 192、高 160，背包贴图接在下方）。 */
-    public static final int INVENTORY_X = 16;
+    /** 玩家背包在窗口里的位置（窗口宽 200、面板高 160，背包贴图接在下方）。 */
+    public static final int INVENTORY_X = 20;
     public static final int INVENTORY_Y = 184;
 
     public FactoryGaugeProductsMenu(MenuType<?> type, int id, Inventory inv, FactoryPanelBehaviour contentHolder) {

@@ -38,13 +38,14 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
 
     /** 背景贴图里面板本体从 (32,0) 开始，左侧 32px 是画师的对齐色块，必须裁掉。 */
     private static final int PANEL_U = 32;
-    public static final int PANEL_WIDTH = 192;
+    /** 面板本体宽 192，右边还有 8px 的底栏三角装饰，所以整窗取 200（与 Create 的仪表一致）。 */
+    private static final int BODY_WIDTH = 192;
+    public static final int PANEL_WIDTH = 200;
     public static final int PANEL_HEIGHT = 160;
 
     private static final int TAB_WIDTH = 20;
     private static final int TAB_HEIGHT = 26;
-    /** 面板本体右缘在 192；tab 贴图左侧画了 5px 的接口，压在面板上才连得上。 */
-    private static final int TAB_X = PANEL_WIDTH - 6;
+    private static final int TAB_X = BODY_WIDTH - 6;
     private static final int TAB_MAIN_Y = 40;
     private static final int TAB_PRODUCT_Y = 68;
 
@@ -94,7 +95,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         int x = leftPos;
         int y = topPos;
         graphics.blit(TEXTURE, x, y, PANEL_U, 0, PANEL_WIDTH, PANEL_HEIGHT);
-        renderPlayerInventory(graphics, x + 8, y + 166);
+        renderPlayerInventory(graphics, x + 12, y + 166);
     }
 
     @Override
