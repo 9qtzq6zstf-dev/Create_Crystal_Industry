@@ -23,6 +23,7 @@ import com.minecart.yunxian.client.echo.EchoSpyglassScopeOverlay;
 import com.minecart.yunxian.client.echo.EchoSpyglassUseRenderer;
 import com.minecart.yunxian.client.mechanical.MechanicalAcceleratorRenderer;
 import com.minecart.yunxian.client.mechanical.MechanicalCleanerRenderer;
+import com.minecart.yunxian.client.mechanical.PackagerResonanceOverlay;
 import com.minecart.yunxian.client.mechanical.PressureReliefHatchRenderer;
 import com.minecart.yunxian.client.mechanical.ResonanceLinkRenderer;
 import com.minecart.yunxian.client.mechanical.ResonanceTableRenderer;
@@ -129,7 +130,7 @@ public class ModRenderers {
         registerPartial(event, MechanicalCleanerRenderer.SHAFT);
         registerPartial(event, MechanicalCleanerRenderer.PROPELLER);
         // 共振链接站：盖在打包机 y=4 指示面板上的覆盖层 + 拆包脉冲时发亮的红色长方体
-        registerPartial(event, ResonanceLinkRenderer.PACKAGER_PANEL);
+        registerPartial(event, PackagerResonanceOverlay.PACKAGER_PANEL);
         registerPartial(event, ResonanceLinkRenderer.BULB_GLOW);
 
         // Create 的护目镜彩蛋（蛙港 / 动力臂 / 烈焰人燃烧室）戴上我们的夜视仪时用的模型。同样必须赶在

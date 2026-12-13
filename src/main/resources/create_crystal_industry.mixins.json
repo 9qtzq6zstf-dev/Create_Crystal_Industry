@@ -43,7 +43,8 @@
         "client.AbstractSimiScreenAccessor",
         "client.FactoryPanelScreenAccessor",
         "client.FactoryPanelScreenMixin",
-        "client.MouseHandlerAccessor"
+        "client.MouseHandlerAccessor",
+        "client.PackagerRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1
