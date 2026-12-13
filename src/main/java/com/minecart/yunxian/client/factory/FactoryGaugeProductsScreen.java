@@ -4,17 +4,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.minecart.yunxian.Yunxian;
 import com.minecart.yunxian.menu.FactoryGaugeProductsMenu;
 import com.minecart.yunxian.network.ResetGaugeProductsPayload;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelScreen;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 import com.simibubi.create.foundation.gui.widget.IconButton;
+import net.createmod.catnip.gui.element.GuiGameElement;
 
 /**
  * 工厂仪表第二界面：主产物 1 格 + 副产物 12 格，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
@@ -108,6 +111,12 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
 
+        // 3x3 只读显示仪表当前的配方原料排列（同 Create 配方页的网格内容）
+        renderGaugeArrangement(graphics);
+
+        // 右下角渲染工作元件模型（同 Create 的仪表界面）
+        renderPanelModel(graphics);
+
         // 上面那条（配方设置）本页未选中，下面那条（产物配置）选中
         drawTab(graphics, TAB_MAIN_Y, false, MAIN_ICON);
         drawTab(graphics, TAB_PRODUCT_Y, true, PRODUCT_ICON);
@@ -130,6 +139,47 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private boolean isHovering(double mouseX, double mouseY, int x, int y) {
         return mouseX >= leftPos + x && mouseX < leftPos + x + BUTTON_SIZE && mouseY >= topPos + y
                 && mouseY < topPos + y + BUTTON_SIZE;
+    }
+
+    /** 3x3 只读：画出仪表当前的配方原料排列（{@code activeCraftingArrangement}），不接菜单槽位。 */
+    private void renderGaugeArrangement(GuiGraphics graphics) {
+        if (behaviour == null)
+            return;
+        java.util.List<ItemStack> arrangement = behaviour.activeCraftingArrangement;
+        if (arrangement == null)
+            return;
+        for (int i = 0; i < Math.min(9, arrangement.size()); i++) {
+            ItemStack stack = arrangement.get(i);
+            if (stack == null || stack.isEmpty())
+                continue;
+            int sx = leftPos + FactoryGaugeProductsMenu.GRID_X
+                    + i % 3 * FactoryGaugeProductsMenu.GRID_STEP;
+            int sy = topPos + FactoryGaugeProductsMenu.GRID_Y
+                    + i / 3 * FactoryGaugeProductsMenu.GRID_STEP;
+            graphics.renderItem(stack, sx, sy);
+            graphics.renderItemDecorations(font, stack, sx, sy);
+        }
+    }
+
+    /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致。 */
+    private void renderPanelModel(GuiGraphics graphics) {
+        if (behaviour == null)
+            return;
+        FactoryPanelBlockEntity panelBE = behaviour.panelBE();
+        if (panelBE != null) {
+            ItemStack model = new ItemStack(panelBE.getBlockState().getBlock());
+            if (!model.isEmpty())
+                GuiGameElement.of(model)
+                        .scale(4.0)
+                        .at(0, 0, -200f)
+                        .render(graphics, leftPos + 195, topPos + 55);
+        }
+        ItemStack filter = behaviour.getFilter();
+        if (filter != null && !filter.isEmpty())
+            GuiGameElement.of(filter)
+                    .scale(1.625)
+                    .at(0, 0, 100f)
+                    .render(graphics, leftPos + 214, topPos + 68);
     }
 
     private void drawTab(GuiGraphics graphics, int tabY, boolean selected, ResourceLocation icon) {
