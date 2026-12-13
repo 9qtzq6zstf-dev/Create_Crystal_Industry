@@ -27,6 +27,8 @@ section at the top.
 - The first page's trash button now clears the second page's main and secondary products as well.
 - The second page's left 3x3 grid now shows exactly what the first page shows at that moment: the grid is carried over when switching pages, with the same positions and counts (both the "packaged ingredients" and the "crafting" states).
 - The gauge model in the bottom right of the second page was drawn at the right middle; it is back in the bottom right corner, matching the first page.
+- The second page's left 3x3 now shows the amounts the first page actually draws - the configured connection amount for "packaged ingredients" and 1 for the crafting grid - instead of whatever count the stack happens to carry.
+- The second page's left 3x3 grid drew its items one row too low; they now line up with the same cells as the first page.
 
 ## 1.0.19-beta.1 · 2026-12-13
 

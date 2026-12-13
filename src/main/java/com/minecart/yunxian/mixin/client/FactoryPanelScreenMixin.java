@@ -120,7 +120,9 @@ public abstract class FactoryPanelScreenMixin {
         return mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
     }
 
-    /** 第一界面当前显示的那张 3×3 网格（动力合成原料或已打包的原料），按槽位顺序共 9 格。 */
+    /** 第一界面当前显示的那张 3×3 网格（动力合成原料或已打包的原料），按槽位顺序共 9 格。
+     *  数量用第一界面真正画出来的那个：动力合成时是 1（第一界面此时不画数量），
+     *  已打包的原料时是连接配置的数量（第一界面画的是 {@code BigItemStack.count}，不是物品自带的数量）。 */
     private List<ItemStack> yunxian$currentArrangement() {
         FactoryPanelScreenAccessor screen = (FactoryPanelScreenAccessor) this;
         List<BigItemStack> source = screen.yunxian$isCraftingActive()
@@ -130,7 +132,10 @@ public abstract class FactoryPanelScreenMixin {
         List<ItemStack> arrangement = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
             BigItemStack stack = source != null && i < source.size() ? source.get(i) : null;
-            arrangement.add(stack == null || stack.stack == null ? ItemStack.EMPTY : stack.stack);
+            if (stack == null || stack.stack == null || stack.stack.isEmpty())
+                arrangement.add(ItemStack.EMPTY);
+            else
+                arrangement.add(stack.stack.copyWithCount(Math.max(1, stack.count)));
         }
         return arrangement;
     }
