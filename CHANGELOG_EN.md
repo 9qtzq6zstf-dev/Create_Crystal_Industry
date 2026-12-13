@@ -20,6 +20,7 @@ section at the top.
 - The second page's background drew the artist's alignment markers from the left edge of the texture; it is now cropped to the panel itself.
 - The second page's tab is now a vertical pair: "Recipe Configuration" on top and "Product Configuration" below, the current page's tab highlighted, click either to switch.
 - Items can now be dragged in from JEI onto the main and secondary product slots of the second page.
+- Package tooltips now split products into a "target product" line and a "target byproducts" line; the second line only appears when byproducts are configured.
 
 ## 1.0.19-beta.1 · 2026-12-13
 

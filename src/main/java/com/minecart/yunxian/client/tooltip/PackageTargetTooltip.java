@@ -52,15 +52,24 @@ public final class PackageTargetTooltip {
         if (products.isEmpty())
             return;
 
+        // 第一条是主产物，其余是仪表第二界面配的副产物；合成订单只有一条（网格反推的产物）。
+        ItemStack main = products.get(0);
+        event.getToolTip()
+                .add(Component.translatable("create_crystal_industry.package.target_products", main.getHoverName())
+                        .withStyle(Style.EMPTY.withColor(ROSE_QUARTZ)));
+
+        if (products.size() <= 1)
+            return;
+
         MutableComponent names = Component.empty();
-        for (int i = 0; i < products.size(); i++) {
-            if (i > 0)
+        for (int i = 1; i < products.size(); i++) {
+            if (i > 1)
                 names.append(Component.literal(", "));
             names.append(products.get(i)
                     .getHoverName());
         }
         event.getToolTip()
-                .add(Component.translatable("create_crystal_industry.package.target_products", names)
+                .add(Component.translatable("create_crystal_industry.package.target_secondary_products", names)
                         .withStyle(Style.EMPTY.withColor(ROSE_QUARTZ)));
     }
 }
