@@ -228,7 +228,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             if (!isDeclaredProductIncluded())
                 lines.add(Component
                         .translatable("create_crystal_industry.gui.factory_gauge_products.declared_excluded")
-                        .withStyle(ChatFormatting.GRAY));
+                        .withStyle(ChatFormatting.RED));
             graphics.renderTooltip(font, lines, product.getTooltipImage(), mouseX, mouseY);
         }
     }
