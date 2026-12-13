@@ -46,7 +46,6 @@ public record ResetGaugeProductsPayload(FactoryPanelPosition position) implement
                 return;
 
             if (behaviour instanceof PanelProductConfig config) {
-                config.yunxian$setMainProduct(ItemStack.EMPTY);
                 config.yunxian$setProducts(List.of());
             }
 

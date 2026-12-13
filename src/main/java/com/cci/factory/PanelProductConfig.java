@@ -5,30 +5,29 @@ import java.util.List;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 工厂仪表面板上的「产物配置」：一个主产物 + 最多 12 个副产物。
+ * 工厂仪表面板上的「产物配置」：主产物直接跟第一界面箭头后面那个产物格同步（就是
+ * {@code FactoryPanelBehaviour#getFilter()}，不单独存），这里只存玩家在第二界面右侧
+ * 3×4 里配的最多 12 个副产物。
  *
  * <p>由 {@code com.cci.mixin.FactoryPanelBehaviourMixin} 挂到 Create 的
- * {@code FactoryPanelBehaviour} 上，随面板的 NBT 一起存盘与同步。配了产物之后仪表请求
- * 发出的包裹就带这些产物（见 {@code GaugeProductHints}）；没配就不带。</p>
+ * {@code FactoryPanelBehaviour} 上，随面板的 NBT 一起存盘与同步。副产物有任何一个
+ * 配了东西，仪表请求发出的包裹才带产物信息（见 {@code GaugeProductHints}）；
+ * 12 格全空就不带。</p>
  */
 public interface PanelProductConfig {
 
-    /** 主产物；没配时为 {@link ItemStack#EMPTY}。 */
-    ItemStack yunxian$getMainProduct();
-
     /** 副产物列表（最多 12 个，按槽位顺序，可能为空）。 */
     List<ItemStack> yunxian$getProducts();
-
-    void yunxian$setMainProduct(ItemStack stack);
 
     void yunxian$setProducts(List<ItemStack> stacks);
 
     /**
      * 第一界面的 3×3 网格当前显示的内容（9 个槽位，空格为 {@link ItemStack#EMPTY}）。
-     *
-     * <p>第一界面的网格在「已打包的原料」与「动力合成原料」两种状态间切换，且都只存在客户端
+     * <p>
+     * 第一界面的网格在「已打包的原料」与「动力合成原料」两种状态间切换，且都只存在客户端
      * 的 {@code FactoryPanelScreen} 里，直到关界面才写回面板。第二界面要显示同一张网格，所以
-     * 由第一界面在切页时把它推上来暂存，第二界面再取走渲染。</p>
+     * 由第一界面在切页时把它推上来暂存，第二界面再取走渲染。
+     * </p>
      */
     List<ItemStack> yunxian$getDisplayArrangement();
 

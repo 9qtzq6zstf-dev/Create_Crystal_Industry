@@ -24,7 +24,10 @@ import net.createmod.catnip.gui.element.GuiGameElement;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 工厂仪表第二界面：主产物 1 格 + 副产物 12 格，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
+ * 工厂仪表第二界面：右侧 3×4 共 12 个副产物槽，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
+ *
+ * <p>箭头后面那个产物格不做成槽：它和第一界面一样只读显示仪表自己声明的产物
+ * （{@code getFilter()}，数量用 {@code recipeOutput}），没有点击与 JEI 交互。</p>
  *
  * <p>底栏两个按钮与贴图对齐：左边是「清空所有配置」（等价 Create 的垃圾桶），右边是「确定」。
  * 右侧竖排两条 tab：上面是配方设置（main），下面是产物配置（product），当前页对应的那条用
@@ -66,6 +69,13 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int ARRANGEMENT_X = 16;
     private static final int ARRANGEMENT_Y = 28;
     private static final int ARRANGEMENT_STEP = 20;
+
+    /**
+     * 箭头后面那个产物格（贴图 (138,48) 的 16×16 内格；背景从 x=32 起裁，故窗口内是 106）。
+     * 只读显示：内容与第一界面的产物同步。
+     */
+    private static final int MAIN_X = 106;
+    private static final int MAIN_Y = 48;
 
     private final FactoryPanelBehaviour behaviour;
     private IconButton confirmButton;
@@ -167,6 +177,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         // 3x3 只读显示仪表当前的配方原料排列（同 Create 配方页的网格内容）
         renderGaugeArrangement(graphics);
 
+        // 箭头后的产物格：只读，跟第一界面同步显示仪表自己声明的产物
+        renderMainProduct(graphics);
+
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
 
@@ -214,6 +227,20 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             if (count > 1)
                 graphics.renderItemDecorations(font, stack.copyWithCount(1), sx, sy, String.valueOf(count));
         }
+    }
+
+    /** 箭头后的产物格：只读显示 {@code getFilter()}，数量按 {@code recipeOutput}（与 Create 第一界面一致）。 */
+    private void renderMainProduct(GuiGraphics graphics) {
+        if (behaviour == null)
+            return;
+        ItemStack product = behaviour.getFilter();
+        if (product == null || product.isEmpty())
+            return;
+        int x = leftPos + MAIN_X;
+        int y = topPos + MAIN_Y;
+        graphics.renderItem(product, x, y);
+        int count = Math.max(1, behaviour.recipeOutput);
+        graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
     }
 
     /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致（它先 translate 了 60）。 */

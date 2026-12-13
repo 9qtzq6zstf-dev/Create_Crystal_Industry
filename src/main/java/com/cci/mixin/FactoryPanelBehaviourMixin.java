@@ -33,8 +33,6 @@ import net.minecraft.world.item.ItemStack;
 public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
 
     @Unique
-    private static final String YUNXIAN_MAIN_KEY = "YunxianMainProduct$";
-    @Unique
     private static final String YUNXIAN_PRODUCTS_KEY = "YunxianProducts$";
     @Unique
     private static final String YUNXIAN_ARRANGEMENT_KEY = "YunxianArrangement$";
@@ -44,9 +42,6 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     private static final int YUNXIAN_MAX_SECONDARY = 12;
 
     @Unique
-    private ItemStack yunxian$mainProduct = ItemStack.EMPTY;
-
-    @Unique
     private List<ItemStack> yunxian$products = List.of();
 
     @Unique
@@ -54,11 +49,6 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
 
     @Unique
     private List<Integer> yunxian$displayCounts = List.of();
-
-    @Override
-    public ItemStack yunxian$getMainProduct() {
-        return yunxian$main();
-    }
 
     @Override
     public List<ItemStack> yunxian$getProducts() {
@@ -113,27 +103,11 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         return List.copyOf(counts);
     }
 
-    /**
-     * 惰性初始化：Mixin 的 {@code @Unique} 字段初值在这个目标类上不一定可靠（新放置的仪表
-     * 从没走过 {@code read} 时字段会是 null），所以每次取用前补一次。
-     */
-    @Unique
-    private ItemStack yunxian$main() {
-        if (yunxian$mainProduct == null)
-            yunxian$mainProduct = ItemStack.EMPTY;
-        return yunxian$mainProduct;
-    }
-
     @Unique
     private List<ItemStack> yunxian$secondary() {
         if (yunxian$products == null)
             yunxian$products = List.of();
         return yunxian$products;
-    }
-
-    @Override
-    public void yunxian$setMainProduct(ItemStack stack) {
-        yunxian$mainProduct = stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
     }
 
     @Override
@@ -175,10 +149,6 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
             return;
 
         String suffix = self.slot.name();
-        ItemStack main = yunxian$main();
-        if (!main.isEmpty())
-            nbt.put(YUNXIAN_MAIN_KEY + suffix, main.saveOptional(registries));
-
         ListTag products = new ListTag();
         for (ItemStack stack : yunxian$secondary()) {
             if (!stack.isEmpty())
@@ -208,10 +178,6 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
             return;
 
         String suffix = self.slot.name();
-        yunxian$mainProduct = nbt.contains(YUNXIAN_MAIN_KEY + suffix)
-                ? ItemStack.parseOptional(registries, nbt.getCompound(YUNXIAN_MAIN_KEY + suffix))
-                : ItemStack.EMPTY;
-
         List<ItemStack> products = new ArrayList<>();
         if (nbt.contains(YUNXIAN_PRODUCTS_KEY + suffix, Tag.TAG_LIST)) {
             ListTag list = nbt.getList(YUNXIAN_PRODUCTS_KEY + suffix, Tag.TAG_COMPOUND);
@@ -239,15 +205,28 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         yunxian$displayCounts = yunxian$sanitizeCounts(counts, yunxian$displayArrangement);
     }
 
+    /**
+     * 仪表请求要带的产物提示：主产物直接取第一界面箭头后面那个产物格（{@code getFilter()}），
+     * 副产物取第二界面右侧 3×4 里配的东西。
+     *
+     * <p>12 格全空时一律返回空表——「仪表发的包裹带产物信息」只在第二界面配了副产物时才生效，
+     * 这样普通仪表（没动过第二界面）的行为跟原版一致，链接站也会无视。</p>
+     */
     @Unique
     private List<ItemStack> yunxian$collectHintProducts() {
-        List<ItemStack> products = new ArrayList<>();
-        ItemStack main = yunxian$main();
-        if (!main.isEmpty())
-            products.add(main.copyWithCount(1));
-        for (ItemStack stack : yunxian$secondary())
+        List<ItemStack> secondary = new ArrayList<>();
+        for (ItemStack stack : yunxian$secondary()) {
             if (!stack.isEmpty())
-                products.add(stack.copyWithCount(1));
+                secondary.add(stack.copyWithCount(1));
+        }
+        if (secondary.isEmpty())
+            return List.of();
+
+        List<ItemStack> products = new ArrayList<>();
+        ItemStack main = ((FactoryPanelBehaviour) (Object) this).getFilter();
+        if (main != null && !main.isEmpty())
+            products.add(main.copyWithCount(1));
+        products.addAll(secondary);
         return products;
     }
 }
