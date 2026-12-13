@@ -76,5 +76,10 @@ public final class ModNetwork {
                 SetGaugeProductsPayload.STREAM_CODEC,
                 SetGaugeProductsPayload::handle
         );
+        registrar.playToServer(                                 // 点大格：切换声明产物是否计入产物信息
+                SetGaugeDeclaredProductPayload.TYPE,
+                SetGaugeDeclaredProductPayload.STREAM_CODEC,
+                SetGaugeDeclaredProductPayload::handle
+        );
     }
 }

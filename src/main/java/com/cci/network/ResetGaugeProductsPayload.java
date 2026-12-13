@@ -47,6 +47,7 @@ public record ResetGaugeProductsPayload(FactoryPanelPosition position) implement
 
             if (behaviour instanceof PanelProductConfig config) {
                 config.yunxian$setProducts(List.of());
+                config.yunxian$setDeclaredProductIncluded(true);
             }
 
             // 与 Create 的 FactoryPanelConfigurationPacket(reset = true) 分支保持一致

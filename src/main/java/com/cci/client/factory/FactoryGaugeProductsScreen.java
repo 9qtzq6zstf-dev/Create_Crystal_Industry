@@ -1,6 +1,8 @@
 package com.cci.client.factory;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -8,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.cci.Yunxian;
+import com.cci.factory.PanelProductConfig;
 import com.cci.menu.FactoryGaugeProductsMenu;
 import com.cci.mixin.client.MouseHandlerAccessor;
 import com.cci.network.RequestGaugeArrangementPayload;
@@ -184,8 +187,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderGaugeArrangement(graphics);
 
         // 箭头后的产物格与大格：都只读，跟第一界面同步显示仪表自己声明的产物
-        renderMainProduct(graphics, MAIN_X, MAIN_Y);
-        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y);
+        renderMainProduct(graphics, MAIN_X, MAIN_Y, false);
+        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, !isDeclaredProductIncluded());
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
@@ -209,8 +212,15 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                     mouseX, mouseY);
         else if (isHoveringArea(mouseX, mouseY, BIG_PRODUCT_BOX_X, BIG_PRODUCT_BOX_Y, BIG_PRODUCT_BOX_SIZE,
                 BIG_PRODUCT_BOX_SIZE) && behaviour != null && behaviour.getFilter() != null
-                && !behaviour.getFilter().isEmpty())
-            graphics.renderTooltip(font, behaviour.getFilter(), mouseX, mouseY);
+                && !behaviour.getFilter().isEmpty()) {
+            ItemStack product = behaviour.getFilter();
+            java.util.List<Component> lines = new java.util.ArrayList<>(Screen.getTooltipFromItem(minecraft, product));
+            lines.add(Component.translatable(isDeclaredProductIncluded()
+                    ? "create_crystal_industry.gui.factory_gauge_products.declared_included"
+                    : "create_crystal_industry.gui.factory_gauge_products.declared_excluded")
+                    .withStyle(ChatFormatting.GRAY));
+            graphics.renderTooltip(font, lines, product.getTooltipImage(), mouseX, mouseY);
+        }
     }
 
     private boolean isHoveringArea(double mouseX, double mouseY, int x, int y, int width, int height) {
@@ -246,7 +256,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     }
 
     /** 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}，数量按 {@code recipeOutput}。 */
-    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY) {
+    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY, boolean ghosted) {
         if (behaviour == null)
             return;
         ItemStack product = behaviour.getFilter();
@@ -254,9 +264,28 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             return;
         int x = leftPos + offsetX;
         int y = topPos + offsetY;
+        if (ghosted)
+            graphics.setColor(1.0F, 1.0F, 1.0F, 0.35F);
         graphics.renderItem(product, x, y);
         int count = Math.max(1, behaviour.recipeOutput);
         graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
+        if (ghosted)
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** 大格里的声明产物当前是否计入产物信息（默认 true，点一下虚化）。 */
+    private boolean isDeclaredProductIncluded() {
+        return !(behaviour instanceof PanelProductConfig config) || config.yunxian$isDeclaredProductIncluded();
+    }
+
+    /** 点大格：本地先翻状态让画面立刻变，再通知服务端落盘。 */
+    private void toggleDeclaredProduct() {
+        if (!(behaviour instanceof PanelProductConfig config) || minecraft == null)
+            return;
+        boolean included = !config.yunxian$isDeclaredProductIncluded();
+        config.yunxian$setDeclaredProductIncluded(included);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.cci.network.SetGaugeDeclaredProductPayload(behaviour.getPanelPosition(), included));
     }
 
     /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致（它先 translate 了 60）。 */
@@ -299,6 +328,13 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0
+                && isHoveringArea(mouseX, mouseY, BIG_PRODUCT_BOX_X, BIG_PRODUCT_BOX_Y, BIG_PRODUCT_BOX_SIZE,
+                        BIG_PRODUCT_BOX_SIZE)
+                && behaviour != null && behaviour.getFilter() != null && !behaviour.getFilter().isEmpty()) {
+            toggleDeclaredProduct();
+            return true;
+        }
         if (isHoveringTab(mouseX, mouseY, TAB_MAIN_Y)) {
             if (behaviour != null && minecraft != null) {
                 FactoryPanelBehaviour panel = behaviour;

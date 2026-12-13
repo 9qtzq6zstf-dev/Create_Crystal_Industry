@@ -48,12 +48,14 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
             // 没推过（例如刚放下的仪表）才退回面板上真正保存的排列。
             List<ItemStack> arrangement = null;
             List<Integer> counts = null;
+            boolean declaredProductIncluded = true;
             if (behaviour instanceof PanelProductConfig config) {
                 List<ItemStack> display = config.yunxian$getDisplayArrangement();
                 if (display != null && !display.isEmpty()) {
                     arrangement = display;
                     counts = config.yunxian$getDisplayCounts();
                 }
+                declaredProductIncluded = config.yunxian$isDeclaredProductIncluded();
             }
             if (arrangement == null) {
                 arrangement = behaviour.activeCraftingArrangement;
@@ -69,7 +71,8 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
                 counts = List.of();
 
             PacketDistributor.sendToPlayer(player,
-                    new GaugeArrangementPayload(payload.position(), List.copyOf(arrangement), List.copyOf(counts)));
+                    new GaugeArrangementPayload(payload.position(), List.copyOf(arrangement), List.copyOf(counts),
+                            declaredProductIncluded));
         });
     }
 }

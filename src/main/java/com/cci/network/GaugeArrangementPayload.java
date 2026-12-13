@@ -8,6 +8,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * 所以由第二界面定时向服务端要一次（见 {@link RequestGaugeArrangementPayload}）。</p>
  */
 public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemStack> arrangement,
-        List<Integer> counts) implements CustomPacketPayload {
+        List<Integer> counts, boolean declaredProductIncluded) implements CustomPacketPayload {
 
     public static final Type<GaugeArrangementPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "gauge_arrangement"));
@@ -32,6 +33,7 @@ public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemSt
                     OpenGaugeProductsPayload.POSITION_CODEC, GaugeArrangementPayload::position,
                     ItemStack.OPTIONAL_LIST_STREAM_CODEC, GaugeArrangementPayload::arrangement,
                     CountListCodec.STREAM_CODEC, GaugeArrangementPayload::counts,
+                    ByteBufCodecs.BOOL, GaugeArrangementPayload::declaredProductIncluded,
                     GaugeArrangementPayload::new);
 
     @Override
@@ -41,9 +43,15 @@ public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemSt
 
     public static void handle(GaugeArrangementPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
+            com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour behaviour =
+                    com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour.at(
+                            Minecraft.getInstance().level, payload.position());
+            if (behaviour instanceof com.cci.factory.PanelProductConfig config)
+                config.yunxian$setDeclaredProductIncluded(payload.declaredProductIncluded());
             if (Minecraft.getInstance().player != null
                     && Minecraft.getInstance().player.containerMenu instanceof FactoryGaugeProductsMenu menu)
-                menu.yunxian$setSyncedArrangement(payload.arrangement(), payload.counts());
+                menu.yunxian$setSyncedArrangement(payload.arrangement(), payload.counts(),
+                        payload.declaredProductIncluded());
         });
     }
 }

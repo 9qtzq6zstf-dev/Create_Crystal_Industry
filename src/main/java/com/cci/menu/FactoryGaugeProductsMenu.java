@@ -44,6 +44,9 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
     /** {@link #syncedArrangement} 每格的显示数量（与物品分开传，数量可能远大于 99）。 */
     private List<Integer> syncedCounts;
 
+    /** 大格里的声明产物是否计入产物信息；由 {@link com.cci.network.GaugeArrangementPayload} 推来。 */
+    private boolean syncedDeclaredProductIncluded = true;
+
     /** 副产物 3×4 网格左上角内格，间距 20（贴图 x=161 → 窗口内 129）。 */
     public static final int GRID_X = 129;
     public static final int GRID_Y = 48;
@@ -140,9 +143,16 @@ public class FactoryGaugeProductsMenu extends GhostItemMenu<FactoryPanelBehaviou
         return syncedCounts;
     }
 
-    public void yunxian$setSyncedArrangement(List<ItemStack> arrangement, List<Integer> counts) {
+    public void yunxian$setSyncedArrangement(List<ItemStack> arrangement, List<Integer> counts,
+            boolean declaredProductIncluded) {
         this.syncedArrangement = arrangement;
         this.syncedCounts = counts;
+        this.syncedDeclaredProductIncluded = declaredProductIncluded;
+    }
+
+    /** 大格里的声明产物是否计入产物信息（服务端推来的值，默认 true）。 */
+    public boolean yunxian$isSyncedDeclaredProductIncluded() {
+        return syncedDeclaredProductIncluded;
     }
 
     public void clearProducts() {

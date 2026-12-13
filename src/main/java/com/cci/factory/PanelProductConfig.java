@@ -22,6 +22,14 @@ public interface PanelProductConfig {
     void yunxian$setProducts(List<ItemStack> stacks);
 
     /**
+     * 大格里那个「仪表声明的产物」是否计入产物信息。默认 true；玩家在第二界面点一下大格会把这
+     * 个开关翻成 false（物品显示成虚化），此时仪表发的包裹只带右侧 12 格。
+     */
+    boolean yunxian$isDeclaredProductIncluded();
+
+    void yunxian$setDeclaredProductIncluded(boolean included);
+
+    /**
      * 第一界面的 3×3 网格当前显示的内容（9 个槽位，空格为 {@link ItemStack#EMPTY}）。
      * <p>
      * 第一界面的网格在「已打包的原料」与「动力合成原料」两种状态间切换，且都只存在客户端

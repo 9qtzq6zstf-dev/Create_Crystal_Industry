@@ -39,10 +39,15 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     @Unique
     private static final String YUNXIAN_ARRANGEMENT_COUNTS_KEY = "YunxianArrangementCounts$";
     @Unique
+    private static final String YUNXIAN_DECLARED_INCLUDED_KEY = "YunxianDeclaredIncluded$";
+    @Unique
     private static final int YUNXIAN_MAX_SECONDARY = 12;
 
     @Unique
     private List<ItemStack> yunxian$products = List.of();
+
+    @Unique
+    private boolean yunxian$declaredProductIncluded = true;
 
     @Unique
     private List<ItemStack> yunxian$displayArrangement = List.of();
@@ -121,6 +126,16 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         yunxian$products = List.copyOf(copy);
     }
 
+    @Override
+    public boolean yunxian$isDeclaredProductIncluded() {
+        return yunxian$declaredProductIncluded;
+    }
+
+    @Override
+    public void yunxian$setDeclaredProductIncluded(boolean included) {
+        yunxian$declaredProductIncluded = included;
+    }
+
     @Inject(method = "tickRequests", at = @At("HEAD"))
     private void yunxian$pushProduct(CallbackInfo ci) {
         GaugeProductHints.push(yunxian$collectHintProducts());
@@ -157,6 +172,9 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         if (!products.isEmpty())
             nbt.put(YUNXIAN_PRODUCTS_KEY + suffix, products);
 
+        if (!yunxian$declaredProductIncluded)
+            nbt.putBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix, false);
+
         ListTag arrangement = new ListTag();
         for (ItemStack stack : yunxian$getDisplayArrangement())
             arrangement.add(stack.saveOptional(registries));
@@ -185,6 +203,9 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
                 products.add(ItemStack.parseOptional(registries, list.getCompound(i)));
         }
         yunxian$products = List.copyOf(products);
+
+        yunxian$declaredProductIncluded = !nbt.contains(YUNXIAN_DECLARED_INCLUDED_KEY + suffix)
+                || nbt.getBoolean(YUNXIAN_DECLARED_INCLUDED_KEY + suffix);
 
         List<ItemStack> arrangement = new ArrayList<>();
         if (nbt.contains(YUNXIAN_ARRANGEMENT_KEY + suffix, Tag.TAG_LIST)) {
@@ -215,7 +236,7 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     private List<ItemStack> yunxian$collectHintProducts() {
         List<ItemStack> products = new ArrayList<>();
         ItemStack declared = ((FactoryPanelBehaviour) (Object) this).getFilter();
-        if (declared != null && !declared.isEmpty())
+        if (yunxian$declaredProductIncluded && declared != null && !declared.isEmpty())
             products.add(declared.copyWithCount(1));
         for (ItemStack stack : yunxian$secondary()) {
             if (stack.isEmpty())
