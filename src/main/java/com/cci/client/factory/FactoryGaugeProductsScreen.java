@@ -191,6 +191,11 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderMainProduct(graphics, MAIN_X, MAIN_Y, true);
         renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y, false);
 
+        // 实验：不计入产物信息时在大格上刷纯黑，用来验证覆盖层到底能不能看见
+        if (!isDeclaredProductIncluded())
+            graphics.fill(leftPos + BIG_PRODUCT_X, topPos + BIG_PRODUCT_Y,
+                    leftPos + BIG_PRODUCT_X + 16, topPos + BIG_PRODUCT_Y + 16, 0xFF000000);
+
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
 
