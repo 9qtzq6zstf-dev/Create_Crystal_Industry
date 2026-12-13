@@ -145,17 +145,20 @@ public abstract class FactoryPanelScreenMixin {
             if (stack == null || stack.stack == null || stack.stack.isEmpty())
                 counts.add(1);
             else
-                counts.add(yunxian$isCraftingActive() ? 1 : Math.max(1, stack.count));
+                counts.add(yunxian$craftingActive() ? 1 : Math.max(1, stack.count));
         }
         return counts;
     }
 
-    private boolean yunxian$isCraftingActive() {
+    /** 名字不能与 {@link FactoryPanelScreenAccessor#yunxian$isCraftingActive()} 相同：同名会让接入器的
+     *  实现被 mixin 里这个辅助方法顶掉（Mixin 报 method overwrite conflict 后跳过接入器方法，运行时抛
+     *  AbstractMethodError，第二界面直接打不开）。 */
+    private boolean yunxian$craftingActive() {
         return ((FactoryPanelScreenAccessor) this).yunxian$isCraftingActive();
     }
 
     private List<BigItemStack> yunxian$currentSource() {
         FactoryPanelScreenAccessor screen = (FactoryPanelScreenAccessor) this;
-        return yunxian$isCraftingActive() ? screen.yunxian$getCraftingIngredients() : screen.yunxian$getInputConfig();
+        return yunxian$craftingActive() ? screen.yunxian$getCraftingIngredients() : screen.yunxian$getInputConfig();
     }
 }
