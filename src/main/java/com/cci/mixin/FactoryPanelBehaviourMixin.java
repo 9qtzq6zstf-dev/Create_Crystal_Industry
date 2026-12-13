@@ -206,17 +206,25 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
     }
 
     /**
-     * 仪表请求要带的产物提示：**只有**第二界面右侧 3×4 那 12 格里配的东西，仪表自己声明的产物
-     * （{@code getFilter()}）不参与——产物信息完全由玩家在那个界面决定。
+     * 仪表请求要带的产物提示：第二界面右侧 12 格里配的东西，加上仪表自己声明的产物
+     * （{@code getFilter()}，也就是那个只读大格显示的物品），一共 13 个位置。
      *
-     * <p>12 格全空时一律返回空表，仪表发的包裹就跟原版一样不带产物信息，链接站也会无视。</p>
+     * <p>只有声明产物与 12 格全空时才返回空表，仪表发的包裹就跟原版一样不带产物信息，链接站会无视。</p>
      */
     @Unique
     private List<ItemStack> yunxian$collectHintProducts() {
         List<ItemStack> products = new ArrayList<>();
+        ItemStack declared = ((FactoryPanelBehaviour) (Object) this).getFilter();
+        if (declared != null && !declared.isEmpty())
+            products.add(declared.copyWithCount(1));
         for (ItemStack stack : yunxian$secondary()) {
-            if (!stack.isEmpty())
-                products.add(stack.copyWithCount(1));
+            if (stack.isEmpty())
+                continue;
+            boolean duplicate = products.stream()
+                    .anyMatch(existing -> ItemStack.isSameItemSameComponents(existing, stack));
+            if (duplicate)
+                continue;
+            products.add(stack.copyWithCount(1));
         }
         return List.copyOf(products);
     }

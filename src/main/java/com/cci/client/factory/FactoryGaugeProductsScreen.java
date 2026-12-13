@@ -76,6 +76,12 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
      */
     private static final int MAIN_X = 106;
     private static final int MAIN_Y = 48;
+    /** 新贴图在右侧 12 格上方加的那个 24×24 大格：内区 (161,20)–(184,43)，16×16 物品居中。 */
+    private static final int BIG_PRODUCT_BOX_X = 161;
+    private static final int BIG_PRODUCT_BOX_Y = 20;
+    private static final int BIG_PRODUCT_BOX_SIZE = 24;
+    private static final int BIG_PRODUCT_X = 165;
+    private static final int BIG_PRODUCT_Y = 24;
 
     private final FactoryPanelBehaviour behaviour;
     private IconButton confirmButton;
@@ -177,8 +183,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         // 3x3 只读显示仪表当前的配方原料排列（同 Create 配方页的网格内容）
         renderGaugeArrangement(graphics);
 
-        // 箭头后的产物格：只读，跟第一界面同步显示仪表自己声明的产物
-        renderMainProduct(graphics);
+        // 箭头后的产物格与大格：都只读，跟第一界面同步显示仪表自己声明的产物
+        renderMainProduct(graphics, MAIN_X, MAIN_Y);
+        renderMainProduct(graphics, BIG_PRODUCT_X, BIG_PRODUCT_Y);
 
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
@@ -200,6 +207,15 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             graphics.renderTooltip(font,
                     Component.translatable("create_crystal_industry.gui.factory_gauge_products.save_and_close"),
                     mouseX, mouseY);
+        else if (isHoveringArea(mouseX, mouseY, BIG_PRODUCT_BOX_X, BIG_PRODUCT_BOX_Y, BIG_PRODUCT_BOX_SIZE,
+                BIG_PRODUCT_BOX_SIZE) && behaviour != null && behaviour.getFilter() != null
+                && !behaviour.getFilter().isEmpty())
+            graphics.renderTooltip(font, behaviour.getFilter(), mouseX, mouseY);
+    }
+
+    private boolean isHoveringArea(double mouseX, double mouseY, int x, int y, int width, int height) {
+        return mouseX >= leftPos + x && mouseX < leftPos + x + width && mouseY >= topPos + y
+                && mouseY < topPos + y + height;
     }
 
     private boolean isHovering(double mouseX, double mouseY, int x, int y) {
@@ -229,15 +245,15 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         }
     }
 
-    /** 箭头后的产物格：只读显示 {@code getFilter()}，数量按 {@code recipeOutput}（与 Create 第一界面一致）。 */
-    private void renderMainProduct(GuiGraphics graphics) {
+    /** 箭头后的产物格与右侧上方的大格：只读显示 {@code getFilter()}，数量按 {@code recipeOutput}。 */
+    private void renderMainProduct(GuiGraphics graphics, int offsetX, int offsetY) {
         if (behaviour == null)
             return;
         ItemStack product = behaviour.getFilter();
         if (product == null || product.isEmpty())
             return;
-        int x = leftPos + MAIN_X;
-        int y = topPos + MAIN_Y;
+        int x = leftPos + offsetX;
+        int y = topPos + offsetY;
         graphics.renderItem(product, x, y);
         int count = Math.max(1, behaviour.recipeOutput);
         graphics.renderItemDecorations(font, product, x, y, String.valueOf(count));
