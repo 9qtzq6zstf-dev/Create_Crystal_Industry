@@ -3,6 +3,7 @@ package com.createcrystalindustry.client.tooltip;
 import java.util.List;
 
 import com.createcrystalindustry.Yunxian;
+import com.createcrystalindustry.resonance.FilterText;
 import com.createcrystalindustry.resonance.PackageProducts;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.logistics.box.PackageItem;
@@ -64,12 +65,12 @@ public final class PackageTargetTooltip {
             return;
 
         // 主产物与副产物不再分两行：统一按「目标产物：a, b, c」列出来。
+        // 产物本身是过滤器时，与网络文字同一套逻辑展开成「名字（内容）」，而不是只给一个名字。
         MutableComponent names = Component.empty();
         for (int i = 0; i < products.size(); i++) {
             if (i > 0)
                 names.append(Component.literal(", "));
-            names.append(products.get(i)
-                    .getHoverName());
+            names.append(FilterText.describe(products.get(i)));
         }
 
         String text = Component.translatable("create_crystal_industry.package.target_products", names)

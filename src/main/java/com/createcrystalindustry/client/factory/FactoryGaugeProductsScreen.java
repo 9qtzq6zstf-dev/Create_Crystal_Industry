@@ -189,6 +189,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
 
+        // 顶部标题：位置与颜色对齐 Create 仪表（x + 97 居中、y + 4、0x3D3C48）
+        Component pageTitle = Component.translatable(FactoryGaugeProductsMenu.titleKey());
+        graphics.drawString(font, pageTitle, leftPos + 97 - font.width(pageTitle) / 2, topPos + 4, 0x3D3C48, false);
+
         // 3x3 只读显示仪表当前的配方原料排列（同 Create 配方页的网格内容）
         renderGaugeArrangement(graphics);
 

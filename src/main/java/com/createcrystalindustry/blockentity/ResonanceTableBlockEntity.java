@@ -5,6 +5,7 @@ import com.createcrystalindustry.item.ResonanceFilterItem;
 import com.createcrystalindustry.mixin.DepotBehaviourAccessor;
 import com.createcrystalindustry.registry.ModBlockEntities;
 import com.createcrystalindustry.registry.ModDataComponents;
+import com.createcrystalindustry.resonance.FilterText;
 import com.createcrystalindustry.resonance.ResonanceNetworkMember;
 import com.createcrystalindustry.resonance.ResonanceNetworkNames;
 import com.createcrystalindustry.resonance.ResonanceParadox;
@@ -354,7 +355,7 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
      */
     private static void collectNetworkText(UUID network, boolean clientSide, Map<String, Component> texts,
                                            Set<UUID> visited, int depth) {
-        if (depth > MAX_EXPAND_DEPTH || !visited.add(network))
+        if (depth > FilterText.MAX_EXPAND_DEPTH || !visited.add(network))
             return;
         try {
             // 双端各读各的那张注册表，和滤波器那边一样
@@ -380,99 +381,12 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
                         continue;
                     }
 
-                    collectFilterText(onTable, texts, 0);
+                    FilterText.collect(onTable, texts, 0);
                 }
             }
         } finally {
             visited.remove(network);
         }
-    }
-
-    /** 展开深度上限：列表过滤器可以套列表过滤器，而不设限就是个自引用陷阱 */
-    private static final int MAX_EXPAND_DEPTH = 4;
-
-    /**
-     * 黑名单条目的叉号，以及它在去重表里的键前缀。
-     * <p>
-     * <b>用的是大写字母 X，不是「✗」。</b> 显示链接器的主要去向是显示板（翻牌显示器），
-     * 而它的字符集是 lang 里写死的 {@code create.flap_display.cycles.alphabet} ——
-     * 只有大写 A-Z 和空格（{@code FlapDisplaySection} 会先把文字 toUpperCase 再按这个集合出字），
-     * 集合外的字符一律显示成空白。用「✗」的话在板上是一片空，叉号反而看不见。
-     * <p>
-     * 顺带：去重键也带上了前缀，所以白名单里的"铁锭"和黑名单里的"X 铁锭"是两条、不会互相顶掉。
-     */
-    private static final String DENY_MARKER = "X ";
-    private static final String DENY_KEY_PREFIX = "deny:";
-
-    private static void collectFilterText(ItemStack filterStack, Map<String, Component> out, int depth) {
-        if (depth > MAX_EXPAND_DEPTH) {
-            putItemName(out, filterStack);
-            return;
-        }
-
-        // 必须传副本：FilterItemStack.of 对 FilterItem 会调 trimFilterComponents，
-        // 那个方法会 remove 掉附魔与属性修饰符 —— 直接传等于把台面上那份物品改掉。
-        FilterItemStack filter = FilterItemStack.of(filterStack.copy());
-
-        if (filter instanceof FilterItemStack.ListFilterItemStack list) {
-            if (list.containedItems.isEmpty()) {
-                putItemName(out, filterStack);   // 空列表过滤器：展开不出东西，显示它本身
-                return;
-            }
-
-            if (!list.isBlacklist) {
-                for (FilterItemStack contained : list.containedItems)
-                    collectFilterText(contained.item(), out, depth + 1);
-                return;
-            }
-
-            // 黑名单模式：里面的东西是"排除"的意思，逐条加个叉号再并进来 ——
-            // 不然它和白名单在板上长得一模一样。
-            // 先在临时表里展开：递归是直接往传进去的那张表里写的，事后没法逐条加前缀。
-            Map<String, Component> denied = new TreeMap<>();
-            for (FilterItemStack contained : list.containedItems)
-                collectFilterText(contained.item(), denied, depth + 1);
-            for (Map.Entry<String, Component> entry : denied.entrySet())
-                out.putIfAbsent(DENY_KEY_PREFIX + entry.getKey(),
-                        Component.literal(DENY_MARKER).append(entry.getValue()));
-            return;
-        }
-
-        if (filter instanceof FilterItemStack.AttributeFilterItemStack attribute) {
-            if (attribute.attributeTests.isEmpty()) {
-                putItemName(out, filterStack);
-                return;
-            }
-            // 这里不能用 ItemAttribute#format —— 它标了 @OnlyIn(CLIENT)，而 provideText 是
-            // 服务端跑的（DisplayLinkBlockEntity#tickSource 里 `if (!level.isClientSide)`），
-            // 专用服务端调到它会直接崩。所以照它的写法自己拼，用的都是双端都有的 getter。
-            for (Pair<ItemAttribute, Boolean> test : attribute.attributeTests) {
-                ItemAttribute attr = test.getFirst();
-                boolean inverted = test.getSecond();
-                // 去重键必须带上参数：属性是可以带参数的（比如"某个标签"），
-                // 只看 translationKey 的话两个不同的标签会被当成同一条丢掉。
-                out.putIfAbsent(
-                        "attribute:" + attr.getTranslationKey() + inverted
-                                + Arrays.toString(attr.getTranslationParameters()),
-                        Component.translatable(
-                                "create.item_attributes." + attr.getTranslationKey()
-                                        + (inverted ? ".inverted" : ""),
-                                attr.getTranslationParameters()));
-            }
-            return;
-        }
-
-        putItemName(out, filterStack);   // 普通物品（也含没配过的过滤器）
-    }
-
-    private static void putItemName(Map<String, Component> out, ItemStack stack) {
-        // 名字必须取「这一份栈」的显示名：药水、附魔书、成书这类物品的名字写在组件里，
-        // 重新 new ItemStack(item) 会丢组件，药水一律变成「不可合成的药水」。
-        // 去重键也带上组件，否则不同药水会被并成同一条。
-        out.putIfAbsent(
-                "item:" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + stack.getComponents(),
-                stack.copyWithCount(1)
-                        .getHoverName());
     }
 
     /**

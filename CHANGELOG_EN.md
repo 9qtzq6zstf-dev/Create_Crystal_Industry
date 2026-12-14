@@ -12,7 +12,7 @@ section at the top.
 
 ---
 
-## 1.1.0-beta.1 · 2026-12-13
+## 1.1.0-beta.1 · 2026-12-14
 
 ### Added
 
@@ -22,6 +22,8 @@ section at the top.
 - The second page now honours JEI's "+" button: it first clears the twelve slots on the right and then fills them, in order, with the recipe's own outputs - multiple outputs take one slot each and Create's probabilistic outputs count too. Outputs are read from the slots JEI draws, truncated at twelve, with duplicate items kept once.
 
 ### Changed
+- The factory gauge's product page now shows the title "Product Configuration" at the top.
+- In the package's "Target products" tooltip, a product that is itself a filter (list or attribute) expands to "name (contents)", using the same rules as the display link network text.
 
 - The link station only interprets packages that carry product information (restock, crafting and gauge orders); packages it cannot resolve are ignored entirely - no flash, no whitelist change. Follow-up packages of the same order no longer overwrite the whitelist with raw materials, and duplicate products are recorded once.
 - The second page's 3x3 grid follows the first page (including the connection amount of "packaged ingredients" and "crafting ingredients"), and the bottom-right corner shows the gauge's current working-state model.
