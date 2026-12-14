@@ -1,1 +1,1 @@
-com.cci.integration.kubejs.YunxianKubeJSPlugin
+com.createcrystalindustry.integration.kubejs.YunxianKubeJSPlugin

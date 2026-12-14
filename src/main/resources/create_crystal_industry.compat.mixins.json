@@ -1,7 +1,7 @@
 {
     "required": false,
     "minVersion": "0.8",
-    "package": "com.cci.mixin.compat",
+    "package": "com.createcrystalindustry.mixin.compat",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
         "BreezeCoolerBlockMixin",

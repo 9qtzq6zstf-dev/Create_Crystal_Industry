@@ -565,8 +565,8 @@ The value `create` returns, `family`, exposes five accessors for the block ids: 
 For full control, load the growth engine and the definition class yourself and assemble them by hand. `CustomBudding` and `CustomBuddingOptions` are bound as script globals by this mod's KubeJS plugin and need no `Java.loadClass`; the engine and definition do.
 
 ```js
-const BuddingGrowthEngine = Java.loadClass('com.cci.budding.BuddingGrowthEngine')
-const GrowthDefinition  = Java.loadClass('com.cci.budding.GrowthDefinition')
+const BuddingGrowthEngine = Java.loadClass('com.createcrystalindustry.budding.BuddingGrowthEngine')
+const GrowthDefinition  = Java.loadClass('com.createcrystalindustry.budding.GrowthDefinition')
 
 // of(small, medium, large, cluster, n): the four stage blocks plus the chance base n (1-in-n per random tick).
 // Stage blocks are written as ids; vanilla amethyst buds, this mod's buds and clusters, and blocks you
