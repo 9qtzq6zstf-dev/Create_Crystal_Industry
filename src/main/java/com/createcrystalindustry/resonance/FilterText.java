@@ -145,9 +145,11 @@ public final class FilterText {
     }
 
     /**
-     * 把一个网络里所有成员的规则展开进 {@code out}；规则本身是别的网络的共振过滤器时递归走进去。
+     * 把一个网络里所有成员的规则展开进 {@code out}；规则本身是别的网络的共振过滤器时，
+     * 以「名字（内容）」的形式嵌套展开，而不是只留内容或只留名字。
      * <p>
-     * {@code visited} 记的是<b>这条链上</b>走过的网络（离开时摘掉），用来挡互相指向的环。
+     * {@code visited} 记的是<b>这条链上</b>走过的网络（离开时摘掉），用来挡互相指向的环：
+     * 环处只保留那个共振过滤器的名字，不再往里走。
      * {@code depth} 顺手给链条收个上界。
      */
     public static void collectNetwork(UUID network, boolean clientSide, Map<String, Component> out,
@@ -169,11 +171,31 @@ public final class FilterText {
                     if (onTable.isEmpty())
                         continue;
 
-                    // 规则本身是共振过滤器：绑了别的网络就跟着走进去（环与未绑定的都在这里停住）
+                    // 规则本身是共振过滤器：绑了网络就按「名字（内容）」嵌套展开，环在这里停住
                     if (onTable.getItem() instanceof ResonanceFilterItem) {
                         UUID next = onTable.get(ModDataComponents.RESONANCE_NETWORK.get());
-                        if (next != null)
-                            collectNetwork(next, clientSide, out, visited, depth + 1);
+                        if (next == null) {
+                            collect(onTable, out, 0);
+                            continue;
+                        }
+                        Component nestedName = onTable.copyWithCount(1)
+                                .getHoverName();
+                        if (visited.contains(next)) {
+                            // 环：这条链上已经展开过那个网络，只留名字，不再进去
+                            out.putIfAbsent(itemKey(onTable), nestedName);
+                            continue;
+                        }
+                        Map<String, Component> inner = new TreeMap<>();
+                        collectNetwork(next, clientSide, inner, visited, depth + 1);
+                        if (inner.isEmpty()) {
+                            out.putIfAbsent(itemKey(onTable), nestedName);
+                            continue;
+                        }
+                        out.putIfAbsent(itemKey(onTable), Component.empty()
+                                .append(nestedName)
+                                .append(Component.literal(" ("))
+                                .append(join(new ArrayList<>(inner.values())))
+                                .append(Component.literal(")")));
                         continue;
                     }
 
