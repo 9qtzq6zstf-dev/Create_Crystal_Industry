@@ -23,7 +23,7 @@ section at the top.
 
 ### Changed
 - The factory gauge's product page now shows the title "Product Configuration" at the top.
-- In the package's "Target products" tooltip, a product that is itself a filter (list or attribute) expands to "name (contents)", using the same rules as the display link network text.
+- In the package's "Target products" tooltip, a product that is itself a filter expands to "name (contents)", using the same rules as the display link network text; a resonance filter expands to the rules of the tables in its network, and resonance filters nested inside that network are expanded recursively (cycle-guarded).
 
 - The link station only interprets packages that carry product information (restock, crafting and gauge orders); packages it cannot resolve are ignored entirely - no flash, no whitelist change. Follow-up packages of the same order no longer overwrite the whitelist with raw materials, and duplicate products are recorded once.
 - The second page's 3x3 grid follows the first page (including the connection amount of "packaged ingredients" and "crafting ingredients"), and the bottom-right corner shows the gauge's current working-state model.

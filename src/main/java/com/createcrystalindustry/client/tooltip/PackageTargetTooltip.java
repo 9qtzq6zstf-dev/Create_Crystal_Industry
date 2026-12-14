@@ -70,7 +70,7 @@ public final class PackageTargetTooltip {
         for (int i = 0; i < products.size(); i++) {
             if (i > 0)
                 names.append(Component.literal(", "));
-            names.append(FilterText.describe(products.get(i)));
+            names.append(FilterText.describe(products.get(i), true));
         }
 
         String text = Component.translatable("create_crystal_industry.package.target_products", names)

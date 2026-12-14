@@ -339,54 +339,8 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
             return List.of();
 
         Map<String, Component> texts = new TreeMap<>();
-        collectNetworkText(getNetwork(), level.isClientSide, texts, new HashSet<>(), 0);
+        FilterText.collectNetwork(getNetwork(), level.isClientSide, texts, new HashSet<>(), 0);
         return List.copyOf(texts.values());
-    }
-
-    /**
-     * 把一个网络里所有台面上的东西展开进 {@code texts}；台面上是别的网络的共振过滤器时递归走进去。
-     * <p>
-     * {@code visited} 记的是<b>这条链上</b>走过的网络（离开时摘掉），用来挡互相指向的环：
-     * A 的网络里某张台子放着绑到 B 的共振过滤器、B 里又有一张放着绑回 A 的，不放环护栏就会无限递归。
-     * 判定那边（{@code ResonanceFilterItemStack.RESOLVING_NETWORKS}）是同一套思路，
-     * 只不过那边按线程记账、这边按这一次调用记账。
-     * <p>
-     * {@code depth} 顺手给链条收个上界；网络数不会真的无限多，它只是个兜底。
-     */
-    private static void collectNetworkText(UUID network, boolean clientSide, Map<String, Component> texts,
-                                           Set<UUID> visited, int depth) {
-        if (depth > FilterText.MAX_EXPAND_DEPTH || !visited.add(network))
-            return;
-        try {
-            // 双端各读各的那张注册表，和滤波器那边一样
-            for (LogisticallyLinkedBehaviour link : LogisticallyLinkedBehaviour.getAllPresent(
-                    network, false, clientSide)) {
-
-                if (!link.freqId.equals(network))
-                    continue;
-                if (!(link.blockEntity instanceof ResonanceNetworkMember member))
-                    continue;
-
-                // 一个成员可能贡献多条规则（共振链接站的白名单），逐条展开
-                for (ItemStack onTable : member.getNetworkFilterContents()) {
-                    if (onTable.isEmpty())
-                        continue;
-
-                    // 规则本身是共振过滤器：绑了别的网络就跟着走进去；绑的是这条链上的网络（环）
-                    // 或者根本没绑网络的，都展开不出东西，跳过。
-                    if (onTable.getItem() instanceof ResonanceFilterItem) {
-                        UUID next = onTable.get(ModDataComponents.RESONANCE_NETWORK.get());
-                        if (next != null)
-                            collectNetworkText(next, clientSide, texts, visited, depth + 1);
-                        continue;
-                    }
-
-                    FilterText.collect(onTable, texts, 0);
-                }
-            }
-        } finally {
-            visited.remove(network);
-        }
     }
 
     /**

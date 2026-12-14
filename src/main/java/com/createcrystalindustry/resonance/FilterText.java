@@ -1,7 +1,10 @@
 package com.createcrystalindustry.resonance;
 
+import com.createcrystalindustry.item.ResonanceFilterItem;
+import com.createcrystalindustry.registry.ModDataComponents;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.content.logistics.item.filter.attribute.ItemAttribute;
+import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 
 import net.createmod.catnip.data.Pair;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,9 +13,12 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 
 /**
  * 把「一个物品」翻译成要显示的文字：普通物品给名字，过滤器给里面的内容。
@@ -107,24 +113,76 @@ public final class FilterText {
 
     /**
      * 展开成一条可读文字：普通物品是名字，过滤器是「名字（内容）」，内容多条用逗号隔开。
-     * <p>只用于一行式展示（比如包裹的目标产物提示）；需要逐条列表时用 {@link #collect}。
+     * <p>
+     * 产物本身是<b>绑了网络的共振过滤器</b>时，会顺着那个网络递归展开（与显示链接器的网络文字一致）；
+     * 环由 {@code visited} 挡住 —— 上一次展开过的网络不再进入，链条里出现 A→B→A 时就在 B 处停住，
+     * 不会无限递归。只用于一行式展示（比如包裹的目标产物提示）；需要逐条列表时用 {@link #collect}。
      */
-    public static Component describe(ItemStack stack) {
-        Map<String, Component> texts = new TreeMap<>();
-        collect(stack, texts, 0);
+    public static Component describe(ItemStack stack, boolean clientSide) {
+        Component name = stack.copyWithCount(1)
+                .getHoverName();
+        String selfKey = itemKey(stack);
 
-        // 展开后只有它自己 → 普通物品（或空过滤器），直接给名字
-        if (texts.size() == 1)
-            return putItemName(texts).getValue();
+        Map<String, Component> texts = new TreeMap<>();
+        UUID network = stack.getItem() instanceof ResonanceFilterItem
+                ? stack.get(ModDataComponents.RESONANCE_NETWORK.get())
+                : null;
+        if (network != null)
+            collectNetwork(network, clientSide, texts, new HashSet<>(), 0);
+        else
+            collect(stack, texts, 0);
+
+        // 展开后只剩它自己 → 普通物品（或空过滤器），直接给名字
+        if (texts.isEmpty() || (texts.size() == 1 && texts.containsKey(selfKey)))
+            return name;
 
         List<Component> parts = new ArrayList<>(texts.values());
-        Component inner = join(parts);
         return Component.empty()
-                .append(stack.copyWithCount(1)
-                        .getHoverName())
+                .append(name)
                 .append(Component.literal(" ("))
-                .append(inner)
+                .append(join(parts))
                 .append(Component.literal(")"));
+    }
+
+    /**
+     * 把一个网络里所有成员的规则展开进 {@code out}；规则本身是别的网络的共振过滤器时递归走进去。
+     * <p>
+     * {@code visited} 记的是<b>这条链上</b>走过的网络（离开时摘掉），用来挡互相指向的环。
+     * {@code depth} 顺手给链条收个上界。
+     */
+    public static void collectNetwork(UUID network, boolean clientSide, Map<String, Component> out,
+                                      Set<UUID> visited, int depth) {
+        if (network == null || depth > MAX_EXPAND_DEPTH || !visited.add(network))
+            return;
+        try {
+            // 双端各读各的那张注册表，和滤波器那边一样
+            for (LogisticallyLinkedBehaviour link : LogisticallyLinkedBehaviour.getAllPresent(
+                    network, false, clientSide)) {
+
+                if (!link.freqId.equals(network))
+                    continue;
+                if (!(link.blockEntity instanceof ResonanceNetworkMember member))
+                    continue;
+
+                // 一个成员可能贡献多条规则（共振链接站的白名单），逐条展开
+                for (ItemStack onTable : member.getNetworkFilterContents()) {
+                    if (onTable.isEmpty())
+                        continue;
+
+                    // 规则本身是共振过滤器：绑了别的网络就跟着走进去（环与未绑定的都在这里停住）
+                    if (onTable.getItem() instanceof ResonanceFilterItem) {
+                        UUID next = onTable.get(ModDataComponents.RESONANCE_NETWORK.get());
+                        if (next != null)
+                            collectNetwork(next, clientSide, out, visited, depth + 1);
+                        continue;
+                    }
+
+                    collect(onTable, out, 0);
+                }
+            }
+        } finally {
+            visited.remove(network);
+        }
     }
 
     private static Component join(List<Component> parts) {
@@ -137,10 +195,8 @@ public final class FilterText {
         return out;
     }
 
-    private static Map.Entry<String, Component> putItemName(Map<String, Component> out) {
-        return out.entrySet()
-                .iterator()
-                .next();
+    private static String itemKey(ItemStack stack) {
+        return "item:" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + stack.getComponents();
     }
 
     private static void putItemName(Map<String, Component> out, ItemStack stack) {
@@ -148,7 +204,7 @@ public final class FilterText {
         // 重新 new ItemStack(item) 会丢组件，药水一律变成「不可合成的药水」。
         // 去重键也带上组件，否则不同药水会被并成同一条。
         out.putIfAbsent(
-                "item:" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + stack.getComponents(),
+                itemKey(stack),
                 stack.copyWithCount(1)
                         .getHoverName());
     }
