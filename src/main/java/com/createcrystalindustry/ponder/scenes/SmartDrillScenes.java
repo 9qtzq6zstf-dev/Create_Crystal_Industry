@@ -36,12 +36,12 @@ import net.minecraft.world.phys.Vec3;
 public class SmartDrillScenes {
 
     /*
-     * ============ 1) 普通采集比普通钻头快一倍 ============
+     * ============ 1) 高速采集比普通钻头快一倍 ============
      * 演出：两台钻头同刻开挖同一块石头，智能钻头先挖穿 —— 这正是它两倍速的意思。
      */
     public static void smartDrillSpeed(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("smart_drill_speed", "Normal Harvesting");
+        scene.title("smart_drill_speed", "High-Speed Harvesting");
         scene.configureBasePlate(0, 0, 5);
         scene.world().showSection(util.select().layer(0), Direction.UP);
         scene.idle(5);
@@ -67,7 +67,7 @@ public class SmartDrillScenes {
 
         scene.overlay().showText(90)
                 .attachKeyFrame()
-                .text("The Smart Drill has two harvesting modes")
+                .text("The Smart Drill has three harvesting modes")
                 .placeNearTarget()
                 .pointAt(util.vector().centerOf(smart));
         scene.idle(20);
@@ -84,7 +84,7 @@ public class SmartDrillScenes {
 
         scene.overlay().showText(95)
                 .attachKeyFrame()
-                .text("Normal Harvesting mines twice as fast as a Mechanical Drill")
+                .text("High-Speed Harvesting mines twice as fast as a Mechanical Drill")
                 .placeNearTarget()
                 .pointAt(util.vector().topOf(spotSmart));
         scene.idle(15);

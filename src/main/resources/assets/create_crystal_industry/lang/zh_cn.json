@@ -50,8 +50,9 @@
     "block.create_crystal_industry.smart_drill": "智能钻头",
     "create_crystal_industry.smart_drill.filter": "挖掘过滤",
     "create.create_crystal_industry.smart_drill.mode": "采集模式切换",
-    "create_crystal_industry.smart_drill.mode.normal": "普通采集",
+    "create_crystal_industry.smart_drill.mode.normal": "高速采集",
     "create_crystal_industry.smart_drill.mode.precise": "精准采集",
+    "create_crystal_industry.smart_drill.mode.fortune": "时运采集",
     "block.create_crystal_industry.quartz_budding": "石英母岩",
     "block.create_crystal_industry.quartz_small_bud": "小型石英芽",
     "block.create_crystal_industry.quartz_medium_bud": "中型石英芽",
@@ -255,9 +256,9 @@
     "create_crystal_industry.ponder.accelerator_random_ticks.text_1": "随机刻驱动的远不止晶簇生长；作物、树苗等一切依赖随机刻的机制都会被加速",
     "create_crystal_industry.ponder.accelerator_random_ticks.text_2": "六个面会同时施加随机刻，因此一台催生器可以催生它周围的一切！",
 
-    "create_crystal_industry.ponder.smart_drill_speed.header": "普通采集",
-    "create_crystal_industry.ponder.smart_drill_speed.text_1": "智能钻头是一台具有两种采集模式的机械钻头。本段讲普通采集",
-    "create_crystal_industry.ponder.smart_drill_speed.text_2": "普通采集模式下，智能钻头的采集速度是普通钻头的两倍",
+    "create_crystal_industry.ponder.smart_drill_speed.header": "高速采集",
+    "create_crystal_industry.ponder.smart_drill_speed.text_1": "智能钻头是一台具有三种采集模式的机械钻头。本段讲高速采集",
+    "create_crystal_industry.ponder.smart_drill_speed.text_2": "高速采集模式下，智能钻头的采集速度是普通钻头的两倍",
 
     "create_crystal_industry.ponder.smart_drill_modes.header": "切换模式",
     "create_crystal_industry.ponder.smart_drill_modes.text_1": "长按右键过滤槽以切换采集模式",

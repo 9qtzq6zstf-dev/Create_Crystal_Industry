@@ -88,7 +88,9 @@ public class SmartDrillMovementBehaviour extends DrillMovementBehaviour {
     @Override
     protected void destroyBlock(MovementContext context, BlockPos breakingPos) {
         BlockState state = context.world.getBlockState(breakingPos);
-        boolean precise = getMode(context) == SmartDrillBlockEntity.DrillMode.PRECISE;
+        SmartDrillBlockEntity.DrillMode mode = getMode(context);
+        boolean precise = mode == SmartDrillBlockEntity.DrillMode.PRECISE;
+        boolean fortune = mode == SmartDrillBlockEntity.DrillMode.FORTUNE;
 
         // 母岩（包括脚本注册的）在精准模式下直接掉本体：母岩自己的掉落规则里没有"精准采集掉本体"
         // 这一条（它只掉脚本指定的低一档物品，缺省什么都不掉），所以必须在这里单独拦下来，
@@ -105,20 +107,25 @@ public class SmartDrillMovementBehaviour extends DrillMovementBehaviour {
         // 见 SmartDrillBlockEntity#onBlockBroken——两处都按同一套规则自己算掉落再交出去。
         if (ScriptedBlockDrops.isScripted(state.getBlock())) {
             context.world.destroyBlock(breakingPos, false);
-            for (ItemStack stack : ScriptedBlockDrops.dropsFor(state,
-                    precise ? silkTouchTool(context.world) : ItemStack.EMPTY)) {
+            ItemStack tool = precise
+                    ? silkTouchTool(context.world)
+                    : fortune ? SmartDrillBlockEntity.fortuneTool(context.world, fortuneLevel(context)) : ItemStack.EMPTY;
+            for (ItemStack stack : ScriptedBlockDrops.dropsFor(state, tool, fortune ? context.world.random : null)) {
                 if (!stack.isEmpty())
                     collectOrDropItem(context, stack);
             }
             return;
         }
 
-        if (!precise) {
+        if (mode == SmartDrillBlockEntity.DrillMode.NORMAL) {
             super.destroyBlock(context, breakingPos);
             return;
         }
 
-        BlockHelper.destroyBlockAs(context.world, breakingPos, null, silkTouchTool(context.world), 1f,
+        ItemStack tool = precise
+                ? silkTouchTool(context.world)
+                : SmartDrillBlockEntity.fortuneTool(context.world, fortuneLevel(context));
+        BlockHelper.destroyBlockAs(context.world, breakingPos, null, tool, 1f,
                 stack -> this.collectOrDropItem(context, stack));
     }
 
@@ -141,6 +148,12 @@ public class SmartDrillMovementBehaviour extends DrillMovementBehaviour {
                 : SmartDrillBlockEntity.DrillMode.NORMAL;
     }
 
+    /** 动态结构上的转速取自同步过来的方块实体数据（KineticBlockEntity 写入的 Speed，单位 RPM） */
+    private static int fortuneLevel(MovementContext context) {
+        float speed = context.blockEntityData == null ? 0f : context.blockEntityData.getFloat("Speed");
+        return SmartDrillBlockEntity.fortuneLevelForSpeed(speed);
+    }
+
     @Nullable
     @Override
     public ActorVisual createVisual(VisualizationContext visualizationContext,
@@ -150,14 +163,14 @@ public class SmartDrillMovementBehaviour extends DrillMovementBehaviour {
     }
 
     private static final float NORMAL_SPEED_MULTIPLIER = 2.0f;
-    private static final float PRECISE_SPEED_MULTIPLIER = 1.0f;
+    private static final float BASE_SPEED_MULTIPLIER = 1.0f;
 
     @Override
     protected float getBlockBreakingSpeed(MovementContext context) {
         float base = super.getBlockBreakingSpeed(context);
-        float multiplier = getMode(context) == SmartDrillBlockEntity.DrillMode.PRECISE
-                ? PRECISE_SPEED_MULTIPLIER
-                : NORMAL_SPEED_MULTIPLIER;
+        float multiplier = getMode(context) == SmartDrillBlockEntity.DrillMode.NORMAL
+                ? NORMAL_SPEED_MULTIPLIER
+                : BASE_SPEED_MULTIPLIER;
         return base * multiplier;
     }
 }

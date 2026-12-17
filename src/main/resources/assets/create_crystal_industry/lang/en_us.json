@@ -50,8 +50,9 @@
     "block.create_crystal_industry.smart_drill": "Smart Drill",
     "create_crystal_industry.smart_drill.filter": "Mining Filter",
     "create.create_crystal_industry.smart_drill.mode": "Harvesting Mode",
-    "create_crystal_industry.smart_drill.mode.normal": "Normal Harvesting",
+    "create_crystal_industry.smart_drill.mode.normal": "High-Speed Harvesting",
     "create_crystal_industry.smart_drill.mode.precise": "Silk Touch Harvesting",
+    "create_crystal_industry.smart_drill.mode.fortune": "Fortune Harvesting",
     "block.create_crystal_industry.quartz_budding": "Budding Quartz",
     "block.create_crystal_industry.quartz_small_bud": "Small Quartz Bud",
     "block.create_crystal_industry.quartz_medium_bud": "Medium Quartz Bud",
@@ -255,9 +256,9 @@
     "create_crystal_industry.ponder.accelerator_random_ticks.text_1": "Random ticks drive far more than crystal growth. Crops, saplings and every other random-tick mechanic are accelerated as well.",
     "create_crystal_industry.ponder.accelerator_random_ticks.text_2": "All six faces are ticked at once, so a single Accelerator accelerates everything around it.",
 
-    "create_crystal_industry.ponder.smart_drill_speed.header": "Normal Harvesting",
-    "create_crystal_industry.ponder.smart_drill_speed.text_1": "The Smart Drill is a Mechanical Drill with two harvesting modes. This scene covers Normal Harvesting.",
-    "create_crystal_industry.ponder.smart_drill_speed.text_2": "In Normal Harvesting, the Smart Drill mines twice as fast as a regular Mechanical Drill.",
+    "create_crystal_industry.ponder.smart_drill_speed.header": "High-Speed Harvesting",
+    "create_crystal_industry.ponder.smart_drill_speed.text_1": "The Smart Drill is a Mechanical Drill with three harvesting modes. This scene covers High-Speed Harvesting.",
+    "create_crystal_industry.ponder.smart_drill_speed.text_2": "In High-Speed Harvesting, the Smart Drill mines twice as fast as a regular Mechanical Drill.",
 
     "create_crystal_industry.ponder.smart_drill_modes.header": "Switching Modes",
     "create_crystal_industry.ponder.smart_drill_modes.text_1": "Hold Right-Click on the filter slot on its side to switch harvesting modes.",

@@ -30,6 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -103,7 +104,8 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
             YunxianAdvancements.onClusterHarvested(level,
                     breakingPos != null ? breakingPos : getBreakingPos(), stateToBreak);
         }
-        if (filtering == null || filtering.getMode() == DrillMode.NORMAL) {
+        DrillMode mode = filtering != null ? filtering.getMode() : DrillMode.NORMAL;
+        if (mode == DrillMode.NORMAL) {
             // 脚本（KubeJS）注册的方块按我们自己的掉落规则来，而不是原版掉落表
             // （Create 的挖掘辅助自己算掉落，NeoForge 的 BlockDropsEvent 在那条路上不触发）
             if (level != null && ScriptedBlockDrops.isScripted(stateToBreak.getBlock())) {
@@ -124,6 +126,28 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
         }
 
         BlockPos target = breakingPos != null ? breakingPos : getBreakingPos();
+
+        if (mode == DrillMode.FORTUNE) {
+            int fortune = fortuneLevelForSpeed(getTrueSpeed());
+            ItemStack fortuneTool = fortuneTool(level, fortune);
+            // 脚本（KubeJS）注册的方块没有战利品表，掉落改由 ScriptedBlockDrops 计算
+            if (ScriptedBlockDrops.isScripted(stateToBreak.getBlock())) {
+                level.destroyBlock(target, false);
+                for (ItemStack stack : ScriptedBlockDrops.dropsFor(stateToBreak, fortuneTool, level.random)) {
+                    if (!stack.isEmpty()) {
+                        dropItem(target, stack);
+                    }
+                }
+                return;
+            }
+            BlockHelper.destroyBlockAs(level, target, null, fortuneTool, 1f, stack -> {
+                if (stack.isEmpty()) {
+                    return;
+                }
+                dropItem(target, stack);
+            });
+            return;
+        }
 
         // 命中 c:budding_blocks 的方块不遵循原版掉落表：精准模式下先真正破坏方块，再手动掉落方块自身
         if (isBuddingBlock(stateToBreak)) {
@@ -171,7 +195,8 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
 
     public enum DrillMode implements INamedIconOptions {
         NORMAL(AllIcons.I_TOOL_DEPLOY, "create_crystal_industry.smart_drill.mode.normal"),
-        PRECISE(AllIcons.I_RESPECT_NBT, "create_crystal_industry.smart_drill.mode.precise");
+        PRECISE(AllIcons.I_RESPECT_NBT, "create_crystal_industry.smart_drill.mode.precise"),
+        FORTUNE(AllIcons.I_DICE, "create_crystal_industry.smart_drill.mode.fortune");
 
         private final AllIcons icon;
         private final String translationKey;
@@ -192,10 +217,37 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
         }
     }
 
-    /** 普通模式挖掘速度倍率 */
+    /** 高速模式挖掘速度倍率 */
     private static final float NORMAL_SPEED_MULTIPLIER = 2.0f;
-    /** 精准模式挖掘速度倍率 */
-    private static final float PRECISE_SPEED_MULTIPLIER = 1.0f;
+    /** 精准 / 时运模式挖掘速度倍率 */
+    private static final float BASE_SPEED_MULTIPLIER = 1.0f;
+
+    /**
+     * 时运采集的等级只跟转速走：满速按 256 RPM 计，越慢等级越高。
+     * 32 RPM 及以下 IV 级，64 RPM 及以下 III 级，128 RPM 及以下 II 级，其余 I 级。
+     */
+    public static int fortuneLevelForSpeed(float speed) {
+        float rpm = Math.abs(speed);
+        if (rpm <= 32f) {
+            return 4;
+        }
+        if (rpm <= 64f) {
+            return 3;
+        }
+        if (rpm <= 128f) {
+            return 2;
+        }
+        return 1;
+    }
+
+    /** 钻头本身没有工具：时运模式用一把附了时运的下界合金镐来模拟（掉落表只读工具附魔） */
+    public static ItemStack fortuneTool(Level level, int fortune) {
+        ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        Registry<Enchantment> enchantmentRegistry =
+                level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        tool.enchant(enchantmentRegistry.getHolderOrThrow(Enchantments.FORTUNE), fortune);
+        return tool;
+    }
 
     /** 原版钻头破坏方块后重新判定目标的间隔（即 lazyTickRate 的默认值） */
     private static final int VANILLA_REARM_INTERVAL = 10;
@@ -211,7 +263,7 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
     private float getSpeedMultiplier() {
         return filtering == null || filtering.getMode() == DrillMode.NORMAL
                 ? NORMAL_SPEED_MULTIPLIER
-                : PRECISE_SPEED_MULTIPLIER;
+                : BASE_SPEED_MULTIPLIER;
     }
 
     /**
@@ -310,7 +362,7 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
         // 保留父类（DrillBlockEntity → KineticBlockEntity）的机械动力同款信息
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 
-        // 当前采集模式：普通采集 / 精准采集（整行灰色，与动力吸尘器方向提示一致）
+        // 当前采集模式（整行灰色，与动力吸尘器方向提示一致）
         // 前缀独立成 key，避免污染 DrillMode 在滚动选择器里的显示文本
         DrillMode mode = filtering != null ? filtering.getMode() : DrillMode.NORMAL;
 
