@@ -189,6 +189,15 @@ public record GrowthDefinition(
                 maxLight, minLight, requiresWater, growthEnvironment, requirement);
     }
 
+    /**
+     * 只替换概率基数，其余参数原样保留——铁砧工艺的撼地催熟复用本模组的生长判定、
+     * 但按铁砧自己的规则不再掷概率，传 1 即可跳过那一次概率判定。
+     */
+    public GrowthDefinition withChance(int chance) {
+        return new GrowthDefinition(smallBud, mediumBud, largeBud, cluster, chance,
+                maxLight, minLight, requiresWater, growthEnvironment, fluid);
+    }
+
     private GrowthDefinition withEnvironment(GrowthEnvironment environment) {
         return new GrowthDefinition(smallBud, mediumBud, largeBud, cluster, chance,
                 maxLight, minLight, requiresWater, environment, fluid);

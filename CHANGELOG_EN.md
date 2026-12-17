@@ -12,7 +12,7 @@ section at the top.
 
 ---
 
-## 1.1.0-beta.1 · 2026-12-14
+## 1.1.0-beta.1 · 2026-12-17
 
 ### Added
 
@@ -20,6 +20,7 @@ section at the top.
 - Packages carrying order data show a single "Target products: ..." tooltip line listing the main product and the by-products together; non-crafting recipes now send their result along with the package so a receiving station can read the final product.
 - The Factory Gauge has a second page, "Product Configuration", opened from the vertical tab on the right of the first page: twelve slots (3x4) on the right. Click with an item to set, right-click empty-handed to clear, or drag in from JEI; the large slot above them only displays the product the gauge itself declares (kept in sync with the first page), and the slot after the arrow keeps showing it as well. Ordering writes those twelve slots together with the declared product into the package as "product information", and nothing configured at all means no product information. The big slot does not count toward product information by default; clicking it toggles between counting and not counting (visual marker to be added). The bottom bar follows Create's layout: "clear all settings" on the left and "confirm" on the right.
 - The second page now honours JEI's "+" button: it first clears the twelve slots on the right and then fills them, in order, with the recipe's own outputs - multiple outputs take one slot each and Create's probabilistic outputs count too. Outputs are read from the slots JEI draws, truncated at twelve, with duplicate items kept once.
+- When the AnvilCraft giant anvil's shock has amethyst blocks at its four corners, it now also grows this mod's budding blocks and breaks their crystal clusters.
 
 ### Changed
 - The factory gauge's product page now shows the title "Product Configuration" at the top.

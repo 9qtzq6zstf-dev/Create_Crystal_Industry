@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import com.createcrystalindustry.Yunxian;
-import com.createcrystalindustry.block.budding.ScriptedBuddingBlock;
+import com.createcrystalindustry.block.budding.BuddingBlocks;
 import com.createcrystalindustry.block.budding.YunxianClusterBlock;
 import com.createcrystalindustry.budding.BuddingFamilies;
 import com.createcrystalindustry.budding.BuddingFamilies.RegisteredFamily;
@@ -780,7 +780,7 @@ public final class CustomBudding {
             Block.Properties properties = createProperties();
             properties.randomTicks();
             // 方块 id 一起传进去：配置里的侵染名单按它匹配（见 BuddingConversions#ownerIdOf）
-            return new ScriptedBuddingBlock(id, definition, properties);
+            return BuddingBlocks.createScripted(id, definition, properties);
         }
     }
 
@@ -851,7 +851,7 @@ public final class CustomBudding {
         @Override
         public Block createObject() {
             // 脚本母岩不冒粒子（那是弧光石与经验家族的专属外观，见 BuddingFamily.Appearance）
-            return new YunxianClusterBlock(stage.height, stage.aabbOffset, createProperties(), stage.key,
+            return BuddingBlocks.createStage(stage, createProperties(), false, 0,
                     BuddingFamily.Particles.NONE);
         }
 

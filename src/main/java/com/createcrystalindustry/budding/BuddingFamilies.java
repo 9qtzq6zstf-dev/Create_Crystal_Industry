@@ -9,11 +9,8 @@ import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import com.createcrystalindustry.block.budding.CoralBuddingBlock;
-import com.createcrystalindustry.block.budding.EchoConvertingBuddingBlock;
-import com.createcrystalindustry.block.budding.FueledBuddingBlock;
+import com.createcrystalindustry.block.budding.BuddingBlocks;
 import com.createcrystalindustry.block.budding.GenericBuddingBlock;
-import com.createcrystalindustry.block.budding.RedstoneClusterBlock;
 import com.createcrystalindustry.block.budding.YunxianClusterBlock;
 import com.createcrystalindustry.budding.BuddingFamily.Appearance;
 import com.createcrystalindustry.budding.BuddingFamily.BlockConversion;
@@ -543,7 +540,7 @@ public final class BuddingFamilies {
             DeferredBlock<Block> deadBudding = ModBlocks.registerBlock("dead_" + spec.buddingId(),
                     () -> new Block(buddingProperties(spec)), familyItem(spec));
             DeferredBlock<Block> budding = ModBlocks.registerBlock(spec.buddingId(),
-                    () -> new CoralBuddingBlock(spec, buddingProperties(spec), coral, deadBudding),
+                    () -> BuddingBlocks.createCoralBudding(spec, buddingProperties(spec), coral, deadBudding),
                     (block, properties) -> new CoralBuddingItem(block, properties));
             return new RegisteredFamily(spec, budding, null, null, null, null, deadBudding);
         }
@@ -579,30 +576,16 @@ public final class BuddingFamilies {
     private static GenericBuddingBlock newBuddingBlock(BuddingFamily spec, BlockBehaviour.Properties properties,
                                                        DeferredBlock<Block> smallBud, DeferredBlock<Block> mediumBud,
                                                        DeferredBlock<Block> largeBud, DeferredBlock<Block> cluster) {
-        // 回响母岩需要 CAN_SUMMON 状态，只能由子类注册（见 EchoConvertingBuddingBlock 的类注释）
-        if (spec.appearance().blockEntity() == BlockEntityKind.ECHO_DISPLAY) {
-            return new EchoConvertingBuddingBlock(spec, properties,
-                    smallBud.get(), mediumBud.get(), largeBud.get(), cluster.get());
-        }
-        // 烧流体的母岩多一个 fueled 状态（同样只能由子类注册），客户端据此换 _unpowered 材质。
-        // 判据用家族表而不是运行时定义：方块类只能在构造期定，而脚本的 modify 是启动期才跑的
-        // （边界见 FueledBuddingBlock 的类注释）
-        if (spec.growth().fluid() != null) {
-            return new FueledBuddingBlock(spec, properties,
-                    smallBud.get(), mediumBud.get(), largeBud.get(), cluster.get());
-        }
-        return new GenericBuddingBlock(spec, properties,
+        return BuddingBlocks.createBudding(spec, properties,
                 smallBud.get(), mediumBud.get(), largeBud.get(), cluster.get());
     }
 
     private static YunxianClusterBlock newStageBlock(BuddingFamily spec, Stage stage) {
         BlockBehaviour.Properties properties = stageProperties(spec, stage);
         Particles particles = spec.appearance().particles();
-        if (spec.growth().clusterKind() == ClusterKind.REDSTONE) {
-            return new RedstoneClusterBlock(stage.height, stage.aabbOffset, properties, stage.key,
-                    REDSTONE_STAGE_SIGNAL[stage.ordinal()], particles);
-        }
-        return new YunxianClusterBlock(stage.height, stage.aabbOffset, properties, stage.key, particles);
+        boolean redstone = spec.growth().clusterKind() == ClusterKind.REDSTONE;
+        return BuddingBlocks.createStage(stage, properties, redstone,
+                redstone ? REDSTONE_STAGE_SIGNAL[stage.ordinal()] : 0, particles);
     }
 
     /** 芽/晶簇属性：从对应的原版紫水晶方块拷贝，再按家族覆盖亮度/音效 */
