@@ -26,8 +26,10 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
  * 工厂仪表第二页面在各类仪表（Create 普通仪表、流体包裹的流体仪表、机巧新生的气体仪表）之间的
  * 共用界面逻辑：竖 tab 的绘制、点击判定、打开第二页面，以及流体/气体贴图的切换。
  *
- * <p>流体包裹与机巧新生都不作为编译期依赖引入，所以「是不是气体仪表」以及跨 mod 屏幕字段的
- * 读取都走类名字符串与反射。</p>
+ * <p>
+ * 流体包裹与机巧新生都不作为编译期依赖引入，所以「是不是气体仪表」以及跨 mod 屏幕字段的
+ * 读取都走类名字符串与反射。
+ * </p>
  */
 public final class GaugeProductsUi {
 
@@ -38,10 +40,8 @@ public final class GaugeProductsUi {
     public static final int TAB_HEIGHT = 26;
     private static final int TAB_TEXTURE_SIZE = 26;
 
-    private static final String FL_PANEL_CLASS =
-            "com.yision.fluidlogistics.content.logistics.factoryGauge.ResourceFactoryPanelBehaviour";
-    private static final String CCB_GAS_BEHAVIOUR_CLASS =
-            "net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour";
+    private static final String FL_PANEL_CLASS = "com.yision.fluidlogistics.content.logistics.factoryGauge.ResourceFactoryPanelBehaviour";
+    private static final String CCB_GAS_BEHAVIOUR_CLASS = "net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour";
     private static final String CCB_GAS_GAUGE_ID = "createcraftedbeginning:gas_factory_gauge";
 
     private static final Style FLUID_STYLE = new Style(false);
@@ -69,10 +69,38 @@ public final class GaugeProductsUi {
         if (CCB_GAS_BEHAVIOUR_CLASS.equals(name))
             return true;
         if (FL_PANEL_CLASS.equals(name)) {
-            Object type = invokeNoArg(behaviour, "gaugeTypeId");
+            Object type = gaugeTypeId(behaviour);
             return type != null && CCB_GAS_GAUGE_ID.equals(type.toString());
         }
         return false;
+    }
+
+    /**
+     * 仅 fluidlogistics 的流体仪表：必须是其仪表行为类、不是气体仪表，
+     * 且 gaugeTypeId 的路径部分包含 fluid、排除 item/gas。
+     */
+    public static boolean isFluidGauge(FactoryPanelBehaviour behaviour) {
+        if (behaviour == null)
+            return false;
+        if (!FL_PANEL_CLASS.equals(behaviour.getClass().getName()))
+            return false;
+        if (isGasGauge(behaviour))
+            return false;
+
+        Object type = gaugeTypeId(behaviour);
+        if (type == null)
+            return false;
+
+        String id = type.toString().toLowerCase();
+        String path = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        return path.contains("fluid") && !path.contains("item") && !path.contains("gas");
+    }
+
+    private static Object gaugeTypeId(FactoryPanelBehaviour behaviour) {
+        Object type = invokeNoArg(behaviour, "gaugeTypeId");
+        if (type == null)
+            type = readField(behaviour, "gaugeTypeId");
+        return type;
     }
 
     public static void renderTabs(GuiGraphics graphics, int guiLeft, int guiTop, boolean gas, int mouseX, int mouseY,
