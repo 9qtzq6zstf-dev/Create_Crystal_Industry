@@ -146,14 +146,9 @@ public abstract class FactoryPanelBehaviourMixin implements PanelProductConfig {
         GaugeProductHints.pop();
     }
 
-    @Inject(method = "tryRestock", at = @At("HEAD"))
-    private void yunxian$pushRestockProduct(CallbackInfo ci) {
-        GaugeProductHints.push(yunxian$collectHintProducts());
-    }
-
-    @Inject(method = "tryRestock", at = @At("RETURN"))
-    private void yunxian$popRestockProduct(CallbackInfo ci) {
-        GaugeProductHints.pop();
+    @Override
+    public List<ItemStack> yunxian$getHintProducts() {
+        return yunxian$collectHintProducts();
     }
 
     @Inject(method = "write", at = @At("TAIL"))

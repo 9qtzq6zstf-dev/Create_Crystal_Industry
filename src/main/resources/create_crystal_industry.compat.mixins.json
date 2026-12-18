@@ -7,7 +7,14 @@
         "BreezeCoolerBlockMixin",
         "BreezeCoolerBlockEntityMixin",
         "BreezeChamberBlockMixin",
-        "BreezeChamberBlockEntityMixin"
+        "BreezeChamberBlockEntityMixin",
+        "ResourceFactoryPanelBehaviourMixin",
+        "FluidResourceRepackagingPlanMixin",
+        "FluidResourcePackagerEngineMixin",
+        "FluidRepackagerBlockEntityMixin",
+        "GasRepackagerOutputsMixin",
+        "GasPackagerControllerMixin",
+        "GasUnpackagerBlockEntityMixin"
     ],
     "client": [
         "BreezeCoolerRendererMixin",
@@ -17,7 +24,9 @@
         "CopperFrogportRendererMixin",
         "CopperFrogportVisualMixin",
         "SnowGolemFreezerRendererMixin",
-        "SnowGolemFreezerVisualMixin"
+        "SnowGolemFreezerVisualMixin",
+        "ResourceFactoryGaugeScreenMixin",
+        "GasFactoryGaugeScreenMixin"
     ],
     "injectors": {
         "defaultRequire": 1

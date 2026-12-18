@@ -48,4 +48,10 @@ public interface PanelProductConfig {
     List<Integer> yunxian$getDisplayCounts();
 
     void yunxian$setDisplayArrangement(List<ItemStack> stacks, List<Integer> counts);
+
+    /**
+     * 仪表发出请求（包裹）时要跟随的产物提示：声明产物（仅当 {@link #yunxian$isDeclaredProductIncluded()} 为真）
+     * 加上右侧 12 格，去重后每个物品数量按 1。供 Create 的仪表以及兼容的流体/气体仪表共用。
+     */
+    List<ItemStack> yunxian$getHintProducts();
 }

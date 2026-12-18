@@ -11,7 +11,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import com.createcrystalindustry.Yunxian;
 import com.createcrystalindustry.factory.PanelProductConfig;
 import com.createcrystalindustry.menu.FactoryGaugeProductsMenu;
 import com.createcrystalindustry.mixin.client.MouseHandlerAccessor;
@@ -19,7 +18,6 @@ import com.createcrystalindustry.network.RequestGaugeArrangementPayload;
 import com.createcrystalindustry.network.ResetGaugeProductsPayload;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
-import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelScreen;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
@@ -40,19 +38,6 @@ import org.lwjgl.glfw.GLFW;
  */
 public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<FactoryGaugeProductsMenu> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/container/factory_gauge_product.png");
-    private static final ResourceLocation TAB_SELECTED = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/sprites/container/factory_gauge_product/tab_selected.png");
-    private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/sprites/container/factory_gauge_product/tab.png");
-    private static final ResourceLocation MAIN_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/sprites/container/factory_gauge_product/main.png");
-    private static final ResourceLocation PRODUCT_ICON = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/sprites/container/factory_gauge_product/product.png");
-    /** 大格贴图（26×26，已烘成 50% alpha）：不计入产物信息时盖在物品上做虚化。 */
-    private static final ResourceLocation EXCLUDED_OVERLAY = ResourceLocation.fromNamespaceAndPath(Yunxian.MODID,
-            "textures/gui/sprites/container/factory_gauge_product/factory_gauge_product.png");
     private static final int EXCLUDED_OVERLAY_SIZE = 26;
 
     /** 背景贴图里面板本体从 (32,0) 开始，左侧 32px 是画师的对齐色块，必须裁掉。 */
@@ -93,6 +78,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int BIG_PRODUCT_Y = 24;
 
     private final FactoryPanelBehaviour behaviour;
+    /** 按仪表类型选贴图：流体仪表沿用暖色套，气体仪表（机巧新生）用配套的冷色套。 */
+    private final GaugeProductsUi.Style style;
     private IconButton confirmButton;
     private IconButton deleteButton;
 
@@ -116,6 +103,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     public FactoryGaugeProductsScreen(FactoryGaugeProductsMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         this.behaviour = menu.contentHolder;
+        this.style = GaugeProductsUi.styleFor(this.behaviour);
     }
 
     @Override
@@ -181,7 +169,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        graphics.blit(TEXTURE, x, y, PANEL_U, 0, PANEL_WIDTH, PANEL_HEIGHT);
+        graphics.blit(style.container, x, y, PANEL_U, 0, PANEL_WIDTH, PANEL_HEIGHT);
         renderPlayerInventory(graphics, x + 12, y + 166);
     }
 
@@ -208,8 +196,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         renderPanelModel(graphics);
 
         // 上面那条（配方设置）本页未选中，下面那条（产物配置）选中
-        drawTab(graphics, TAB_MAIN_Y, false, MAIN_ICON);
-        drawTab(graphics, TAB_PRODUCT_Y, true, PRODUCT_ICON);
+        drawTab(graphics, TAB_MAIN_Y, false, style.mainIcon);
+        drawTab(graphics, TAB_PRODUCT_Y, true, style.productIcon);
 
         if (isHoveringTab(mouseX, mouseY, TAB_MAIN_Y))
             graphics.renderTooltip(font, Component.translatable(FactoryGaugeProductsMenu.mainTitleKey()), mouseX,
@@ -277,7 +265,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         graphics.flush();
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
-        graphics.blit(EXCLUDED_OVERLAY, x, y, 0, 0, EXCLUDED_OVERLAY_SIZE, EXCLUDED_OVERLAY_SIZE,
+        graphics.blit(style.excludedOverlay, x, y, 0, 0, EXCLUDED_OVERLAY_SIZE, EXCLUDED_OVERLAY_SIZE,
                 EXCLUDED_OVERLAY_SIZE, EXCLUDED_OVERLAY_SIZE);
         RenderSystem.enableDepthTest();
     }
@@ -338,9 +326,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         int tabX = leftPos + TAB_X;
         int y = topPos + tabY;
         if (selected)
-            graphics.blit(TAB_SELECTED, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+            graphics.blit(style.tabSelected, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
         else
-            graphics.blit(TAB, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
+            graphics.blit(style.tab, tabX, y, 0, 0, TAB_WIDTH, TAB_HEIGHT, 26, 26);
         // 图标画在同一张 26x26 画布上，图片本身留了内边距
         graphics.blit(icon, tabX, y, 0, 0, 26, 26, 26, 26);
     }
@@ -361,10 +349,7 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
             return true;
         }
         if (isHoveringTab(mouseX, mouseY, TAB_MAIN_Y)) {
-            if (behaviour != null && minecraft != null) {
-                FactoryPanelBehaviour panel = behaviour;
-                minecraft.setScreen(new FactoryPanelScreen(panel));
-            }
+            GaugeProductsUi.openMainScreen(behaviour);
             return true;
         }
         if (isHoveringTab(mouseX, mouseY, TAB_PRODUCT_Y))
