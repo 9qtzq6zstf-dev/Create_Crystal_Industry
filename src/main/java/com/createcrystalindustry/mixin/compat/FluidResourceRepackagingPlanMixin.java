@@ -30,7 +30,9 @@ public abstract class FluidResourceRepackagingPlanMixin {
     @Unique
     private PackageOrderWithCrafts yunxian$hint;
 
-    @Inject(method = "<init>(ILjava/util/List;)V", at = @At("HEAD"))
+    // 注意：构造器里的 @Inject 若放在 HEAD，位于 super() 之前，处理器必须是 static；
+    // 这里要写实例字段 yunxian$hint，所以放在 RETURN。
+    @Inject(method = "<init>(ILjava/util/List;)V", at = @At("RETURN"))
     private void yunxian$captureHint(int orderId, List<?> inspections, CallbackInfo ci) {
         for (Object inspection : inspections) {
             if (!(CompatReflection.invokeNoArg(inspection, "packageStack") instanceof ItemStack box))

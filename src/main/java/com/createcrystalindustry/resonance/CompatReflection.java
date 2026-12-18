@@ -60,16 +60,22 @@ public final class CompatReflection {
 
     private static Method findMethod(Class<?> type, String name) {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            // 先找接口：有些类声明了引用未安装软依赖类型（如 CC 的 IPeripheral）的
+            // lambda/synthetic 方法，对这个类调 getDeclaredMethod 会枚举全部声明方法并抛
+            // NoClassDefFoundError。接口方法（如 ResourcePackager#owner）本身干净，
+            // 且 Method.invoke 仍会虚拟分派到实现类。
+            Method fromInterface = findMethodInInterfaces(current, name);
+            if (fromInterface != null)
+                return fromInterface;
             try {
                 Method method = current.getDeclaredMethod(name);
                 method.setAccessible(true);
                 return method;
             } catch (NoSuchMethodException ignored) {
-                // keep looking: default methods may live on interfaces
+                // keep walking up
+            } catch (Throwable ignored) {
+                // 类声明中含缺失的可选依赖类型时跳过这个类，继续向上找
             }
-            Method fromInterface = findMethodInInterfaces(current, name);
-            if (fromInterface != null)
-                return fromInterface;
         }
         return null;
     }
@@ -81,6 +87,11 @@ public final class CompatReflection {
                 method.setAccessible(true);
                 return method;
             } catch (NoSuchMethodException ignored) {
+                Method nested = findMethodInInterfaces(iface, name);
+                if (nested != null)
+                    return nested;
+            } catch (Throwable ignored) {
+                // 接口声明同样可能引用缺失的可选依赖类型，跳过继续找嵌套接口
                 Method nested = findMethodInInterfaces(iface, name);
                 if (nested != null)
                     return nested;

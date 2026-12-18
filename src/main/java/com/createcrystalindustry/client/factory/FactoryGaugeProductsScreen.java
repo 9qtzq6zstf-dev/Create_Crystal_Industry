@@ -394,21 +394,46 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private void renderPanelModel(GuiGraphics graphics) {
         if (behaviour == null)
             return;
-        FactoryPanelBlockEntity panelBE = behaviour.panelBE();
-        if (panelBE != null) {
-            ItemStack model = new ItemStack(panelBE.getBlockState().getBlock());
-            if (!model.isEmpty())
-                GuiGameElement.of(model)
-                        .scale(4.0)
-                        .at(0, 0, -200f)
-                        .render(graphics, leftPos + 195, topPos + 115);
-        }
+        ItemStack model = gaugeModelStack();
+        if (!model.isEmpty())
+            GuiGameElement.of(model)
+                    .scale(4.0)
+                    .at(0, 0, -200f)
+                    .render(graphics, leftPos + 195, topPos + 115);
         ItemStack filter = behaviour.getFilter();
-        if (filter != null && !filter.isEmpty())
-            GuiGameElement.of(filter)
-                    .scale(1.625)
-                    .at(0, 0, 100f)
-                    .render(graphics, leftPos + 214, topPos + 128);
+        if (filter != null && !filter.isEmpty()) {
+            // 流体 key 用 fluidlogistics 自带的预览渲染（当方块做 3D 流体渲染），失败再退回 2D 物品
+            if (!FluidGaugePreview.tryRender(graphics, filter, leftPos + 214, topPos + 128))
+                GuiGameElement.of(filter)
+                        .scale(1.625)
+                        .at(0, 0, 100f)
+                        .render(graphics, leftPos + 214, topPos + 128);
+        }
+    }
+
+    /**
+     * 右下角陈列的仪表物品：流体/气体仪表显示各自模组的仪表物品（与它们自己的第一界面一致），
+     * 普通工厂仪表仍显示原版仪表方块。软兼容：对应模组未安装时退回原版仪表方块。
+     */
+    private ItemStack gaugeModelStack() {
+        if (isFluidGauge()) {
+            ItemStack fluidGauge = gaugeItem("fluidlogistics", "fluid_factory_gauge");
+            if (!fluidGauge.isEmpty())
+                return fluidGauge;
+        } else if (GaugeProductsUi.isGasGauge(behaviour)) {
+            ItemStack gasGauge = gaugeItem("createcraftedbeginning", "gas_factory_gauge");
+            if (!gasGauge.isEmpty())
+                return gasGauge;
+        }
+        FactoryPanelBlockEntity panelBE = behaviour.panelBE();
+        return panelBE == null ? ItemStack.EMPTY : new ItemStack(panelBE.getBlockState().getBlock());
+    }
+
+    private static ItemStack gaugeItem(String namespace, String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getOptional(ResourceLocation.fromNamespaceAndPath(namespace, path))
+                .map(ItemStack::new)
+                .orElse(ItemStack.EMPTY);
     }
 
     private void drawTab(GuiGraphics graphics, int tabY, boolean selected, ResourceLocation icon) {

@@ -14,7 +14,10 @@
         "FluidRepackagerBlockEntityMixin",
         "GasRepackagerOutputsMixin",
         "GasPackagerControllerMixin",
-        "GasUnpackagerBlockEntityMixin"
+        "GasUnpackagerBlockEntityMixin",
+        "GasPackagerBlockMixin",
+        "GasUnpackagerBlockMixin",
+        "FluidPackagerBlockMixin"
     ],
     "client": [
         "BreezeCoolerRendererMixin",
