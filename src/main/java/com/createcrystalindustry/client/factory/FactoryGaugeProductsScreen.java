@@ -1,6 +1,5 @@
 package com.createcrystalindustry.client.factory;
 
-
 import net.minecraft.ChatFormatting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
@@ -29,12 +28,16 @@ import org.lwjgl.glfw.GLFW;
 /**
  * 工厂仪表第二界面：右侧 3×4 共 12 个副产物槽，外加玩家背包（点击放入、右键清空，JEI 可拖拽）。
  *
- * <p>箭头后面那个产物格不做成槽：它和第一界面一样只读显示仪表自己声明的产物
- * （{@code getFilter()}，数量用 {@code recipeOutput}），没有点击与 JEI 交互。</p>
+ * <p>
+ * 箭头后面那个产物格不做成槽：它和第一界面一样只读显示仪表自己声明的产物
+ * （{@code getFilter()}，数量用 {@code recipeOutput}），没有点击与 JEI 交互。
+ * </p>
  *
- * <p>底栏两个按钮与贴图对齐：左边是「清空所有配置」（等价 Create 的垃圾桶），右边是「确定」。
+ * <p>
+ * 底栏两个按钮与贴图对齐：左边是「清空所有配置」（等价 Create 的垃圾桶），右边是「确定」。
  * 右侧竖排两条 tab：上面是配方设置（main），下面是产物配置（product），当前页对应的那条用
- * {@code tab_selected} 底图。</p>
+ * {@code tab_selected} 底图。
+ * </p>
  */
 public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<FactoryGaugeProductsMenu> {
 
@@ -59,7 +62,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int CONFIRM_X = 167;
     private static final int CONFIRM_Y = 135;
 
-    /** 左侧 3×3 配方网格的内格起点（贴图格线 48/68/88/108 与 24/44/64/84，减面板原点的 32 得 16/36/56 与 28/48/68）。 */
+    /**
+     * 左侧 3×3 配方网格的内格起点（贴图格线 48/68/88/108 与 24/44/64/84，减面板原点的 32 得 16/36/56 与
+     * 28/48/68）。
+     */
     private static final int ARRANGEMENT_X = 17;
     private static final int ARRANGEMENT_Y = 28;
     private static final int ARRANGEMENT_STEP = 20;
@@ -77,14 +83,55 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int BIG_PRODUCT_X = 165;
     private static final int BIG_PRODUCT_Y = 24;
 
+    // ==================== 流体仪表局部贴图模板 ====================
+    /**
+     * fluidlogistics 流体仪表 GUI 贴图（256x）
+     * 路径：assets/fluidlogistics/textures/gui/fluid_factory_gauge/factory_gauge.png
+     */
+    private static final ResourceLocation FLUID_GAUGE_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+            "fluidlogistics", "textures/gui/fluid_factory_gauge/factory_gauge.png");
+
+    /**
+     * 【位置调整模板】绘制起点相对窗口左上角 (leftPos, topPos) 的偏移：
+     * - 改大 X：向右移；改小 X：向左移
+     * - 改大 Y：向下移；改小 Y：向上移
+     */
+    private static final int FLUID_GAUGE_OFFSET_X = -15;
+    private static final int FLUID_GAUGE_OFFSET_Y = 0;
+
+    /**
+     * 【裁切调整模板】源图中的裁切区域：从 (17, 0) 到 (238, 15)。
+     * 注意 blit 的宽高为像素跨度：
+     * - 左闭右开/上闭下开：宽 = 238 - 17 = 221，高 = 15 - 0 = 15
+     * - 如需包含最右/最下边界像素：宽 = 222，高 = 16
+     */
+    private static final int FLUID_GAUGE_SRC_U = 17;
+    private static final int FLUID_GAUGE_SRC_V = 0;
+    private static final int FLUID_GAUGE_SRC_WIDTH = 238 - 17; // 221，如需包含边界改成 222
+    private static final int FLUID_GAUGE_SRC_HEIGHT = 16; // 15，如需包含边界改成 16
+
+    /** 【源图尺寸模板】贴图总宽高（当前为 256x256）；若原图高度不是 256 请同步修改 */
+    private static final int FLUID_GAUGE_TEX_WIDTH = 256;
+    private static final int FLUID_GAUGE_TEX_HEIGHT = 256;
+
+    /**
+     * 【缩放调整模板】如果 1:1 绘制尺寸不合适，可以修改缩放倍率（1.0F 为原尺寸）。
+     * 例如缩小一半改成 0.5F，放大两倍改成 2.0F。
+     */
+    private static final float FLUID_GAUGE_SCALE_X = 1.0F;
+    private static final float FLUID_GAUGE_SCALE_Y = 1.0F;
+    // ===============================================================
+
     private final FactoryPanelBehaviour behaviour;
     /** 按仪表类型选贴图：流体仪表沿用暖色套，气体仪表（机巧新生）用配套的冷色套。 */
     private final GaugeProductsUi.Style style;
     private IconButton confirmButton;
     private IconButton deleteButton;
 
-    /** 打开第二界面时鼠标会被 MC 拽回屏幕中心（{@code MouseHandler#releaseMouse} 用旧的 xpos/ypos），
-     *  这里记住点 tab 那一刻的物理像素坐标，{@code init()} 里再放回去。 */
+    /**
+     * 打开第二界面时鼠标会被 MC 拽回屏幕中心（{@code MouseHandler#releaseMouse} 用旧的 xpos/ypos），
+     * 这里记住点 tab 那一刻的物理像素坐标，{@code init()} 里再放回去。
+     */
     private static double pendingCursorX;
     private static double pendingCursorY;
     private static boolean pendingCursorValid;
@@ -170,7 +217,48 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         int x = leftPos;
         int y = topPos;
         graphics.blit(style.container, x, y, PANEL_U, 0, PANEL_WIDTH, PANEL_HEIGHT);
+
+        // 流体仪表专属叠加贴图（在底图之后、背包与物品之前绘制）
+        renderFluidGaugeBanner(graphics);
+
         renderPlayerInventory(graphics, x + 12, y + 166);
+    }
+
+    /**
+     * 是否为 fluidlogistics 的流体仪表（排除普通工厂仪表和气体仪表）。
+     */
+    private boolean isFluidGauge() {
+        return GaugeProductsUi.isFluidGauge(behaviour);
+    }
+
+    /**
+     * 绘制 fluidlogistics 流体仪表局部贴图。
+     * <p>
+     * 位置与尺寸调整模板：
+     * 1. 位置：修改 {@link #FLUID_GAUGE_OFFSET_X} / {@link #FLUID_GAUGE_OFFSET_Y}
+     * 2. 裁切范围：修改 {@link #FLUID_GAUGE_SRC_U} / {@link #FLUID_GAUGE_SRC_V} / WIDTH /
+     * HEIGHT
+     * 3. 源图总尺寸：修改 {@link #FLUID_GAUGE_TEX_WIDTH} / {@link #FLUID_GAUGE_TEX_HEIGHT}
+     * 4. 缩放：修改 {@link #FLUID_GAUGE_SCALE_X} / {@link #FLUID_GAUGE_SCALE_Y}
+     */
+    private void renderFluidGaugeBanner(GuiGraphics graphics) {
+        if (!isFluidGauge())
+            return;
+
+        int drawX = leftPos + FLUID_GAUGE_OFFSET_X;
+        int drawY = topPos + FLUID_GAUGE_OFFSET_Y;
+
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(drawX, drawY, 0);
+        pose.scale(FLUID_GAUGE_SCALE_X, FLUID_GAUGE_SCALE_Y, 1.0F);
+        graphics.blit(
+                FLUID_GAUGE_TEXTURE,
+                0, 0,
+                FLUID_GAUGE_SRC_U, FLUID_GAUGE_SRC_V,
+                FLUID_GAUGE_SRC_WIDTH, FLUID_GAUGE_SRC_HEIGHT,
+                FLUID_GAUGE_TEX_WIDTH, FLUID_GAUGE_TEX_HEIGHT);
+        pose.popPose();
     }
 
     @Override
@@ -298,7 +386,8 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         boolean included = !config.yunxian$isDeclaredProductIncluded();
         config.yunxian$setDeclaredProductIncluded(included);
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                new com.createcrystalindustry.network.SetGaugeDeclaredProductPayload(behaviour.getPanelPosition(), included));
+                new com.createcrystalindustry.network.SetGaugeDeclaredProductPayload(behaviour.getPanelPosition(),
+                        included));
     }
 
     /** 右下角的工作元件模型 + 其上的过滤物，位置与 Create 的仪表界面一致（它先 translate 了 60）。 */
