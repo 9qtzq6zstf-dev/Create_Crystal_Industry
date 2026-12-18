@@ -423,7 +423,10 @@ public final class BuddingFamilies {
      * 经验母岩：晶簇掉机械动力的经验颗粒。
      * <p>
      * 「发光」直接照荧石母岩那一档：各级芽 3 / 7 / 11，晶簇与母岩 15，所以整条晶簇在暗处也能自己照亮。
-     * 生长规则与普通母岩一致（不需要水、不需要能量），不参与自然生成。
+     * 生长规则与普通母岩一致（不需要水、不需要能量）。它会出现在远古城市的建筑结构里
+     * （{@code create_crystal_industry:experience_budding_plot}），由配置项
+     * {@code worldgen.generate_experience} 开关；没有独立的 placed_feature，JEI 的来源说明写在
+     * {@code origin.experience} 语言键里。
      * <p>
      * 侵染照粗矿母岩那一套：附近的石头与深板岩会变成经验矿石（{@link ModBlocks#EXPERIENCE_ORE} 与
      * {@link ModBlocks#DEEPSLATE_EXPERIENCE_ORE}），另一条规则把经验块同化成母岩，与矿石家族一致。
@@ -440,7 +443,7 @@ public final class BuddingFamilies {
         Appearance appearance = new Appearance(GLOWSTONE_BUD_LIGHT, GLOWSTONE_CLUSTER_LIGHT, null,
                 BlockEntityKind.SHARED_GROWTH, GLOWSTONE_BUDDING_LIGHT, null, null,
                 List.of(ModBlocks.EXPERIENCE_ORE, ModBlocks.DEEPSLATE_EXPERIENCE_ORE), Particles.EXPERIENCE);
-        return register(new BuddingFamily("experience", BuddingModel.CUBE_ALL, ToolTier.IRON, false, null, false,
+        return register(new BuddingFamily("experience", BuddingModel.CUBE_ALL, ToolTier.IRON, true, null, false,
                 () -> externalBlock("create:experience_block"), PLAIN_GROWTH, appearance));
     }
 

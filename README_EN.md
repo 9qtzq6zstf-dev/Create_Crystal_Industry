@@ -212,6 +212,7 @@ Each budding block generates at the depth of its corresponding ore, usually embe
 | Glowstone | Nether | At natural glowstone blobs | Replaces the lowest block of a glowstone blob, at a chance set by `worldgen.glowstoneBuddingChance` (default 0.1); `worldgen.glowstoneGenerateBuds` and related keys control the buds that come with it |
 | Echo | Overworld | −64 – 0 | Deep Dark, generated inside Sculk |
 | Flammable Ice | Overworld | Below the deep-ocean seafloor | Structure, 1-in-256 per chunk (`worldgen.flammableIceChance`), with soul sand scattered around it (`worldgen.soulSandGenerate`) |
+| Experience | Overworld | — | Ancient city structures (`worldgen.generate_experience` toggles it) |
 | Rose Quartz | — | — | Does not generate naturally |
 | Fluix | — | — | Does not generate naturally |
 

@@ -214,6 +214,7 @@
 | 荧石 | 下界 | 天然荧石团处 | 替换荧石团最低一块，概率由 `worldgen.glowstoneBuddingChance` 决定（默认 0.1）；可另配 `worldgen.glowstoneGenerateBuds` 等项控制附带的芽 |
 | 回响 | 主世界 | −64 – 0 | 深暗之域，生成于幽匿之中 |
 | 可燃冰 | 主世界 | 深海海床之下 | 结构，每区块 1/256（`worldgen.flammableIceChance`），周围可散布灵魂沙（`worldgen.soulSandGenerate`） |
+| 经验 | 主世界 | — | 远古城市的建筑结构（`worldgen.generate_experience` 可开关） |
 | 玫瑰石英 | — | — | 不自然生成 |
 | 福鲁伊克斯 | — | — | 不自然生成 |
 

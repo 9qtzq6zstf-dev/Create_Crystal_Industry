@@ -24,7 +24,9 @@
         "PackagerBlockEntityUnwrapMixin",
         "PackagerBlockUseItemOnMixin",
         "PackageRepackageHelperMixin",
-        "FactoryPanelBehaviourMixin"
+        "FactoryPanelBehaviourMixin",
+        "SinglePoolElementAccessor",
+        "StructureTemplatePoolMixin"
     ],
     "client": [
         "LevelChunkMixin",

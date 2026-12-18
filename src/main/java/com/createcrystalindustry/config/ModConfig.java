@@ -67,6 +67,9 @@ public final class ModConfig {
         /** 经验矿石的生成开关在 {@link #enabled} 里用的键（它不是母岩家族，id 与 TOML 键也不同） */
         public static final String EXPERIENCE_ORE_GATE = "experience_ore";
 
+        /** 经验母岩家族在 {@link #enabled} 里用的键（对应 TOML 的 worldgen.generate_experience） */
+        public static final String EXPERIENCE_BUDDING_GATE = "experience";
+
         /** 经验矿石的世界生成开关：主世界石头/深板岩里的矿脉 */
         public static final ModConfigSpec.BooleanValue GENERATE_EXPERIENCE_ORE = BUILDER
                 .comment("Whether experience ore generates in the overworld.")

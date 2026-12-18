@@ -32,6 +32,7 @@ section at the top.
 - Create's Re-packager, Fluid Logistics' fluid re-packager and Create Crafted Beginning's gas re-packager no longer drop the product information carried by packages they unpack and repack; when these mods (as well as the fluid and gas packagers and unpackagers this mod hooks) unpack a package with product information, a Resonance Link Station attached next to them flashes and refreshes its whitelist too.
 - In this mod's creative page, functional blocks and devices come first; budding blocks (whole families) and the flammable-ice building set are moved to the end.
 - Removing a link station now rebuilds display links attached to the network's blocks on the spot, so its rows vanish immediately - even on display links that are redstone-powered.
+- Budding Experience's natural generation can now be toggled in the config file (`worldgen.generate_experience`), and its JEI generation info notes that it generates in ancient city structures.
 
 ### Fixed
 
