@@ -1,9 +1,7 @@
 package com.createcrystalindustry.client.deco;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.createcrystalindustry.Yunxian;
 import com.createcrystalindustry.block.SmartTemperatureChamberBlock;
@@ -60,7 +58,8 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  *
  * <h2>纯客户端</h2>
  * 整个类只在客户端加载（入口见 {@code ModRenderers}，而它自己由 {@code FMLEnvironment.dist.isClient()}
- * 把门）。方块状态里<b>没有</b>任何连接位，邻居关系是渲染时现查的，不落盘、不影响存档。
+ * 把门）。连接关系取自方块状态里的 {@link SmartTemperatureChamberBlock#CONNECTIONS}，
+ * 由服务端维护并随状态同步；渲染时只按这些位找直边邻居，不再自己扫世界里的分组。
  */
 public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
 
@@ -145,14 +144,10 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
         // 连接关系读方块状态里的那六位（见 SmartTemperatureChamberBlock#CONNECTIONS），
         // 拼网格这一步因此不再碰方块实体：状态是随方块更新一起到的，不会出现
         // "模型先画、数据后到"这种要靠再碰一下方块才补上的时间差。
-        // 行为对象只活这一次调用，成员表就挂在它身上
+        // 行为对象只活这一次调用，当前格的连接位就带在它身上
         // （模型是单例、被所有坐标共用，所以不能把这种"这一次的位置相关"状态存成字段）
         int mask = state.getValue(SmartTemperatureChamberBlock.CONNECTIONS);
-        // 连接位为 0 有两种来历：这一格本来就孤立，或者（老存档、思索场景）还没被服务端补过。
-        // 后一种退回按世界现算，画面不至于在补上之前整片断开。
-        ConnectedTextureBehaviour context = mask == 0
-                ? new GroupAwareBehaviour(Set.copyOf(SmartTemperatureChamberBlock.groupAt(world, pos)))
-                : new GroupAwareBehaviour(membersOf(pos, mask));
+        ConnectedTextureBehaviour context = new MaskBehaviour(mask);
 
         int packed = 0;
         for (Direction face : Direction.values()) {
@@ -175,40 +170,31 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
     }
 
     /**
-     * 把状态里的连接位翻成"这一格 + 连着的邻居"。CT 只会问一个方块之内的直边邻居，
-     * 所以这里只需要六条直边，不用担心组的另一头在哪。
-     */
-    private static Set<BlockPos> membersOf(BlockPos pos, int mask) {
-        Set<BlockPos> members = new HashSet<>();
-        members.add(pos);
-        for (Direction dir : Direction.values()) {
-            if ((mask & 1 << dir.get3DDataValue()) != 0) {
-                members.add(pos.relative(dir));
-            }
-        }
-        return members;
-    }
-
-    /**
-     * 只认同组邻居：共享容量的那几台之间才连成一片，拿它当"这几台确实算一组"的视觉凭证。
+     * 只认连接位指向的直边邻居。
      * <p>
-     * 成员表来自方块状态里的连接位（{@link SmartTemperatureChamberBlock#CONNECTIONS}），
-     * 由服务端在结构变化时整组重写；渲染这一步已与方块实体无关。
+     * CT 只会问一个方块范围内的直边邻居（顶面 {@code RECTANGLE} 也是四条直边），
+     * 所以直接对照当前格的连接位（{@link SmartTemperatureChamberBlock#CONNECTIONS}）即可：
+     * 没记到这一位上的邻居，不管世界里实际怎么分组都不算相连。
      * 其余判定（是不是同一种方块、有没有被挡住）仍旧交给父类，那是 Create 那套的既有行为。
      */
-    private static class GroupAwareBehaviour extends HorizontalCTBehaviour {
+    private static class MaskBehaviour extends HorizontalCTBehaviour {
 
-        private final Set<BlockPos> members;
+        private final int mask;
 
-        private GroupAwareBehaviour(Set<BlockPos> members) {
+        private MaskBehaviour(int mask) {
             super(SIDE);
-            this.members = members;
+            this.mask = mask;
         }
 
         @Override
         public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter reader, BlockPos pos,
                                   BlockPos otherPos, Direction face) {
-            return members.contains(otherPos) && super.connectsTo(state, other, reader, pos, otherPos, face);
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                if ((mask & (1 << dir.get3DDataValue())) != 0 && pos.relative(dir).equals(otherPos)) {
+                    return super.connectsTo(state, other, reader, pos, otherPos, face);
+                }
+            }
+            return false;
         }
     }
 

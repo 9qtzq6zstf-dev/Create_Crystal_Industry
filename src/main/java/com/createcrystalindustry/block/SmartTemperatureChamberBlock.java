@@ -179,18 +179,18 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
     }
 
     /**
-     * 一整片连通块最多几格。超过就<b>整块都不共享</b>，每台退回只管自己那一桶。
+     * 一组最多几格。超过就<b>整组都不共享</b>，每台退回只管自己那一桶。
      * <p>
      * 取 256 = 一整块 <b>16x16</b>：摆满 16x16 照样共享（正好卡在线上，不再往上放），
      * 再大就退回各自为政。上限之所以存在，是因为一组的代价随台数走：
-     * 每一台都要独立算出"自己属于哪个矩形"（见 {@link #groupAt}，要在整块连通域上反复切矩形），
+     * 每一台都要独立找出自己所在的组（见 {@link #groupAt}），
      * 每 tick 还要把整组成员扫一遍把燃料加总（见 {@code SmartTemperatureChamberBlockEntity}），
      * 摆满 256 台时这份加总是 O(台数²)。
      */
     public static final int MAX_COMPONENT_CELLS = 256;
 
     /**
-     * 外接矩形的面积上限：给切矩形的算法兜底，也挡住"稀疏的一大片"
+     * 外接矩形的面积上限：给老存档兜底的切矩形算法兜底，也挡住"稀疏的一大片"
      * （256 格散在一张 256x256 的网里，每一台都要在那张网上切矩形）。
      * 16x16 正好是 256，所以摆满一整块 16x16 仍在这条线以内。
      */
@@ -199,57 +199,66 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
     /**
      * 从 {@code origin} 出发，算出它属于哪一组。
      * <p>
-     * <b>分组是记下来的，不是现算的</b>：每台温控室的方块实体里存着一个"组锚点"，
-     * 同一组各格记的值相同。放下时新格子只把自己<b>并进一块已经存在的矩形</b>
-     * （判据："加进这一格之后那一块仍然是矩形"，见 {@link #assignGroupOnPlace}），
-     * 已经连好的那几块因此谁也拆不开——新格子要么只是把某一块撑大，要么自成一格。
+     * <b>分组就记在方块状态的连接位里</b>（{@link #CONNECTIONS}）：每一步只沿双方互相记着
+     * 的那条边洪泛。放下与拆掉时按矩形整组改写这些位（见 {@link #assignGroupOnPlace} 与
+     * {@link #regroupAfterRemoval}），因此同一组一定是一个完整的矩形，相邻但分属两组的
+     * 矩形之间一位也没有。连接材质也读这同一份状态，视觉与共享容量不会再各算各的。
      * <p>
-     * 兜底：<b>这一格自己</b>还没拿到锚点时（老存档第一次进来、客户端这块还没同步到、
-     * 思索世界的方块实体不走 {@code onLoad}），退回 {@link #canonicalGroup} 那套纯函数切法
-     * （标准朝向 + 整行/整列长矩形），拿它当临时画面。
-     * <p>
-     * 反过来，自己锚点齐全、只是某个<b>邻居</b>的锚点还在路上时，绝不做整片重切——只把那几格
-     * 暂时当作谁都连不上。整片重切会把已经连好的几台重新切开，那是"新放一台抢走一格"的成因。
-     * <p>
-     * 之所以不要求"整片就是一个矩形"：3x3 缺一个角这种很常见的摆法，外接矩形没填满，
-     * 一刀切判否会让八台一台都不共享；切出它里面那块矩形才是玩家期待的。
-     * <p>
-     * 垂直方向不算（上下叠着的不共享）；判定不成立或超上限时<b>只返回 {@code origin} 自己</b>，
+     * 垂直方向不算（上下叠着的不共享）；不是矩形或超过上限时只返回 {@code origin} 自己，
      * 所以调用方拿到的列表一定可以直接用：容量 = 长度 × 单台容量，燃料 = 各格之和。
-     * <p>
-     * <b>方块实体与客户端的连接材质共用这一个方法</b>，两边必须得出同样的结果——
-     * 连接纹理只在共享容量的那几台之间才画，靠的就是"同一个判据"。判据就是上面那个锚点，
-     * 所以这里要读方块实体（{@link BlockGetter} 本来就带 {@code getBlockEntity}）。
      */
     public static List<BlockPos> groupAt(BlockGetter level, BlockPos origin) {
         List<BlockPos> solo = List.of(origin);
-        if (level == null) {
+        if (level == null || !(level.getBlockState(origin).getBlock() instanceof SmartTemperatureChamberBlock)) {
             return solo;
         }
-        Component component = componentAt(level, origin);
-        if (component == null) {
+        List<BlockPos> group = connectedGroup(level, origin);
+        if (group.size() > MAX_COMPONENT_CELLS || !isFullRectangle(group)) {
             return solo;
         }
+        return group;
+    }
 
-        BlockPos mine = anchorAt(level, origin);
-        if (mine == null) {
-            // 只有"这一格自己还没拿到锚点"才回退纯函数切法——此时这片连通域在客户端等于还没分组，
-            // 拿纯函数切出来的形状当临时画面是对的。反过来（自己锚点齐全、只是邻居没到位）绝不回退。
-            return canonicalGroup(component, origin);
-        }
+    /**
+     * 只沿连接位走，收出与 {@code from} 互相连接的那一组。垂直位永远不参与。
+     * <p>
+     * 每条边都要求两端互相记着：这样万一存档里出现只写了一半的边，也不会把旁边的格子拖进来。
+     */
+    private static List<BlockPos> connectedGroup(BlockGetter level, BlockPos from) {
         List<BlockPos> group = new ArrayList<>();
-        for (BlockPos member : component.members()) {
-            BlockPos anchor = anchorAt(level, member);
-            if (anchor == null) {
-                // 这一格的锚点还没送来（同步包在路上）：它暂时谁也不连，下一帧就会自己好。
-                // 绝不能在这里退回整片重切——那会把已经连好的几台重新切开，正是"新放一台抢走一格"的成因。
+        Set<BlockPos> seen = new HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        seen.add(from);
+        queue.add(from);
+        while (!queue.isEmpty()) {
+            BlockPos current = queue.poll();
+            group.add(current);
+            BlockState state = level.getBlockState(current);
+            if (!(state.getBlock() instanceof SmartTemperatureChamberBlock)) {
                 continue;
             }
-            if (anchor.equals(mine)) {
-                group.add(member);
+            int mask = state.getValue(CONNECTIONS);
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                if ((mask & (1 << dir.get3DDataValue())) == 0) {
+                    continue;
+                }
+                BlockPos next = current.relative(dir);
+                if (seen.contains(next)) {
+                    continue;
+                }
+                BlockState nextState = level.getBlockState(next);
+                if (!(nextState.getBlock() instanceof SmartTemperatureChamberBlock)) {
+                    continue;
+                }
+                int back = 1 << dir.getOpposite().get3DDataValue();
+                if ((nextState.getValue(CONNECTIONS) & back) == 0) {
+                    continue;
+                }
+                seen.add(next);
+                queue.add(next);
             }
         }
-        return group.isEmpty() ? solo : group;
+        return group;
     }
 
     /**
@@ -352,7 +361,7 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
         return new Component(members, minX, maxX, minZ, maxZ);
     }
 
-    /** 把一堆格子包成"一片"（外接矩形自己算）。拆掉一格后重切时用，调用方保证它们本来就连通 */
+    /** 把一堆格子包成"一片"（外接矩形自己算）。拆掉一格后重切、旧非矩形组切分时用 */
     private static Component componentOf(List<BlockPos> cells) {
         int minX = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
@@ -379,15 +388,15 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
         }
     }
 
-    /** 这一格的组锚点；不是温控室、或它的方块实体还没到位时为 {@code null} */
+    /** 老存档方块实体里留下的分组锚点，只在补连接位时读一次；新存档不再写它 */
     @Nullable
-    private static BlockPos anchorAt(BlockGetter level, BlockPos pos) {
+    private static BlockPos legacyAnchorAt(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof SmartTemperatureChamberBlockEntity chamber
-                ? chamber.groupAnchor()
+                ? chamber.legacyAnchor()
                 : null;
     }
 
-    /** 一组的"标准锚点"：最小 x、其次最小 z 的那一格。补分组（老存档、拆后重切）用它，两端算出来一致 */
+    /** 一组的"标准代表"：最小 x、其次最小 z 的那一格；邻组去重时用它 */
     public static BlockPos anchorOf(List<BlockPos> group) {
         BlockPos best = group.get(0);
         for (BlockPos pos : group) {
@@ -398,11 +407,8 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
         return best;
     }
 
-    /**
-     * 从 {@code from} 出发，把同一片连通域里锚点等于 {@code anchor} 的那些格子收出来。
-     * 一组按定义就是一个矩形，所以这就是"那一组的全部格子"。
-     */
-    private static List<BlockPos> groupOf(BlockGetter level, BlockPos from, BlockPos anchor) {
+    /** 老存档补分组用：沿同锚点的格子洪泛，收出旧版本记下的那一组 */
+    private static List<BlockPos> legacyGroupOf(BlockGetter level, BlockPos from, BlockPos anchor) {
         List<BlockPos> group = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         Deque<BlockPos> queue = new ArrayDeque<>();
@@ -413,7 +419,7 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
             group.add(current);
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos next = current.relative(dir);
-                if (seen.add(next) && anchor.equals(anchorAt(level, next))) {
+                if (seen.add(next) && anchor.equals(legacyAnchorAt(level, next))) {
                     queue.add(next);
                 }
             }
@@ -454,17 +460,6 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
     }
 
     /**
-     * 把某一格的组锚点写进方块实体。它就活在服务端：分组、燃料合计、存盘都要它，
-     * 渲染不看它（连接材质读的是方块状态里的 {@link #CONNECTIONS}）。
-     */
-    private static void setAnchor(Level level, BlockPos pos, BlockPos anchor) {
-        if (level.getBlockEntity(pos) instanceof SmartTemperatureChamberBlockEntity chamber) {
-            chamber.setGroupAnchor(anchor);
-            chamber.dropGroupCache();
-        }
-    }
-
-    /**
      * 把整组的连接位重算一遍、写进各自的方块状态。
      * <p>
      * 任何一格并入或拆出，同组每一台的连法都可能变，所以整组都过一遍——只刷紧挨着的那几台不够：
@@ -486,6 +481,10 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
             if (state.getValue(CONNECTIONS) != mask) {
                 level.setBlock(member, state.setValue(CONNECTIONS, mask), Block.UPDATE_ALL);
             }
+            // 连接位没变的格子也可能因为组变大/变小而过期（例如一块矩形被整体撑大）
+            if (level.getBlockEntity(member) instanceof SmartTemperatureChamberBlockEntity chamber) {
+                chamber.dropGroupCache();
+            }
         }
     }
 
@@ -501,166 +500,136 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
     }
 
     /**
-     * 补一次连接位。老存档里这一位是这次才加上的，载入时取默认值 0，看起来像"哪都不连"。
+     * 老存档补一次连接位。老版本把分组记在方块实体的锚点上，这一位可能还是默认值 0；
      * 由方块实体在载入后的第一 tick 调一次（那时邻居都已就绪）。
+     * <p>
+     * 有旧锚点就按旧锚点收组，并只认完整矩形；没有旧锚点才退回纯函数切法。
+     * 已经有连接位（新版本存档）的格子不动，免得补一次把玩家现成的分组改了。
      */
-    public static void syncConnections(Level level, BlockPos pos) {
-        if (!level.isClientSide) {
-            applyConnections(level, groupAt(level, pos));
+    public static void migrateConnections(Level level, BlockPos pos, @Nullable BlockPos legacyAnchor) {
+        if (level.isClientSide) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof SmartTemperatureChamberBlock)
+                || state.getValue(CONNECTIONS) != 0) {
+            return;
+        }
+        if (legacyAnchor == null) {
+            // 更老的存档可能没记锚点：沿用旧版的纯函数切法兜底
+            applyConnections(level, canonicalGroup(level, pos));
+            return;
+        }
+        List<BlockPos> legacy = legacyGroupOf(level, pos, legacyAnchor);
+        if (legacy.size() > MAX_COMPONENT_CELLS) {
+            return;
+        }
+        if (isFullRectangle(legacy)) {
+            applyConnections(level, legacy);
+            return;
+        }
+        // 旧分组不是矩形：只在这组自己的格子里重切成矩形，不碰旁边别的组
+        for (List<BlockPos> piece : canonicalPieces(componentOf(legacy))) {
+            if (piece.size() <= MAX_COMPONENT_CELLS) {
+                applyConnections(level, piece);
+            }
         }
     }
 
     /**
-     * 放下这一格时定它归哪一组。两条规矩，都是为了<b>已经连好的那几块谁也拆不开</b>：
-     * <ol>
-     *   <li><b>不许吃别人内部的格子</b>：并进某一块之前先看这一格是不是<b>别的</b>块的"关键格"
-     *       （拿掉它就散成两块，见 {@link #isArticulation}）。是就整块跳过。这一条最隐蔽——
-     *       "新格子并进 A 块"看着只动了 A，但它落点若正好在 B 块内部，B 当场裂成两半；
-     *       两条 1x3 十字相交正是这种情形（中间那格属于竖的那条，横的那条想把它拉过去，
-     *       竖的那条就断成两截）。宁可自成一格，也不拆别人的。</li>
-     *   <li><b>只并"整块"，不并"半块"</b>：候选只有两种——并进四邻里的<b>某一块</b>，
-     *       或把四邻里那几块<b>整体</b>并进来。整体并进来要求并完之后正好是一个矩形，
-     *       也就是新形成的结构把已有的那几块完整包住了；这就是判据里"除非新形成的结构
-     *       包含了已有的连接"那半句。剔掉"并两块中的一部分"那种可能，才不会把原有归属改花。</li>
-     * </ol>
-     * 每个候选都还要过 {@link #isFullRectangle}（并完必须正好摆满一个矩形，没有缺角）。
-     * 通过的在其中取<b>最大</b>的那一个——于是"两块都能并"时优先接最长的那条；
-     * 都不通过就<b>自成一格</b>，已有分组一格不动。
+     * 放下这一格时定它归哪一组，规矩只有一条：<b>已经连好的那几块必须整块保留</b>。
+     * <p>
+     * 四邻各自沿连接位找出所在的整块；收集好这些邻组后，枚举它们的所有<b>非空子集</b>，
+     * 看"这一格 + 子集里的整块"是否正好摆满一个矩形（{@link #isFullRectangle}），
+     * 并且不超过 {@link #MAX_COMPONENT_CELLS}。只并入整块，不会从某个邻组里拉走半块，
+     * 所以已有矩形不会被拆散；没被选中的邻组一格不动。
+     * <p>
+     * 通过的子集里取总格数最大的；格数相同按枚举顺序，优先少并几块（单块先于多块）。
+     * 都不通过就让新格子自成一格，已有分组同样一格不动。
      */
     private static void assignGroupOnPlace(Level level, BlockPos pos) {
         List<List<BlockPos>> neighbours = new ArrayList<>(4);
-        List<BlockPos> anchors = new ArrayList<>(4);
+        Set<BlockPos> seen = new HashSet<>();
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos side = pos.relative(dir);
-            BlockPos anchor = anchorAt(level, side);
-            if (anchor == null) {
+            if (!(level.getBlockState(side).getBlock() instanceof SmartTemperatureChamberBlock)) {
                 continue;
             }
-            List<BlockPos> group = groupOf(level, side, anchor);
-            boolean known = false;
-            for (List<BlockPos> seen : neighbours) {
-                if (seen.equals(group)) {
-                    known = true;
-                    break;
-                }
+            List<BlockPos> group = connectedGroup(level, side);
+            // 旧存档里没走完迁移就又被放下新格子的情况：不完整的形状不并，保持原样
+            if (group.size() > MAX_COMPONENT_CELLS || !isFullRectangle(group)) {
+                continue;
             }
-            if (!known) {
+            if (seen.add(anchorOf(group))) {
                 neighbours.add(group);
-                anchors.add(anchor);
             }
         }
 
         List<BlockPos> best = null;
-        BlockPos bestAnchor = null;
-
-        // 候选一：并进四邻里单独某一块
-        for (int i = 0; i < neighbours.size(); i++) {
-            List<BlockPos> combined = new ArrayList<>(neighbours.get(i));
-            combined.add(pos);
-            if (isFullRectangle(combined) && (best == null || combined.size() > best.size())) {
-                best = combined;
-                bestAnchor = anchors.get(i);
-            }
-        }
-
-        // 候选二：把四邻里那几块整体并进来。只有"包住了它们"（并完是个满矩形）才成立，
-        // 这正是"新形成的结构包含了已有的连接"；四邻只有一块时与候选一重合，不必重复试
-        if (neighbours.size() > 1) {
-            List<BlockPos> union = new ArrayList<>();
-            union.add(pos);
-            for (List<BlockPos> group : neighbours) {
-                union.addAll(group);
-            }
-            if (isFullRectangle(union) && !breaksNeighbourGroup(pos, neighbours)) {
-                if (best == null || union.size() > best.size()) {
-                    best = union;
-                    bestAnchor = anchors.get(0);
-                }
-            }
-        }
-
-        if (best == null) {
-            setAnchor(level, pos, pos);
-            return;
-        }
-        for (BlockPos cell : best) {
-            setAnchor(level, cell, bestAnchor);
-        }
-    }
-
-    /**
-     * 这一格并进来会不会把四邻里某一块拆散。
-     * <p>
-     * 只看"这一格少掉之后那一块还连不连通"：一块里只要有一格被拿走之后就够不着同块的其余格子，
-     * 那就是把它切成两半。上面两条规矩共用这一个判据。
-     */
-    private static boolean breaksNeighbourGroup(BlockPos pos, List<List<BlockPos>> neighbours) {
-        for (List<BlockPos> group : neighbours) {
-            if (group.size() > 1 && group.contains(pos) && isArticulation(group, pos)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * {@code cell} 是不是 {@code group} 里的"关键格"：把它拿掉之后，这一组会断成不止一块。
-     * <p>
-     * 从这一组里任意一个剩下的格子洪泛一遍，看能不能走到其余所有格子。一组本来就是一个矩形，
-     * 所以除了"从内部拿走一格"，其余任何一格拿掉都还是连通的（角、边都只是让矩形变小）。
-     */
-    private static boolean isArticulation(List<BlockPos> group, BlockPos cell) {
-        List<BlockPos> rest = new ArrayList<>(group.size());
-        for (BlockPos member : group) {
-            if (!member.equals(cell)) {
-                rest.add(member);
-            }
-        }
-        if (rest.isEmpty()) {
-            return false;
-        }
-        // 同一组必在同一个 Y 上（分组不看垂直方向），所以平面内的四向就够
-        Set<BlockPos> reachable = new HashSet<>();
-        Deque<BlockPos> queue = new ArrayDeque<>();
-        reachable.add(rest.get(0));
-        queue.add(rest.get(0));
-        while (!queue.isEmpty()) {
-            BlockPos current = queue.poll();
-            for (Direction dir : Direction.Plane.HORIZONTAL) {
-                BlockPos next = current.relative(dir);
-                // 只走本来就在这一组里的格子（用集合查，不看洪泛到没到过）
-                if (!rest.contains(next) || !reachable.add(next)) {
+        int count = neighbours.size();
+        // 按并进来的块数从小到大枚举，于是同样大小时先遇到单块，再遇到多块
+        for (int selected = 1; selected <= count; selected++) {
+            for (int subset = 1; subset < (1 << count); subset++) {
+                if (Integer.bitCount(subset) != selected) {
                     continue;
                 }
-                queue.add(next);
+                int size = 1;
+                for (int i = 0; i < count; i++) {
+                    if ((subset & (1 << i)) != 0) {
+                        size += neighbours.get(i).size();
+                    }
+                }
+                if (size > MAX_COMPONENT_CELLS) {
+                    continue;
+                }
+                List<BlockPos> combined = new ArrayList<>(size);
+                combined.add(pos);
+                for (int i = 0; i < count; i++) {
+                    if ((subset & (1 << i)) != 0) {
+                        combined.addAll(neighbours.get(i));
+                    }
+                }
+                if (!isFullRectangle(combined)) {
+                    continue;
+                }
+                if (best == null || combined.size() > best.size()) {
+                    best = combined;
+                }
             }
         }
-        return reachable.size() != rest.size();
+
+        if (best != null) {
+            // 连接位写完，新格子的方块实体也会在这次 setBlock 里建立；分组不再依赖方块实体
+            applyConnections(level, best);
+        }
     }
 
     /**
      * 拆掉一格之后善后：它原来那一组剩下的格子不再是一个矩形，所以只把<b>那一组</b>重切一次
-     * （用纯函数那套），其余各组原样不动。切完给每一片重新定锚点（取该片最小 x/z 的那一格）。
+     * （用纯函数那套），其余各组原样不动。
      * <p>
      * 连接位必须<b>按片</b>重刷：拿整片残余一起去算，等于告诉渲染"这几格互相都连着"，
      * 拆出一个洞之后就会画出 L 形、C 形、圆环，而温控室只认矩形。所以这里是一片一片地刷。
      * <p>
-     * 残余是从四邻找出来的：邻居里同锚点的那些格，就是这一组去掉 {@code pos} 之后剩下的
-     * ——方块这时已经被拆掉了，扫连通域不会再包含它。
+     * 残余只从被拆那一格记录过的连接方向找：连接位指向的邻居才和它同组，
+     * 旁边另外一组的格子不会被卷进来重切。
      */
-    private static void regroupAfterRemoval(Level level, BlockPos pos) {
+    private static void regroupAfterRemoval(Level level, BlockPos pos, int removedMask) {
         List<BlockPos> survivors = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         // 拆掉的那一格自己要排掉：方块实体可能还留着（取决于 onRemove 与方块实体移除的先后），
         // 它留着的话会被当成"残余"里的一格，切出来又把它算进去
         seen.add(pos);
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos side = pos.relative(dir);
-            BlockPos anchor = anchorAt(level, side);
-            if (anchor == null || seen.contains(side)) {
+            if ((removedMask & (1 << dir.get3DDataValue())) == 0) {
                 continue;
             }
-            for (BlockPos cell : groupOf(level, side, anchor)) {
+            BlockPos side = pos.relative(dir);
+            if (!(level.getBlockState(side).getBlock() instanceof SmartTemperatureChamberBlock)
+                    || seen.contains(side)) {
+                continue;
+            }
+            for (BlockPos cell : connectedGroup(level, side)) {
                 if (seen.add(cell)) {
                     survivors.add(cell);
                 }
@@ -670,10 +639,6 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
             return;
         }
         for (List<BlockPos> piece : canonicalPieces(componentOf(survivors))) {
-            BlockPos anchor = anchorOf(piece);
-            for (BlockPos cell : piece) {
-                setAnchor(level, cell, anchor);
-            }
             // 逐片刷：整片 survivors 一起算，不同片之间也会被连上（见方法注释）
             applyConnections(level, piece);
         }
@@ -879,7 +844,6 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
             return;
         }
         assignGroupOnPlace(level, pos);
-        applyConnections(level, groupAt(level, pos));
         notifyBasinAbove(level, pos);
     }
 
@@ -895,7 +859,7 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             // 重切与重刷连接位都在里面（重切完要按片刷，见那个方法）
-            regroupAfterRemoval(level, pos);
+            regroupAfterRemoval(level, pos, state.getValue(CONNECTIONS));
             notifyBasinAbove(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);

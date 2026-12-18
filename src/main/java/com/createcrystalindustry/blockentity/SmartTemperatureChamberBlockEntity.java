@@ -2,7 +2,6 @@ package com.createcrystalindustry.blockentity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Predicate;
 
 import com.createcrystalindustry.block.SmartTemperatureChamberBlock;
@@ -53,9 +52,9 @@ import org.jetbrains.annotations.Nullable;
  * 烧燃料的行为一致。罐里不足一个周期时把余量清空并转冷，不卡零头。
  * <p>
  * <b>共享容量</b>：同一个 Y 上、四向相邻的一批温控室，会被切成若干块<b>矩形</b>，
- * 每块各自算一组（分法是放下每一格时定下来的：只有"把自己并进去之后那一块仍然是矩形"才并入，
+ * 每块各自算一组（分组就记在方块状态的连接位里：只有"把自己并进去之后那一块仍然是矩形"才并入，
  * 见 {@link SmartTemperatureChamberBlock#assignGroupOnPlace}）。
- * 垂直方向不算，形状不必是一个矩形——3x3 缺一角会切出它里面那块 2x3。
+ * 垂直方向不算。
  * 整组共享一个 {@code 台数 x 1000 mB} 的大罐：
  * <ul>
  *   <li>够不够烧看的是<b>整组</b>的总量，所以组里任意一格补到料，整组当 tick 一起点着；</li>
@@ -99,41 +98,29 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     private int groupCacheTtl;
 
     /**
-     * 自己所属那一组的"锚点"：这一组刚成组时留下来的那一格，组内各格记的是同一个值。
-     * <p>
-     * 分组为什么要记下来：早先它是从方块状态<b>现算</b>的纯函数（每次找面积最大的全满矩形），
-     * 那样"谁先放的"看不见——已经摆成 1x3 的长龙，侧面再补两格就会被拆成 2x2 + 1x1。
-     * 现在改成记下来：放下时只有"自己并进去之后仍然是一个矩形"才并入
-     * （见 {@code SmartTemperatureChamberBlock#assignGroupOnPlace}），已形成的矩形因此拆不开。
-     * <p>
-     * 它跟罐一起存盘，服务端分组与燃料合计都用它；渲染<b>不</b>用它——连接材质读的是
-     * 方块状态里的 {@code CONNECTIONS}。老存档第一次载入时这个字段还是空的，
-     * 由 {@link #onLoad} 按纯函数切法补一份。
+     * 旧存档没有这个标记，由 {@link #serverTick()} 在第一次服务端 tick 补一次连接位，
+     * 见 {@link SmartTemperatureChamberBlock#migrateConnections}。新存档会写这个标记，
+     * 因此新放的格子即使刚好在第一个 tick 前被存盘，读回来也不会被当成旧分组重切。
+     */
+    private boolean legacySave;
+
+    /**
+     * 老版本存档里记的组锚点。新版本不再写它，分组只看方块状态里的连接位；
+     * 这个值只在补旧存档连接位时用一次。
      */
     @Nullable
-    private BlockPos groupAnchor;
+    private BlockPos legacyAnchor;
 
-    /** 老存档补连接位只做一次，见 {@link SmartTemperatureChamberBlock#syncConnections} */
-    private boolean connectionsChecked;
-
-    /** 本格的组锚点；还没定过（老存档刚载入、或这一格刚放下还没算）时为 {@code null} */
+    /** 老存档里留下的组锚点，供 {@link SmartTemperatureChamberBlock#migrateConnections} 收组 */
     @Nullable
-    public BlockPos groupAnchor() {
-        return groupAnchor;
-    }
-
-    /** 定/改组锚点。变了才写盘；同步给客户端由调用方负责（{@code Block#setAnchor} 里做） */
-    public void setGroupAnchor(@Nullable BlockPos anchor) {
-        if (Objects.equals(groupAnchor, anchor)) {
-            return;
-        }
-        groupAnchor = anchor;
-        setChanged();
+    public BlockPos legacyAnchor() {
+        return legacyAnchor;
     }
 
     /**
-     * 让结构缓存作废，下一 tick 重扫。放下/拆掉一格时由 {@code Block#setAnchor} 对<b>整片</b>都喊一遍：
-     * 组变大变小时，那些锚点没变的格子（比如被并进来那一边）缓存也过期了。
+     * 让结构缓存作废，下一 tick 重扫。放下/拆掉一格改写连接位时
+     * {@link SmartTemperatureChamberBlock} 会对<b>整片</b>都喊一遍：
+     * 组变大变小时，那些连接位没变的格子（比如被并进来那一边）缓存也过期了。
      */
     public void dropGroupCache() {
         groupCache = null;
@@ -180,12 +167,7 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         if (level != null && !level.isClientSide) {
             updateHeatState(isFueled());
         }
-        // 老存档第一次载入时组锚点还是空的：按纯函数切法补一份当初始分组，之后按"放下时并入"的规矩走。
-        // <b>只服务端补</b>：客户端不参与分组，它画连接材质只看同步过去的那一位状态。
-        if (level != null && !level.isClientSide && groupAnchor == null) {
-            setGroupAnchor(SmartTemperatureChamberBlock.anchorOf(
-                    SmartTemperatureChamberBlock.canonicalGroup(level, worldPosition)));
-        }
+        // 连接位由方块状态自己保存，老存档的补写放在第一次服务端 tick（那时邻居都已就绪）。
     }
 
     /** 这一<b>组</b>还够不够再烧一个周期（不是本格自己的罐） */
@@ -209,13 +191,14 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         if (level == null || level.isClientSide) {
             return;
         }
-        if (!connectionsChecked) {
-            connectionsChecked = true;
-            // 老存档第一次载入：连接位是这次才加上的，默认 0 看起来像"哪都不连"。
-            // 只服务端补一次，客户端等方块状态同步过来即可（那时网格一定会重建）。
-            if (getBlockState().getValue(SmartTemperatureChamberBlock.CONNECTIONS) == 0) {
-                SmartTemperatureChamberBlock.syncConnections(level, worldPosition);
+        if (legacySave) {
+            legacySave = false;
+            // 只有老存档才需要补：新放下的格子连接位已经由方块写好
+            if (level.getBlockState(worldPosition)
+                    .getValue(SmartTemperatureChamberBlock.CONNECTIONS) == 0) {
+                SmartTemperatureChamberBlock.migrateConnections(level, worldPosition, legacyAnchor);
             }
+            setChanged();
         }
         if (groupCacheTtl > 0) {
             groupCacheTtl--;
@@ -230,7 +213,8 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
             sharedCapacity = group.capacity();
             setChanged();
             // 组内任何一格补料/烧掉，这一格显示的总数都要跟着变，所以这里自己发包
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            BlockState state = level.getBlockState(worldPosition);
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
         }
         updateHeatState(fueled);
 
@@ -249,8 +233,8 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     }
 
     /**
-     * 自己这一组：连通域切出来的一块矩形，见
-     * {@link SmartTemperatureChamberBlock#groupAt}。整块连通域切不出任何东西时退化成自己一格。
+     * 自己这一组：沿方块状态连接位互相连着的完整矩形，见
+     * {@link SmartTemperatureChamberBlock#groupAt}。连接位不完整或超上限时退化成自己一格。
      * <p>
      * 结果按 {@link #GROUP_CACHE_TICKS} 缓存。只缓存结构，容量由成员数直接算出，
      * 燃料量不缓存（见 {@link #groupFuel()}）。
@@ -263,10 +247,7 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         return groupCache;
     }
 
-    /**
-     * 分组规则在 {@link SmartTemperatureChamberBlock#groupAt} 里，与客户端的连接材质共用同一个——
-     * 那边要按"只有共享容量的几台之间才连"来画纹理，两边算出不一样的结果就会对不上。
-     */
+    /** 分组规则在 {@link SmartTemperatureChamberBlock#groupAt} 里；连接材质直接读方块状态的连接位 */
     private Group computeGroup() {
         List<BlockPos> members = SmartTemperatureChamberBlock.groupAt(level, worldPosition);
         return new Group(members, members.size() * CAPACITY);
@@ -341,7 +322,9 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         if (level == null || level.isClientSide) {
             return;
         }
-        BlockState state = getBlockState();
+        // 用世界里的状态，不用方块实体自己缓存的那一份：方块在 onPlace 里补写连接位时，
+        // 外层 setBlock 之后还会拿进入 onPlace 前的状态把方块实体的缓存顶回去
+        BlockState state = level.getBlockState(worldPosition);
         if (!state.hasProperty(SmartTemperatureChamberBlock.HEAT_LEVEL)) {
             return;
         }
@@ -462,8 +445,13 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         tank.writeToNBT(registries, tag);
         tag.putInt("SharedFuel", sharedFuel);
         tag.putInt("SharedCapacity", sharedCapacity);
-        if (groupAnchor != null) {
-            tag.put("GroupAnchor", NbtUtils.writeBlockPos(groupAnchor));
+        // 连接位分组规则的版本标记：有这个字段的存档不再走旧分组迁移。
+        // 旧存档在首次 tick 补完之前不写标记，免得半路存盘后再读回来漏掉迁移
+        if (!legacySave) {
+            tag.putInt("ConnectionVersion", 1);
+        } else if (legacyAnchor != null) {
+            // 迁移还没跑完就被存盘：保留旧锚点，下次读回来还能按旧分组补连接位
+            tag.put("GroupAnchor", NbtUtils.writeBlockPos(legacyAnchor));
         }
     }
 
@@ -474,7 +462,8 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         // 客户端要靠这两个数画护目镜；服务端下一 tick 就会自己重算覆盖掉
         sharedFuel = tag.getInt("SharedFuel");
         sharedCapacity = tag.contains("SharedCapacity") ? tag.getInt("SharedCapacity") : CAPACITY;
-        groupAnchor = tag.contains("GroupAnchor")
+        legacySave = !tag.contains("ConnectionVersion");
+        legacyAnchor = tag.contains("GroupAnchor")
                 ? NbtUtils.readBlockPos(tag, "GroupAnchor").orElse(null)
                 : null;
     }
@@ -505,7 +494,8 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
             // 组内总量变了，护目镜上显示的也要跟着变
             sharedFuel = groupFuel();
             updateHeatState(isFueled());
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            BlockState state = level.getBlockState(worldPosition);
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
         }
     }
 
