@@ -277,7 +277,11 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
             if (result == null) {
                 result = new ArrayList<>(quads);
             }
-            result.set(i, rewritten);
+            // 让 BakedQuad 的 sprite 跟着 UV 一起指向连接图。
+            // Sodium 会把 BakedQuad.getSprite() 缓存为 quad sprite，并据此标记活跃动画贴图；
+            // 只改顶点 UV 不改 sprite 时，世界里的连接图不会被 tick，看起来就是静止的。
+            result.set(i, new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), target,
+                    quad.isShade(), quad.hasAmbientOcclusion()));
         }
         return result == null ? quads : result;
     }
