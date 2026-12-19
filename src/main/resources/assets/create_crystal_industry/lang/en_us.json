@@ -188,6 +188,7 @@
     "create_crystal_industry.goggles.temperature_chamber.fluid_cost": "The whole group consumes %s mB/s",
     "create_crystal_industry.goggles.temperature_chamber.shared": "Shared capacity: %s chambers, %s mB total",
     "create_crystal_industry.goggles.temperature_chamber.fluid_too_little": "Not enough fluid: it will not run",
+    "create_crystal_industry.goggles.temperature_chamber.adaptive": "Adaptive",
     "create_crystal_industry.fluid_tag.minecraft.lava": "Lava",
     "create_crystal_industry.fluid_tag.minecraft.water": "Water",
     "create_crystal_industry.fluid_tag.c.beetroot_soup": "Beetroot Soup",

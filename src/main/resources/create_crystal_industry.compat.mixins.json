@@ -17,7 +17,9 @@
         "GasUnpackagerBlockEntityMixin",
         "GasPackagerBlockMixin",
         "GasUnpackagerBlockMixin",
-        "FluidPackagerBlockMixin"
+        "FluidPackagerBlockMixin",
+        "ReactorKettleCraftPlannerMixin",
+        "TemperatureRecipeDataMixin"
     ],
     "client": [
         "BreezeCoolerRendererMixin",
@@ -28,6 +30,7 @@
         "CopperFrogportVisualMixin",
         "SnowGolemFreezerRendererMixin",
         "SnowGolemFreezerVisualMixin",
+        "AirtightReactorKettleTooltipBuilderMixin",
         "ResourceFactoryGaugeScreenMixin",
         "GasFactoryGaugeScreenMixin"
     ],

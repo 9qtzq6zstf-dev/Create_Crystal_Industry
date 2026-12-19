@@ -188,6 +188,7 @@
     "create_crystal_industry.goggles.temperature_chamber.fluid_cost": "整组每秒消耗 %s mB",
     "create_crystal_industry.goggles.temperature_chamber.shared": "共享容量: %s 台合计 %s mB",
     "create_crystal_industry.goggles.temperature_chamber.fluid_too_little": "流体不足: 当前不会工作",
+    "create_crystal_industry.goggles.temperature_chamber.adaptive": "自适应",
     "create_crystal_industry.fluid_tag.minecraft.lava": "熔岩",
     "create_crystal_industry.fluid_tag.minecraft.water": "水",
     "create_crystal_industry.fluid_tag.c.beetroot_soup": "甜菜汤",
