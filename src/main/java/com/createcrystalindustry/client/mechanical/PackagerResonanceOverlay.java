@@ -1,6 +1,8 @@
 package com.createcrystalindustry.client.mechanical;
 
+import com.createcrystalindustry.blockentity.ResonanceLinkBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlock;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
@@ -8,6 +10,7 @@ import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,6 +54,25 @@ public final class PackagerResonanceOverlay {
         panel.light(light);
         panel.renderInto(ms, buffer.getBuffer(RenderType.cutout()));
         ms.popPose();
+    }
+
+    /**
+     * 若 {@code be} 旁边贴着有效（未红石关闭）的共振链接站，就在它自己的空间里画覆盖层。
+     * Create 打包机与「流体包裹」「机巧新生」的几个打包/解包机器共用这一判定。
+     */
+    public static void renderIfAttached(PackagerBlockEntity be, PoseStack ms, MultiBufferSource buffer, int light) {
+        if (be.getLevel() == null)
+            return;
+        for (Direction direction : Direction.values()) {
+            BlockPos pos = be.getBlockPos().relative(direction);
+            if (!(be.getLevel().getBlockEntity(pos) instanceof ResonanceLinkBlockEntity link))
+                continue;
+            // 只认真的贴在这台机器上的链接站（redstone 关闭时 getPackager() 为 null，此时不画）
+            if (link.getPackager() != be)
+                continue;
+            render(be.getBlockState(), ms, buffer, light);
+            return;
+        }
     }
 
     private PackagerResonanceOverlay() {

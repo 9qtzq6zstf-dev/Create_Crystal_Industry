@@ -46,7 +46,7 @@
         "client.FactoryPanelScreenAccessor",
         "client.FactoryPanelScreenMixin",
         "client.MouseHandlerAccessor",
-        "client.PackagerRendererMixin"
+        "client.SafeBlockEntityRendererMixin"
     ],
     "injectors": {
         "defaultRequire": 1
