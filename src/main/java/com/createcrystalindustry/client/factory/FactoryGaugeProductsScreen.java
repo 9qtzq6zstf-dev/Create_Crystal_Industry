@@ -15,6 +15,7 @@ import com.createcrystalindustry.menu.FactoryGaugeProductsMenu;
 import com.createcrystalindustry.mixin.client.MouseHandlerAccessor;
 import com.createcrystalindustry.network.RequestGaugeArrangementPayload;
 import com.createcrystalindustry.network.ResetGaugeProductsPayload;
+import com.createcrystalindustry.registry.ModBlocks;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
@@ -82,6 +83,9 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
     private static final int BIG_PRODUCT_BOX_SIZE = 24;
     private static final int BIG_PRODUCT_X = 165;
     private static final int BIG_PRODUCT_Y = 24;
+    /** 左下角摆件格（贴图 18×18 外框在 (40,135)，内格 16×16 从贴图 (41,136) 起）。 */
+    private static final int LINK_SLOT_X = 9;
+    private static final int LINK_SLOT_Y = 136;
 
     // ==================== 流体仪表局部贴图模板 ====================
     /**
@@ -283,6 +287,10 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
         // 右下角渲染工作元件模型（同 Create 的仪表界面）
         renderPanelModel(graphics);
 
+        // 左下角摆件格：始终显示共振链接站（纯展示，不接收点击）
+        graphics.renderItem(new ItemStack(ModBlocks.RESONANCE_LINK.get()), leftPos + LINK_SLOT_X,
+                topPos + LINK_SLOT_Y);
+
         // 上面那条（配方设置）本页未选中，下面那条（产物配置）选中
         drawTab(graphics, TAB_MAIN_Y, false, style.mainIcon);
         drawTab(graphics, TAB_PRODUCT_Y, true, style.productIcon);
@@ -310,6 +318,12 @@ public class FactoryGaugeProductsScreen extends AbstractSimiContainerScreen<Fact
                         .translatable("create_crystal_industry.gui.factory_gauge_products.declared_excluded")
                         .withStyle(ChatFormatting.RED));
             graphics.renderTooltip(font, lines, product.getTooltipImage(), mouseX, mouseY);
+        } else if (isHoveringArea(mouseX, mouseY, LINK_SLOT_X, LINK_SLOT_Y, 16, 16)) {
+            // 摆件格走标准物品提示框：名称/描述照常显示，思索（按住 W）由 Ponder 的
+            // ItemTooltipEvent 挂进同一份提示框，注册了该物品的思索后自动可用。
+            ItemStack link = new ItemStack(ModBlocks.RESONANCE_LINK.get());
+            graphics.renderTooltip(font, Screen.getTooltipFromItem(minecraft, link), link.getTooltipImage(),
+                    mouseX, mouseY);
         }
     }
 
