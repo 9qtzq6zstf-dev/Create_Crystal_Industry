@@ -10,6 +10,7 @@ import com.createcrystalindustry.menu.FactoryGaugeProductsMenu;
 import com.createcrystalindustry.network.SetGaugeProductsPayload;
 import com.createcrystalindustry.registry.ModMenus;
 
+import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -69,8 +70,7 @@ public class FactoryGaugeProductsTransferHandler implements IUniversalRecipeTran
     private static List<ItemStack> collectProducts(IRecipeSlotsView recipeSlots) {
         List<ItemStack> products = new ArrayList<>();
         for (IRecipeSlotView slot : recipeSlots.getSlotViews(RecipeIngredientRole.OUTPUT)) {
-            ItemStack stack = slot.getDisplayedItemStack()
-                    .orElseGet(() -> slot.getItemStacks().findFirst().orElse(ItemStack.EMPTY));
+            ItemStack stack = productFromSlot(slot);
             if (stack.isEmpty())
                 continue;
             boolean duplicate = products.stream()
@@ -82,6 +82,33 @@ public class FactoryGaugeProductsTransferHandler implements IUniversalRecipeTran
                 break;
         }
         return products;
+    }
+
+    /** 一个输出槽的产物：先看 JEI 当前显示的那一项，读不出再依次看槽里的其它原料（含流体/气体）。 */
+    private static ItemStack productFromSlot(IRecipeSlotView slot) {
+        Optional<ITypedIngredient<?>> displayed = slot.getDisplayedIngredient();
+        if (displayed.isPresent()) {
+            ItemStack stack = productFromIngredient(displayed.get().getIngredient());
+            if (!stack.isEmpty())
+                return stack;
+        }
+        for (ITypedIngredient<?> ingredient : slot.getAllIngredientsList()) {
+            ItemStack stack = productFromIngredient(ingredient.getIngredient());
+            if (!stack.isEmpty())
+                return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** 物品直接用；流体转换成「流体包裹」的流体 key；气体转换成「机巧新生」的虚拟气体物品。 */
+    private static ItemStack productFromIngredient(Object ingredient) {
+        if (ingredient instanceof ItemStack stack)
+            return stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        if (ingredient instanceof net.neoforged.neoforge.fluids.FluidStack fluid)
+            return PackageKeyCompat.fluidKey(fluid);
+        if (PackageKeyCompat.isGasStack(ingredient))
+            return PackageKeyCompat.gasKey(ingredient);
+        return ItemStack.EMPTY;
     }
 
     /** JEI 的 API 包里没有现成的「带一行文字的转移错误」，这里自己实现一个。 */

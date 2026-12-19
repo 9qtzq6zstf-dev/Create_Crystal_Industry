@@ -362,6 +362,9 @@ public class YunxianJeiPlugin implements IModPlugin {
         // Create 的幽灵拖拽是按具体 Screen 类注册的，不注册到 AbstractSimiContainerScreen 基类，
         // 所以仪表第二界面必须自己登记一份，才能把 JEI 里的物品拖进主/副产物槽。
         registration.addGhostIngredientHandler(FactoryGaugeProductsScreen.class, new GhostIngredientHandler());
+        // 流体/气体拖拽：Create 的处理器只认物品，这里另登记一份，转成两个模组的 key 物品后写入幽灵槽。
+        registration.addGhostIngredientHandler(FactoryGaugeProductsScreen.class,
+                new FactoryGaugeProductsGhostHandler());
     }
 
     @Override
