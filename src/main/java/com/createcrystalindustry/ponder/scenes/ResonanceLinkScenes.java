@@ -1,6 +1,8 @@
 package com.createcrystalindustry.ponder.scenes;
 
 import com.createcrystalindustry.blockentity.ResonanceTableBlockEntity;
+import com.createcrystalindustry.blockentity.ResonanceLinkBlockEntity;
+import com.createcrystalindustry.client.ponder.PackagerOverlaySceneElement;
 import com.createcrystalindustry.registry.ModBlocks;
 import com.createcrystalindustry.registry.ModItems;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
@@ -18,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -30,7 +33,7 @@ import java.util.List;
  * <br><b>蓝图二 {@code resonance_link/reading.nbt}（8×4×8，取自 Create 的 stock_ticker 蓝图）</b>：
  * 发报机 (3,1,1) 与仓储管理员烈焰人燃烧室 (4,1,1)；发送用的打包机 (5,2,5) 贴 Create 仓储链接站 (5,3,5)、
  * 传送带漏斗 (5,2,4)（shape=pushing）；接收用的打包机 (3,2,5) 贴共振链接站 (3,3,5)、
- * 传送带漏斗 (3,2,4)（shape=pulling）、箱子 (3,2,6) 上的红石块 (3,3,6)；
+ * 传送带漏斗 (3,2,4)（shape=pulling）；红石块不在蓝图里，由场景在红石步骤放到箱子 (3,2,6) 上方的 (3,3,6)；
  * 共振台 (6,1,2)、显示链接器 (5,1,2)、翻牌显示器 (3..5,1,0)（控制器 (5,1,0)）；
  * 动力链：小齿轮 (6,1,0) → 小齿轮 (6,2,0) → 大齿轮 (7,1,0)（与 (6,2,0) 对角啮合）→ 创造马达 (7,1,1)。
  * <br><b>蓝图三 {@code resonance_link/gauge.nbt}（7×4×8，取自 Create 的 factory_gauge_restocker 蓝图）</b>：
@@ -47,6 +50,7 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkNetwork(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_network", "The Resonance Link Station");
+        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 7);
         scene.world().showSection(util.select().layer(0), Direction.UP);
         scene.idle(5);
@@ -67,6 +71,7 @@ public class ResonanceLinkScenes {
         scene.world().showSection(util.select().position(packager)
                 .add(util.select().position(chest))
                 .add(util.select().position(link)), Direction.DOWN);
+        registerPackager(scene, overlay, packager);
         scene.idle(10);
 
         scene.overlay().showText(90)
@@ -117,6 +122,7 @@ public class ResonanceLinkScenes {
         scene.world().showSection(util.select().position(packager2)
                 .add(util.select().position(chest2))
                 .add(util.select().position(link2)), Direction.DOWN);
+        registerPackager(scene, overlay, packager2);
         scene.effects().indicateSuccess(link2);
         scene.idle(10);
         scene.overlay().showBigLine(PonderPalette.GREEN,
@@ -129,6 +135,7 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkReading(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_reading", "Reading Target Products from Packages");
+        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 8);
         scene.scaleSceneView(0.925f);
         scene.setSceneOffsetY(-0.5f);
@@ -157,6 +164,7 @@ public class ResonanceLinkScenes {
                 .substract(displayStuff);
 
         scene.world().showSection(machine, Direction.DOWN);
+        registerPackager(scene, overlay, receiverPack);
         scene.world().modifyBlockEntity(keeper, BlazeBurnerBlockEntity.class, be -> be.stockKeeper = true);
         scene.idle(15);
         ItemStack ironIngot = new ItemStack(Items.IRON_INGOT);
@@ -219,6 +227,9 @@ public class ResonanceLinkScenes {
 
         // 5) 红石信号停用共振链接站
         scene.world().showSection(util.select().position(power), Direction.DOWN);
+        scene.world().setBlock(power, Blocks.REDSTONE_BLOCK.defaultBlockState(), false);
+        scene.world().modifyBlockEntity(receiverLink, ResonanceLinkBlockEntity.class,
+                link -> link.behaviour.redstonePowerChanged(15));
         scene.world().toggleRedstonePower(util.select().position(receiverLink));
         scene.effects().indicateRedstone(receiverLink);
         scene.overlay().showText(80)
@@ -261,6 +272,7 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkGauge(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_gauge", "Factory Gauge Target Products");
+        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 7);
         scene.scaleSceneView(0.925f);
         scene.setSceneOffsetY(-0.5f);
@@ -277,6 +289,7 @@ public class ResonanceLinkScenes {
 
         scene.world().showSection(util.select().fromTo(1, 1, 0, 6, 3, 6)
                 .substract(util.select().position(gauge)), Direction.DOWN);
+        registerPackager(scene, overlay, receiverPack);
         scene.idle(15);
         scene.world().showSection(util.select().position(gauge), Direction.SOUTH);
         scene.idle(25);
@@ -343,5 +356,27 @@ public class ResonanceLinkScenes {
                 .placeNearTarget()
                 .pointAt(filterPoint);
         scene.idle(130);
+    }
+
+    /**
+     * 往思索场景里加一个 {@link PackagerOverlaySceneElement}，在方块模型层之后补画打包机的共振覆盖层。
+     * Ponder 每次播放前都会清空场景元素，所以元素本身必须在指令里于运行时重新加入。
+     */
+    private static PackagerOverlaySceneElement addPackagerOverlay(SceneBuilder scene) {
+        PackagerOverlaySceneElement overlay = new PackagerOverlaySceneElement();
+        scene.addInstruction(s -> {
+            overlay.clear();
+            s.addElement(overlay);
+        });
+        return overlay;
+    }
+
+    /** 登记要在 {@link PackagerOverlaySceneElement} 里绘制覆盖层的打包机。 */
+    private static void registerPackager(SceneBuilder scene, PackagerOverlaySceneElement overlay,
+            BlockPos... packagers) {
+        scene.addInstruction(s -> {
+            for (BlockPos pos : packagers)
+                overlay.add(pos);
+        });
     }
 }

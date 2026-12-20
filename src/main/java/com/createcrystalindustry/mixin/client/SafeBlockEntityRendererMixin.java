@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 
+import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -28,7 +29,8 @@ public abstract class SafeBlockEntityRendererMixin {
     @InjectLite(method = "render", at = @At("HEAD"))
     private void yunxian$renderResonancePanel(BlockEntity be, float partialTicks, PoseStack ms,
             MultiBufferSource buffer, int light, int overlay) {
-        if (be instanceof PackagerBlockEntity packager)
+        // 思索中由场景里的 PackagerOverlaySceneElement 在方块模型之后补画，这里跳过以避免被模型盖住或重复绘制。
+        if (be instanceof PackagerBlockEntity packager && !(be.getLevel() instanceof PonderLevel))
             PackagerResonanceOverlay.renderIfAttached(packager, ms, buffer, light);
     }
 }

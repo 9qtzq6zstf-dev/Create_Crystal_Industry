@@ -25,6 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * 剔除用的是<em>方块实体自己</em>的包围盒。挂在链接站上时，只要链接站那一格出了视野（复杂场景里
  * 玩家侧着看打包机很常见），覆盖层就整块不画，底下 Create 的绿色 {@code linked} 面板便露出来。
  * 改由打包机来画，覆盖层的显示与否就只跟打包机本身是否可见一致。</p>
+ *
+ * <p><b>思索中的绘制时机</b>：思索界面是正交投影，深度精度分辨不出这层 0.01 个模型单位（约
+ * 0.000625 格）的偏移，而且它先画方块实体、再画方块模型，所以按普通渲染器补画会被随后的打包机模型盖掉。思索场景中改由
+ * {@code PackagerOverlaySceneElement}（通过 Ponder 公开的场景元素接口加入）在所有方块模型之后补画。</p>
  */
 public final class PackagerResonanceOverlay {
 

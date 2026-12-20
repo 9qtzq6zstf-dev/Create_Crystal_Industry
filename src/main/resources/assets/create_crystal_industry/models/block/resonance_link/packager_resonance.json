@@ -10,7 +10,6 @@
 		{
 			"from": [-0.01, 2, -0.01],
 			"to": [16.01, 4.01, 16.01],
-			"shade": false,
 			"rotation": {"angle": 0, "axis": "y", "origin": [-0.01, 0, -0.01]},
 			"faces": {
 				"north": {"uv": [0, 6, 8, 7], "texture": "#4"},
