@@ -42,7 +42,7 @@ public record ResetGaugeProductsPayload(FactoryPanelPosition position) implement
             if (!(context.player() instanceof ServerPlayer player))
                 return;
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
-            if (behaviour == null)
+            if (behaviour == null || !GaugePayloadGuards.canReach(player, behaviour))
                 return;
 
             if (behaviour instanceof PanelProductConfig config) {
@@ -65,7 +65,8 @@ public record ResetGaugeProductsPayload(FactoryPanelPosition position) implement
                 panelBlockEntity.notifyUpdate();
             }
 
-            if (player.containerMenu instanceof FactoryGaugeProductsMenu menu)
+            if (player.containerMenu instanceof FactoryGaugeProductsMenu menu && menu.contentHolder != null
+                    && payload.position().equals(menu.contentHolder.getPanelPosition()))
                 menu.clearProducts();
         });
     }

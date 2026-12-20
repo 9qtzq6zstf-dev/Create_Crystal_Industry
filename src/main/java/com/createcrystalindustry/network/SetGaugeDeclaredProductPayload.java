@@ -44,6 +44,8 @@ public record SetGaugeDeclaredProductPayload(FactoryPanelPosition position,
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
             if (!(behaviour instanceof PanelProductConfig config))
                 return;
+            if (GaugePayloadGuards.openProductMenu(player, payload.position()) == null)
+                return;
             config.yunxian$setDeclaredProductIncluded(payload.included());
             if (behaviour.blockEntity instanceof FactoryPanelBlockEntity panelBlockEntity) {
                 panelBlockEntity.redraw = true;

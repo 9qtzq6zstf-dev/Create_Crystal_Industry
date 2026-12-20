@@ -14,6 +14,7 @@ import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -145,7 +146,7 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
 
     /**
      * {@link #anchor} 那格喷嘴的 {@code FACING}，也就是"从风源指向喷嘴"的方向。
-     * 复查时要靠它把风源那格反推回来（{@code anchor.relative(anchorDirection)}），
+     * 复查时要靠它把风源那格反推回来（{@code anchor.relative(anchorDirection.getOpposite())}），
      * 每次重新读方块状态也行，但记下来更省事、也免得朝向被扳走时白算一次。
      */
     private Direction anchorDirection = Direction.NORTH;
@@ -210,8 +211,11 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
         if (scanCooldown-- <= 0) {
             scanCooldown = SCAN_INTERVAL;
             // 顺着上次记下来的锚点复查（只查两三格）才是常态；这条空手才值得重扫
-            if (revalidate() == null)
+            if (revalidate() == null) {
+                // 复查不过的旧风场不能留着：canStillVent 只看它"还在吹"，会拿着过期锚点继续吐货
+                forgetCurrent();
                 findOpeningAirCurrent();
+            }
         }
 
         // 离轴找喷嘴单独走一条慢节奏：它要在 41³ 格里翻，比轴扫描贵三个数量级。
@@ -269,7 +273,7 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
             cursor.set(worldPosition);
             for (int step = 1; step <= range; step++) {
                 cursor.move(direction);
-                if (!level.isLoaded(cursor))
+                if (!isChunkReady(cursor))
                     break;
 
                 // 喷嘴要先于风源判定：它自己不是风源，但它把风铺成一个方场
@@ -327,6 +331,9 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
                     if (dx == 0 && dy == 0 && dz == 0)
                         continue;
                     candidate.setWithOffset(worldPosition, dx, dy, dz);
+                    // 只读已经完整的区块：isLoaded 只代表已排队，读状态会等区块生成
+                    if (!isChunkReady(candidate))
+                        continue;
                     if (!isNozzle(candidate))
                         continue;
 
@@ -343,7 +350,18 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
 
     /** 这一格是喷嘴（分散网）吗——只当粗筛，真正要读的是它背后那台风源 */
     private boolean isNozzle(BlockPos pos) {
-        return level.getBlockState(pos).getBlock() instanceof NozzleBlock;
+        return isChunkReady(pos) && level.getBlockState(pos).getBlock() instanceof NozzleBlock;
+    }
+
+    /**
+     * 这一格所在区块已经完整了吗。扫描时会走遍附近的柱子，不能用 {@code level.isLoaded}：
+     * 它只说明区块已排队，区块还在生成时读方块会阻塞主线程等它生成完。
+     * 只用 {@code getChunkNow} 查已挂上的完整区块，拿不到就跳过（下一轮扫描自然会补上）。
+     */
+    private boolean isChunkReady(BlockPos pos) {
+        if (level instanceof ServerLevel serverLevel)
+            return serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+        return level.isLoaded(pos);
     }
 
     /**
@@ -361,58 +379,83 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
     @Nullable
     private AirCurrent revalidate() {
         AirCurrent current = activeCurrent;
-        if (current == null || !isVentCurrent(current))
+        if (current == null || !isVentCurrent(current) || !opens(current))
             return null;
 
         BlockPos anchorPos = anchor;
-        if (anchorPos == null)
+        if (anchorPos == null) {
+            // 直线风：场会随转速收缩，收缩到够不着本格后不能再沿用
+            if (current.bounds == null || !current.bounds.intersects(new AABB(worldPosition)))
+                return null;
             return current;
+        }
+
+        if (!anchorStillValid(current))
+            return null;
+        return remember(current, anchorPos, anchorDirection, anchorSpan);
+    }
+
+    /**
+     * 记下来的喷嘴锚点是否仍然成立：喷嘴还在且朝向没被扳过，背后仍是同一台风源，
+     * 它铺开的场按现在的转速仍罩得住本格。
+     */
+    private boolean anchorStillValid(AirCurrent current) {
+        BlockPos anchorPos = anchor;
+        if (anchorPos == null)
+            return true;
 
         float span = anchorSpan;
         if (Float.isNaN(span))
-            return null;
+            return false;
         // 记的距离比检索半径还远，只可能是记错了（换过配置、换过维度），别当真
         if (span > NOZZLE_SCAN_RADIUS)
-            return null;
-        if (!isNozzle(anchorPos) || !opens(current))
-            return null;
+            return false;
+        if (!isNozzle(anchorPos))
+            return false;
+        BlockState anchorState = level.getBlockState(anchorPos);
+        if (!anchorState.hasProperty(NozzleBlock.FACING)
+                || anchorState.getValue(NozzleBlock.FACING) != anchorDirection)
+            return false;
+        if (!opens(current))
+            return false;
 
         // 风源重建时会换一支新的 AirCurrent 对象，所以这里必须重新问一次而不是直接沿用引用
-        if (!(level.getBlockEntity(anchorPos.relative(anchorDirection)) instanceof IAirCurrentSource source))
-            return null;
+        BlockPos sourcePos = anchorPos.relative(anchorDirection.getOpposite());
+        if (!isChunkReady(sourcePos))
+            return false;
+        if (!(level.getBlockEntity(sourcePos) instanceof IAirCurrentSource source))
+            return false;
         if (source.getAirCurrent() != current || source.isSourceRemoved())
-            return null;
+            return false;
 
         // 场会随转速伸缩，所以每次复查都拿"现在"的边长重量一遍，不能只看记下来的那次。
         // 比的是半边长：Create 把 getMaxDistance() 当立方体场的边长（inflate(range / 2f)），
         // 场往各方向只铺出一半。
         float fieldLength = Math.max(0, source.getMaxDistance());
-        if (fieldLength < 0.25f || span > fieldLength * 0.5F)
-            return null;
-
-        return remember(current, anchorPos, anchorDirection, span);
+        return fieldLength >= 0.25f && span <= fieldLength * 0.5F;
     }
 
     /**
      * 正前方这一格是喷嘴时，它铺开的场够不够得到本格。
      * <p>
      * 只有<b>喷嘴正对着本格</b>才算数：{@code FACING} 是喷嘴背离风源的那一面，所以它必须与
-     * 扫描方向相反。朝向对不上的话，本格落在的是它的侧脸或背面——那不是场盖住本格，
-     * 只是风从旁边路过。
+     * 扫描方向相反（风源则在喷嘴的另一侧，即扫描方向前方）。朝向对不上的话，本格落在的是
+     * 它的侧脸或背面——那不是场盖住本格，只是风从旁边路过。
      * <p>
      * 具体的风源查证与场判定都在 {@link #reachThrough} 里（离轴那条路走的是同一个函数）。
      *
      * @param nozzlePos 喷嘴所在格
-     * @param direction 扫描方向（从本格指向喷嘴，正好等于"由风源指向喷嘴"）
+     * @param direction 扫描方向（从本格指向喷嘴；喷嘴的 {@code FACING} 与它相反，才是"由风源指向喷嘴"）
      * @return 记下了锚点就返回 true
      */
     private boolean nozzleAhead(BlockPos nozzlePos, Direction direction) {
         BlockState state = level.getBlockState(nozzlePos);
         if (!state.hasProperty(NozzleBlock.FACING))
             return false;
-        if (state.getValue(NozzleBlock.FACING) != direction.getOpposite())
+        Direction awayFromFan = state.getValue(NozzleBlock.FACING);
+        if (awayFromFan != direction.getOpposite())
             return false;
-        return reachThrough(nozzlePos, direction) != null;
+        return reachThrough(nozzlePos, awayFromFan) != null;
     }
 
     /**
@@ -458,8 +501,18 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
      */
     @Nullable
     private AirCurrent probeNozzle(BlockPos nozzlePos, Direction awayFromFan) {
+        // awayFromFan 必须真的是这颗喷嘴的 FACING：喷嘴只与朝向反方向那一格的风源相连
+        if (!isNozzle(nozzlePos))
+            return null;
+        BlockState nozzleState = level.getBlockState(nozzlePos);
+        if (!nozzleState.hasProperty(NozzleBlock.FACING)
+                || nozzleState.getValue(NozzleBlock.FACING) != awayFromFan)
+            return null;
         // 六个朝向里只有一个背后是风源，其余五个走到这儿就回头，属正常试错
-        if (!(level.getBlockEntity(nozzlePos.relative(awayFromFan.getOpposite())) instanceof IAirCurrentSource source))
+        BlockPos sourcePos = nozzlePos.relative(awayFromFan.getOpposite());
+        if (!isChunkReady(sourcePos))
+            return null;
+        if (!(level.getBlockEntity(sourcePos) instanceof IAirCurrentSource source))
             return null;
 
         AirCurrent current = source.getAirCurrent();
@@ -511,7 +564,7 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
      * 接上一股穿过喷嘴铺开的风场，并记下喷嘴、喷嘴朝向、以及当时算出的距离。
      * <p>
      * {@code anchorDirection} 存的是"从风源指向喷嘴"的方向，也就是喷嘴的 {@code FACING}——
-     * 复查时要靠它反推风源那格（{@code anchor.relative(anchorDirection)}），所以必须是
+     * 复查时要靠它反推风源那格（{@code anchor.relative(anchorDirection.getOpposite())}），所以必须是
      * {@code reachThrough} 实际用的那个方向，不能事后由坐标差去猜。
      */
     private AirCurrent remember(AirCurrent current, BlockPos nozzlePos, Direction awayFromFan, float span) {
@@ -531,7 +584,8 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
 
     /** 这支风场还是本格记着的那支吗，而且还在吹 */
     private boolean isVentCurrent(AirCurrent current) {
-        return activeCurrent == current && current.source != null && current.source.getSpeed() != 0;
+        return activeCurrent == current && current.source != null && current.source.getSpeed() != 0
+                && !current.source.isSourceRemoved();
     }
 
     /**
@@ -550,7 +604,13 @@ public class PressureReliefHatchBlockEntity extends SmartBlockEntity {
         if (current.bounds == null || current.bounds.getXsize() <= 0 || current.bounds.getYsize() <= 0
                 || current.bounds.getZsize() <= 0)
             return false;
-        return current.source.getAirCurrent() == current;
+        if (current.source.getAirCurrent() != current)
+            return false;
+        if (!opens(current))
+            return false;
+        if (anchor != null)
+            return anchorStillValid(current);
+        return current.bounds.intersects(new AABB(worldPosition));
     }
 
     /** 扫描半径：取配置里鼓风机推送/抽吸距离的上限（默认 20） */

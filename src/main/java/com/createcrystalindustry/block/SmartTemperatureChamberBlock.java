@@ -184,8 +184,8 @@ public class SmartTemperatureChamberBlock extends BaseEntityBlock implements IWr
      * 取 256 = 一整块 <b>16x16</b>：摆满 16x16 照样共享（正好卡在线上，不再往上放），
      * 再大就退回各自为政。上限之所以存在，是因为一组的代价随台数走：
      * 每一台都要独立找出自己所在的组（见 {@link #groupAt}），
-     * 每 tick 还要把整组成员扫一遍把燃料加总（见 {@code SmartTemperatureChamberBlockEntity}），
-     * 摆满 256 台时这份加总是 O(台数²)。
+     * 摆满 256 台时分组重算仍是 O(台数²)、每 8 tick 一次；整组燃料加总则按 tick 缓存、
+     * 同 tick 一组只扫一遍（见 {@code SmartTemperatureChamberBlockEntity}）。
      */
     public static final int MAX_COMPONENT_CELLS = 256;
 

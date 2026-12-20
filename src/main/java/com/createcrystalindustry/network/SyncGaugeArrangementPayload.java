@@ -50,6 +50,8 @@ public record SyncGaugeArrangementPayload(FactoryPanelPosition position, List<It
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
             if (!(behaviour instanceof PanelProductConfig config))
                 return;
+            if (!GaugePayloadGuards.canReach(player, behaviour))
+                return;
 
             config.yunxian$setDisplayArrangement(payload.arrangement(), payload.counts());
             if (behaviour.blockEntity instanceof FactoryPanelBlockEntity panelBlockEntity) {

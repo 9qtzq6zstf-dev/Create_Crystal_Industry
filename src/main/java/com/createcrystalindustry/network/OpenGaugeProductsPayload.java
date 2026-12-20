@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import io.netty.handler.codec.DecoderException;
 
 /**
  * 客户端 → 服务端：打开工厂仪表的第二界面（产物配置页）。
@@ -29,7 +30,14 @@ public record OpenGaugeProductsPayload(FactoryPanelPosition position) implements
                 buf.writeByte(pos.slot()
                         .ordinal());
             },
-            buf -> new FactoryPanelPosition(buf.readBlockPos(), PanelSlot.values()[buf.readByte()]));
+            buf -> {
+                var pos = buf.readBlockPos();
+                int slot = buf.readUnsignedByte();
+                PanelSlot[] values = PanelSlot.values();
+                if (slot >= values.length)
+                    throw new DecoderException("Unknown factory panel slot: " + slot);
+                return new FactoryPanelPosition(pos, values[slot]);
+            });
 
     public static final Type<OpenGaugeProductsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "open_gauge_products"));
@@ -47,7 +55,7 @@ public record OpenGaugeProductsPayload(FactoryPanelPosition position) implements
             if (!(context.player() instanceof ServerPlayer player))
                 return;
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
-            if (behaviour == null || !behaviour.isActive())
+            if (behaviour == null || !GaugePayloadGuards.canReach(player, behaviour))
                 return;
             player.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> FactoryGaugeProductsMenu.create(id, inv, behaviour),

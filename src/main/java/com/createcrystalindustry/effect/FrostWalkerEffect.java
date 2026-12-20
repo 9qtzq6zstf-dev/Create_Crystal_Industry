@@ -1,11 +1,16 @@
 package com.createcrystalindustry.effect;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,6 +55,18 @@ public class FrostWalkerEffect extends MobEffect {
     /** 结出来的冰：原版给的是 age 0 的霜冰，defaultBlockState 正好是它 */
     private static final BlockState FROSTED_ICE = Blocks.FROSTED_ICE.defaultBlockState();
 
+    /**
+     * 每个实体上一次实际扫描的位置 / 半径 / 维度。
+     * <p>
+     * 原版冰霜行者是 {@code location_changed} 触发器，只在位置变化时执行；这里同样
+     * 只在位置（或等级、维度）变化时重新扫描，站着不动不再每 tick 扫一圈。
+     * WeakHashMap 的键是实体，实体卸载/死亡后自动回收，不会长期持有引用。
+     */
+    private final Map<LivingEntity, ScanPoint> lastScans = new WeakHashMap<>();
+
+    private record ScanPoint(ResourceKey<Level> dimension, BlockPos center, int radius) {
+    }
+
     public FrostWalkerEffect() {
         super(MobEffectCategory.BENEFICIAL, COLOR, ParticleTypes.SNOWFLAKE);
     }
@@ -70,27 +87,33 @@ public class FrostWalkerEffect extends MobEffect {
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
         // 只在服务端真正改方块；着地条件与排水那条理由见类注释
         if (entity.level() instanceof ServerLevel level && entity.onGround()) {
-            freezeNearby(level, entity, amplifier);
+            ScanPoint point = new ScanPoint(level.dimension(), entity.blockPosition().below(), radiusFor(amplifier));
+            if (!point.equals(lastScans.get(entity))) {
+                lastScans.put(entity, point);
+                freezeNearby(level, point.center(), point.radius());
+            }
         }
         return true;
     }
 
+    private static int radiusFor(int amplifier) {
+        return Math.min(MAX_RADIUS, BASE_RADIUS + amplifier);
+    }
+
     /** 扫脚下一圈的方，把水面的水换成霜冰 */
-    private static void freezeNearby(ServerLevel level, LivingEntity entity, int amplifier) {
-        int radius = Math.min(MAX_RADIUS, BASE_RADIUS + amplifier);
-        BlockPos center = entity.blockPosition().below();
+    private static void freezeNearby(ServerLevel level, BlockPos center, int radius) {
         BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
 
         // betweenClosed 复用同一个可变坐标，所以每一圈都得当场用掉，不能存起来
         for (BlockPos pos : BlockPos.betweenClosed(
                 center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))) {
-            above.set(pos.getX(), pos.getY() + 1, pos.getZ());
-            if (!level.getBlockState(above).isAir()) {
-                continue;   // 水面之下 / 被方块盖住：结冰会把整片水从下往上冻住
-            }
             BlockState state = level.getBlockState(pos);
             if (!state.is(Blocks.WATER) || !state.getFluidState().isSource()) {
                 continue;   // 只冻水源，流动的水不动（理由见类注释）
+            }
+            above.set(pos.getX(), pos.getY() + 1, pos.getZ());
+            if (!level.getBlockState(above).isAir()) {
+                continue;   // 水面之下 / 被方块盖住：结冰会把整片水从下往上冻住
             }
             level.setBlockAndUpdate(pos, FROSTED_ICE);
         }

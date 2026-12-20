@@ -135,6 +135,17 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
     /** 需要重建气流 */
     protected boolean updateAirFlow;
 
+    /**
+     * 一次吸入里的"气流 + 喷嘴"共用实体查询快照（见 {@link #beginSuctionScan()}）。
+     * 只在 {@code collectItemsInFlow → collectItemsFromNozzle} 这一小段有效；其它范围（被动吸取、
+     * 方块内部凹陷）仍走实时查询，免得改变"同 tick 内新生成的掉落物立刻被捡起"这套既有行为。
+     */
+    @Nullable
+    private List<ItemEntity> suctionItems;
+    @Nullable
+    private List<PackageEntity> suctionPackages;
+    private boolean suctionScanCached;
+
     /** 吹出模式下的发射冷却：每次发射后按转速重置 */
     private int ejectCooldown;
 
@@ -695,8 +706,13 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
                 if (isPulling()) {
                     if (hasPower) {
                         // 有动力：气流范围 + 喷嘴覆盖范围 + 面前容器直吸 + 内部凹陷吸取
-                        collectItemsInFlow();
-                        collectItemsFromNozzle();
+                        beginSuctionScan();
+                        try {
+                            collectItemsInFlow();
+                            collectItemsFromNozzle();
+                        } finally {
+                            endSuctionScan();
+                        }
                         collectItemsFromContainer();
                         collectItemsInInterior();
                     } else {
@@ -719,6 +735,36 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
     }
 
     // ==================== 收集 / 喷射逻辑 ====================
+
+    /**
+     * 气流范围与喷嘴覆盖范围有大量重叠，却每 tick 各自查一遍实体表。这里先取两者的最小外接盒，
+     * 一次查出候选物品与包裹；随后两次收集再按各自范围与条件过滤，结果与各查各的完全一致。
+     * <p>
+     * 复用范围只到 {@link #collectItemsFromNozzle()} 为止：容器直吸和内部凹陷是另一个阶段
+     * （溢出回库的物品可能在同 tick 掉进凹陷），不放进这份快照，保持原来的实时结果。
+     */
+    private void beginSuctionScan() {
+        if (level == null)
+            return;
+        AABB union = null;
+        if (airCurrent != null && airCurrent.maxDistance > 0 && airCurrent.bounds != null
+                && airCurrent.bounds.getSize() > 0)
+            union = airCurrent.bounds;
+        AABB nozzleCoverage = getNozzleCoverage();
+        if (nozzleCoverage != null)
+            union = union == null ? nozzleCoverage : union.minmax(nozzleCoverage);
+        if (union == null)
+            return;
+        suctionItems = level.getEntitiesOfClass(ItemEntity.class, union);
+        suctionPackages = level.getEntitiesOfClass(PackageEntity.class, union);
+        suctionScanCached = true;
+    }
+
+    private void endSuctionScan() {
+        suctionItems = null;
+        suctionPackages = null;
+        suctionScanCached = false;
+    }
 
     /**
      * 吸入模式：扫描整个气流范围（airCurrent.bounds，已含阻挡截断与自身凹陷），
@@ -747,6 +793,21 @@ public class MechanicalCleanerBlockEntity extends KineticBlockEntity
     private void suckAllIn(AABB area, Predicate<Entity> extra) {
         if (level == null)
             return;
+        if (suctionScanCached) {
+            // 快照里的实体可能在气流那一段已经被吸空（suckItem/suckPackage 会 discard），
+            // 必须跳过，否则同一只包裹会在喷嘴那一段被重复计数
+            for (ItemEntity itemEntity : suctionItems) {
+                if (itemEntity.isAlive() && itemEntity.getBoundingBox().intersects(area)
+                        && (extra == null || extra.test(itemEntity)))
+                    suckItem(itemEntity);
+            }
+            for (PackageEntity packageEntity : suctionPackages) {
+                if (packageEntity.isAlive() && packageEntity.getBoundingBox().intersects(area)
+                        && (extra == null || extra.test(packageEntity)))
+                    suckPackage(packageEntity);
+            }
+            return;
+        }
         for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, area)) {
             if (extra == null || extra.test(itemEntity))
                 suckItem(itemEntity);

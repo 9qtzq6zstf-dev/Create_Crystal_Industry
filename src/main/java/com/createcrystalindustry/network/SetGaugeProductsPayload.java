@@ -38,7 +38,8 @@ public record SetGaugeProductsPayload(List<ItemStack> products) implements Custo
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player))
                 return;
-            if (player.containerMenu instanceof FactoryGaugeProductsMenu menu)
+            if (player.containerMenu instanceof FactoryGaugeProductsMenu menu
+                    && GaugePayloadGuards.canReach(player, menu.contentHolder))
                 menu.applyProducts(payload.products());
         });
     }

@@ -43,15 +43,20 @@ public record GaugeArrangementPayload(FactoryPanelPosition position, List<ItemSt
 
     public static void handle(GaugeArrangementPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.level == null || minecraft.player == null)
+                return;
+            if (!(minecraft.player.containerMenu instanceof FactoryGaugeProductsMenu menu)
+                    || menu.contentHolder == null
+                    || !payload.position().equals(menu.contentHolder.getPanelPosition()))
+                return;
             com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour behaviour =
                     com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour.at(
-                            Minecraft.getInstance().level, payload.position());
+                            minecraft.level, payload.position());
             if (behaviour instanceof com.createcrystalindustry.factory.PanelProductConfig config)
                 config.yunxian$setDeclaredProductIncluded(payload.declaredProductIncluded());
-            if (Minecraft.getInstance().player != null
-                    && Minecraft.getInstance().player.containerMenu instanceof FactoryGaugeProductsMenu menu)
-                menu.yunxian$setSyncedArrangement(payload.arrangement(), payload.counts(),
-                        payload.declaredProductIncluded());
+            menu.yunxian$setSyncedArrangement(payload.arrangement(), payload.counts(),
+                    payload.declaredProductIncluded());
         });
     }
 }

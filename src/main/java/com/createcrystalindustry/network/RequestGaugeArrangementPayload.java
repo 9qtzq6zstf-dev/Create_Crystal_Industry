@@ -43,6 +43,8 @@ public record RequestGaugeArrangementPayload(FactoryPanelPosition position) impl
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(player.level(), payload.position());
             if (behaviour == null)
                 return;
+            if (GaugePayloadGuards.openProductMenu(player, payload.position()) == null)
+                return;
 
             // 第一界面切页时会先把当前显示的网格推上来（SyncGaugeArrangementPayload），优先用它；
             // 没推过（例如刚放下的仪表）才退回面板上真正保存的排列。

@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import io.netty.handler.codec.DecoderException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +52,8 @@ public record ResonanceRulesPayload(UUID network, List<ItemStack> rules, int tab
         UUID network = buf.readUUID();
         int tableCount = buf.readVarInt();
         int size = buf.readVarInt();
+        if (size < 0 || size > MAX_RULES)
+            throw new DecoderException("Invalid resonance rules size: " + size);
         List<ItemStack> rules = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             rules.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));

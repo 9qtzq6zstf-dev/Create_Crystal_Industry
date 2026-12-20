@@ -1,7 +1,10 @@
 package com.createcrystalindustry.blockentity;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 import com.createcrystalindustry.block.SmartTemperatureChamberBlock;
@@ -79,10 +82,32 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     /**
      * 组信息（成员列表与外接矩形）缓存多少 tick。
      * <p>
-     * 只缓存<b>结构</b>：成员是哪些、总共多少容量。燃料量每 tick 现加（成员就那几个，加一遍很便宜），
-     * 所以补进去一桶会立刻点亮，不会因为缓存而迟一个周期。结构变动最迟这么久之后被看到。
+     * 只缓存<b>结构</b>：成员是哪些、总共多少容量。燃料量不跟它一起陈旧：见
+     * {@link #GROUP_FUEL_CACHE}（按 tick 合算，任何增减都当场修正），所以补进去一桶会立刻点亮。
+     * 结构变动最迟这么久之后被看到。
      */
     private static final int GROUP_CACHE_TICKS = DRAIN_INTERVAL_TICKS;
+
+    /**
+     * 每个维度、每个组「当前这一 tick 的燃料总量」缓存，键是组锚点（见
+     * {@link SmartTemperatureChamberBlock#anchorOf}）。
+     * <p>
+     * 一组里每一台都要知道整组还剩多少，但一组只该扫一遍成员罐子。第一个来算的格子写这里，
+     * 同 tick 其它格子直接读；{@code gameTime} 一变就整张清空，不会跨 tick 读到旧值。
+     * 本类自己的补料 / 抽料 / 扣费都会在改完之后当场把对应条目修正到新总量，所以同一 tick 里
+     * 后来又来读的格子也能看到最新值。
+     * <p>
+     * 只在服务端主线程访问；{@link WeakHashMap} 的键是维度，维度卸载后自动释放。
+     */
+    private static final Map<Level, FuelCache> GROUP_FUEL_CACHE = new WeakHashMap<>();
+
+    private static final class FuelCache {
+        private long gameTime = Long.MIN_VALUE;
+        private final Map<BlockPos, CachedFuel> byAnchor = new HashMap<>();
+    }
+
+    private record CachedFuel(int capacity, int fuel) {
+    }
 
     private final FluidTank tank;
 
@@ -123,6 +148,10 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
      * 组变大变小时，那些连接位没变的格子（比如被并进来那一边）缓存也过期了。
      */
     public void dropGroupCache() {
+        // 旧结构的整组总量缓存也要作废，否则同一 tick 重算结构后还会读到旧总和
+        if (groupCache != null && level != null && !level.isClientSide) {
+            invalidateGroupFuelCache(level, SmartTemperatureChamberBlock.anchorOf(groupCache.members()));
+        }
         groupCache = null;
         groupCacheTtl = 0;
     }
@@ -130,10 +159,16 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     /**
      * 组内总燃料与总容量。<b>这两个数是同步给客户端的</b>（写进方块实体包），
      * 护目镜在客户端只能读这两个——客户端没法自己扫一遍全组去加总。
-     * 服务端每 tick 重新写一遍，变了才发包。
+     * 服务端每 tick 从 {@link #GROUP_FUEL_CACHE} 采用，但发包按
+     * {@link #DRAIN_INTERVAL_TICKS} 节流：只有点燃/熄灭翻转或容量变化才立即发。
      */
     private int sharedFuel;
     private int sharedCapacity = CAPACITY;
+
+    /** 上一次发包（或读档时客户端已经拿到）的数值。与上面两个不一致就说明还有改动没同步 */
+    private int syncedFuel;
+    private int syncedCapacity = CAPACITY;
+    private long lastFuelSyncTick;
 
     public SmartTemperatureChamberBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SMART_TEMPERATURE_CHAMBER.get(), pos, state);
@@ -165,6 +200,9 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         groupCacheTtl = 0;
         // 只在服务端重算：客户端读的是同步过来的 sharedFuel，扫描既白费又可能撞上还没就绪的区块
         if (level != null && !level.isClientSide) {
+            Group group = group();
+            // 读档时罐里的量来自存档，可能与本 tick 更早时候缓存的组总量不一致
+            invalidateGroupFuelCache(level, SmartTemperatureChamberBlock.anchorOf(group.members()));
             updateHeatState(isFueled());
         }
         // 连接位由方块状态自己保存，老存档的补写放在第一次服务端 tick（那时邻居都已就绪）。
@@ -208,28 +246,24 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         int fuel = groupFuel();
         boolean fueled = fuel >= DRAIN_AMOUNT;
 
-        if (fuel != sharedFuel || group.capacity() != sharedCapacity) {
-            sharedFuel = fuel;
-            sharedCapacity = group.capacity();
-            setChanged();
-            // 组内任何一格补料/烧掉，这一格显示的总数都要跟着变，所以这里自己发包
-            BlockState state = level.getBlockState(worldPosition);
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
-        }
+        adoptGroupTotal(fuel, group.capacity());
         updateHeatState(fueled);
 
         if (!fueled) {
             drainCooldown = 0;
+            syncFuelIfDue(false);
             return;
         }
         // 先自减再判：从 8 一路减到 0 才扣一次，正好 8 tick 一个周期
         if (--drainCooldown > 0) {
+            syncFuelIfDue(false);
             return;
         }
         drainCooldown = DRAIN_INTERVAL_TICKS;
         // 组内每一台都按自己的周期烧，所以 N 台就是 N 倍的消耗速率——
         // 总续航与单台一样，多出来的只是"能一口气装 N 桶、少补 N-1 次料"
         drainFromGroup(DRAIN_AMOUNT, FluidAction.EXECUTE);
+        syncFuelIfDue(false);
     }
 
     /**
@@ -237,7 +271,7 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
      * {@link SmartTemperatureChamberBlock#groupAt}。连接位不完整或超上限时退化成自己一格。
      * <p>
      * 结果按 {@link #GROUP_CACHE_TICKS} 缓存。只缓存结构，容量由成员数直接算出，
-     * 燃料量不缓存（见 {@link #groupFuel()}）。
+     * 燃料总量另外按 tick 缓存（见 {@link #groupFuel()}）。
      */
     private Group group() {
         if (groupCache == null || groupCacheTtl <= 0) {
@@ -256,24 +290,79 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     /**
      * 组内总燃料：把各格罐里的量加起来。
      * <p>
-     * <b>每 tick 现算，不跟结构一起缓存</b>——这样往任意一格补一桶，整组当 tick 就会点亮，
-     * 而且组里每一台护目镜上的总数都会跟着变（每台只看得见同步过来的那两个数）。
-     * <p>
-     * 代价是摆满时这一遍加总是 <b>O(台数²)</b>：一组最多
-     * {@link SmartTemperatureChamberBlock#MAX_COMPONENT_CELLS} 台，每台每 tick 都扫一遍整组。
-     * 四五十台以内可以忽略；真摆满一整块 16x16（256 台）时每 tick 是 256 x 256
-     * 约六万五千次方块实体查找，量级在几毫秒。想省掉就得改成"只有一台算、算完通知同组其它台"，
-     * 而那会让读数比现在多一个 tick 的延迟，这里按"即时"优先。
+     * 同 tick 内一组只扫一遍：算出来的总量记在 {@link #GROUP_FUEL_CACHE}，同组其它格子直接读。
+     * 每次补料 / 抽料 / 扣费都拿到实际增减量，会当场修正缓存条目，所以下一台来读就是新值，
+     * 不需要等下一个 tick，也不会在一组 256 台时退化回每 tick 六万多次方块实体查找。
      */
     private int groupFuel() {
+        Group group = group();
+        if (level == null) {
+            return 0;
+        }
+        if (level.isClientSide) {
+            return sumGroupFuel(group);
+        }
+        long now = level.getGameTime();
+        FuelCache cache = GROUP_FUEL_CACHE.computeIfAbsent(level, ignored -> new FuelCache());
+        if (cache.gameTime != now) {
+            cache.gameTime = now;
+            cache.byAnchor.clear();
+        }
+        BlockPos anchor = SmartTemperatureChamberBlock.anchorOf(group.members());
+        CachedFuel cached = cache.byAnchor.get(anchor);
+        if (cached != null && cached.capacity() == group.capacity()) {
+            return cached.fuel();
+        }
+        int total = sumGroupFuel(group);
+        cache.byAnchor.put(anchor, new CachedFuel(group.capacity(), total));
+        return total;
+    }
+
+    private int sumGroupFuel(Group group) {
         int total = 0;
-        for (BlockPos pos : group().members()) {
+        for (BlockPos pos : group.members()) {
             if (level != null
                     && level.getBlockEntity(pos) instanceof SmartTemperatureChamberBlockEntity member) {
                 total += member.tank.getFluidAmount();
             }
         }
         return total;
+    }
+
+    /** 本类刚刚改过罐之后，把这一 tick 的缓存条目直接改成实际的新总量 */
+    private void cacheGroupFuel(Group group, int fuel) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        long now = level.getGameTime();
+        FuelCache cache = GROUP_FUEL_CACHE.computeIfAbsent(level, ignored -> new FuelCache());
+        if (cache.gameTime != now) {
+            cache.gameTime = now;
+            cache.byAnchor.clear();
+        }
+        cache.byAnchor.put(SmartTemperatureChamberBlock.anchorOf(group.members()),
+                new CachedFuel(group.capacity(), fuel));
+    }
+
+    private static void invalidateGroupFuelCache(Level level, BlockPos anchor) {
+        FuelCache cache = GROUP_FUEL_CACHE.get(level);
+        if (cache != null) {
+            cache.byAnchor.remove(anchor);
+        }
+    }
+
+    /**
+     * 把刚算出来的组总量写到本格的服务端可见字段。只有数值真变了才标脏并顶热量状态；
+     * 发包由 {@link #syncFuelIfDue(boolean)} 统一决定，避免每台每 tick 各发一份完整方块实体包。
+     */
+    private void adoptGroupTotal(int fuel, int capacity) {
+        if (fuel == sharedFuel && capacity == sharedCapacity) {
+            return;
+        }
+        sharedFuel = fuel;
+        sharedCapacity = capacity;
+        setChanged();
+        updateHeatState(fuel >= DRAIN_AMOUNT);
     }
 
     /**
@@ -283,9 +372,12 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
      * 平时谁也不往谁那儿挪：不烧的时候每格的液位就是自己原来的样子，不会自己摊平。
      */
     private FluidStack drainFromGroup(int amount, FluidAction action) {
+        Group group = group();
+        boolean serverExecute = action.execute() && level != null && !level.isClientSide;
+        int before = serverExecute ? groupFuel() : 0;
         FluidStack total = FluidStack.EMPTY;
         int remaining = amount;
-        for (BlockPos pos : group().members()) {
+        for (BlockPos pos : group.members()) {
             if (remaining <= 0) {
                 break;
             }
@@ -300,6 +392,11 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
                         ? got
                         : total.copyWithAmount(total.getAmount() + got.getAmount());
             }
+        }
+        if (serverExecute && !total.isEmpty()) {
+            int after = before - total.getAmount();
+            cacheGroupFuel(group, after);
+            adoptGroupTotal(after, group.capacity());
         }
         return total;
     }
@@ -398,12 +495,15 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         if (resource.isEmpty()) {
             return 0;
         }
+        Group group = group();
+        boolean serverExecute = action.execute() && level != null && !level.isClientSide;
+        int before = serverExecute ? groupFuel() : 0;
         int accepted = 0;
         int remaining = resource.getAmount();
         // 自己排最前，然后按成员顺序；group().members() 本身不含顺序保证，所以显式拼一份
-        List<BlockPos> order = new ArrayList<>(group().members().size());
+        List<BlockPos> order = new ArrayList<>(group.members().size());
         order.add(worldPosition);
-        for (BlockPos pos : group().members()) {
+        for (BlockPos pos : group.members()) {
             if (!pos.equals(worldPosition)) {
                 order.add(pos);
             }
@@ -419,6 +519,12 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
                 remaining -= got;
             }
         }
+        if (serverExecute && accepted > 0) {
+            int after = before + accepted;
+            cacheGroupFuel(group, after);
+            adoptGroupTotal(after, group.capacity());
+            syncFuelIfDue(true);
+        }
         return accepted;
     }
 
@@ -429,12 +535,20 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
                 || resource.getFluidType() != ModFluids.FLAMMABLE_ICE_SLURRY_TYPE.get()) {
             return FluidStack.EMPTY;
         }
-        return drainFromGroup(resource.getAmount(), action);
+        FluidStack drained = drainFromGroup(resource.getAmount(), action);
+        if (action.execute() && !drained.isEmpty()) {
+            syncFuelIfDue(true);
+        }
+        return drained;
     }
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        return drainFromGroup(maxDrain, action);
+        FluidStack drained = drainFromGroup(maxDrain, action);
+        if (action.execute() && !drained.isEmpty()) {
+            syncFuelIfDue(true);
+        }
+        return drained;
     }
 
     // ==================== 存档与同步 ====================
@@ -462,6 +576,9 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
         // 客户端要靠这两个数画护目镜；服务端下一 tick 就会自己重算覆盖掉
         sharedFuel = tag.getInt("SharedFuel");
         sharedCapacity = tag.contains("SharedCapacity") ? tag.getInt("SharedCapacity") : CAPACITY;
+        // 读档后的客户端拿到的就是存档里这两个数，先把它们当作已同步的基线
+        syncedFuel = sharedFuel;
+        syncedCapacity = sharedCapacity;
         legacySave = !tag.contains("ConnectionVersion");
         legacyAnchor = tag.contains("GroupAnchor")
                 ? NbtUtils.readBlockPos(tag, "GroupAnchor").orElse(null)
@@ -482,21 +599,41 @@ public class SmartTemperatureChamberBlockEntity extends BlockEntity implements I
     /**
      * 罐内容变的统一收口处（管道、桶、消耗都从这里过）。
      * <p>
-     * 两件事缺一不可：{@link #updateHeatState()} 是给方块状态与上方工作盆的，
-     * {@code sendBlockUpdated} 才是护目镜要读的液位。只 {@code setChanged()} 的话护目镜会一直显示旧数值。
-     * <p>
-     * 读取同步包走的是 {@code loadAdditional}（直接写字段、不经这里），所以这条判断平时不会命中；
-     * 留着是兜底。
+     * 这里只标脏。改罐的入口（{@link #fill}、{@link #drainFromGroup}）已经拿到实际增减量，
+     * 会在改完后一次性更新组总量缓存、本格热量状态并安排同步——不再让每一次 onContentsChanged
+     * 都扫全组、各自发一份完整方块实体包。
      */
     private void onTankChanged() {
         setChanged();
-        if (level != null && !level.isClientSide) {
-            // 组内总量变了，护目镜上显示的也要跟着变
-            sharedFuel = groupFuel();
-            updateHeatState(isFueled());
-            BlockState state = level.getBlockState(worldPosition);
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+    }
+
+    /**
+     * 护目镜要读的组总量 / 总容量按需发包。
+     * <p>
+     * 整个组每一项变化（每台每 8 tick 各扣一次，错开后总量几乎每 tick 都在变）都逐台发全量方块实体包
+     * 太贵。这里每格最多每 {@link #DRAIN_INTERVAL_TICKS} tick 同步一次；但「是否够烧」翻转（点火 / 熄灭）
+     * 和组容量变化必须立即同步，否则护目镜颜色 / 台数会短暂对不上。玩家主动补料、倒出时
+     * （{@code force=true}）也立即发。
+     */
+    private void syncFuelIfDue(boolean force) {
+        if (level == null || level.isClientSide) {
+            return;
         }
+        if (sharedFuel == syncedFuel && sharedCapacity == syncedCapacity) {
+            return;
+        }
+        long now = level.getGameTime();
+        boolean fueledChanged = (sharedFuel >= DRAIN_AMOUNT) != (syncedFuel >= DRAIN_AMOUNT);
+        boolean capacityChanged = sharedCapacity != syncedCapacity;
+        if (!force && !fueledChanged && !capacityChanged
+                && now - lastFuelSyncTick < DRAIN_INTERVAL_TICKS) {
+            return;
+        }
+        BlockState state = level.getBlockState(worldPosition);
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        syncedFuel = sharedFuel;
+        syncedCapacity = sharedCapacity;
+        lastFuelSyncTick = now;
     }
 
     // ==================== 护目镜 ====================

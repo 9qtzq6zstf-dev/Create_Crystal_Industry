@@ -11,12 +11,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.minecraft.core.registries.Registries;   // 新增 import
+import io.netty.handler.codec.DecoderException;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public record EchoRevealPayload(ResourceKey<Level> dimension, List<BlockPos> ores)
         implements CustomPacketPayload {
+
+    /** 与 ModConfig.Common.MAX_RESULTS 的 defineInRange 上限一致。 */
+    public static final int MAX_ORES = 100_000;
 
     public static final Type<EchoRevealPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Yunxian.MODID, "echo_reveal"));
@@ -41,6 +45,8 @@ public record EchoRevealPayload(ResourceKey<Level> dimension, List<BlockPos> ore
         ResourceKey<Level> dimension = buf.readResourceKey(Registries.DIMENSION);
 
         int count = buf.readVarInt();
+        if (count < 0 || count > MAX_ORES)
+            throw new DecoderException("Invalid echo reveal size: " + count);
         List<BlockPos> ores = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             ores.add(buf.readBlockPos());
