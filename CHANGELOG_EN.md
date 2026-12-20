@@ -24,6 +24,7 @@ section at the top.
 - Compatibility with Fluid Logistics' fluid factory gauge and Create Crafted Beginning's gas factory gauge: both first pages also get Create's pair of vertical tabs, and the lower "Product Configuration" tab opens the same 3x4 second page (the big slot on the left shows the gauge's declared product, and the gas gauge uses its own purple-grey textures on the second page). On both gauges' second page the bottom-right corner shows the respective mod's own factory gauge, and a fluid product in the preview above is rendered as a 3D fluid block rather than a flat icon. Orders from these two gauges now carry product information into the package as well, so the package tooltip shows "Target products".
 - The Smart Drill gains a third harvesting mode, "Fortune Harvesting": mining speed matches a regular Mechanical Drill, and the lower the rotation speed, the higher the Fortune level, up to IV.
 - When the AnvilCraft giant anvil's shock has amethyst blocks at its four corners, it now also grows this mod's budding blocks and breaks their crystal clusters.
+- With Create: Cyber Goggles installed, looking at a Mechanical Cleaner outlines its air current with a wireframe, just like looking at a fan.
 
 ### Changed
 

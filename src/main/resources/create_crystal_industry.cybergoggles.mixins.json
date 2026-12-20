@@ -1,0 +1,13 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "package": "com.createcrystalindustry.mixin.compat.cybergoggles",
+    "plugin": "com.createcrystalindustry.mixin.compat.cybergoggles.CyberGogglesMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "MechanicalCleanerOutlineMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

@@ -32,6 +32,29 @@ Copyright (c) 2026 RyanHCode
 `sable-neoforge-*.jar` 有 13 MB，且要用的类全在它的 jar-in-jar 里——Gradle 的 `compileOnly files(...)`
 看不到 jar 内的嵌套 jar，只能解出来单独引用。
 
+## create_cyber_goggles-neoforge-1.21.1-8.11.0.jar
+
+[Create: Cyber Goggles](https://github.com/ForgeStove/CreateCyberGoggles)（赛博护目镜）8.11.0，**只用于编译期**
+（`compileOnly`），**不会**被打进本模组的 jar；运行时由玩家自己安装的 CCG 提供。注视方块时的风场线框是 CCG
+自己的功能，本模组只是让动力吸尘器也实现它的 `OutlineRenderable`（见
+`src/main/java/com/createcrystalindustry/mixin/compat/cybergoggles/MechanicalCleanerOutlineMixin.java`），
+线框画法照抄 CCG 的鼓风机 mixin。
+
+- 来源：`run/mods/create_cyber_goggles-neoforge-1.21.1-8.11.0.jar`（本机开发环境 / 整合包里装的那份）
+- 大小：1,455,798 字节；SHA256 `CC878CC8A01DD1C3232A33562F2C1E4138A7AA8E58BF56B1EC311B0E5682C3BD`
+- 升级 CCG 时同步替换本文件，并核对其 `api.OutlineRenderable`、
+  `content.goggles.Outliner` 的静态方法（`getColor` / `getOffsetScale` / `getCycleIndex` /
+  `getNumberOfFlowBoxes`）与 `EncasedFanBlockEntityMixin#ccg$render` 的画法是否还一致。
+- 本机连不上 Maven 仓库，CCG 也不在已缓存的 Maven 构件里，所以直接把 jar 放进 `libs/`；它只参与编译，不参与打包。
+- 缺 CCG 时不会加载引用它的 mixin：`src/main/resources/create_crystal_industry.cybergoggles.mixins.json`
+  的插件 `CyberGogglesMixinPlugin` 用 `LoadingModList` 检查 `create_cyber_goggles` 是否安装，没装就整条跳过。
+
+### 许可
+
+MIT，Copyright (c) ForgeStove，全文见同目录 `create_cyber_goggles-LICENSE.txt`（自 jar 内 `LICENSE` 原样复制）。
+本模组照抄了 CCG 8.11.0 `EncasedFanBlockEntityMixin#ccg$render` 的线框画法并做了吸尘器范围适配，
+版权声明与许可全文随仓库保留。
+
 ## mixinlite（不在本目录，走 Maven 坐标）
 
 [MixinLite](https://github.com/MoePus/MixinLite) 0.2.0：给 Mixin 追加两种注入器——

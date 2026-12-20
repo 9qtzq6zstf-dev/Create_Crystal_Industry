@@ -161,6 +161,10 @@ dependencies {
     // 这份 35 KB 的接口 jar 放在 libs/ 里而不是走 Maven —— 本机连不上任何仓库，见 libs/README.md。
     // 调用侧做了"缺类不加载"的隔离（integration/sable/SableBridge），没装 Sable 不会 NoClassDefFoundError
     compileOnly files('libs/sable-companion-common-1.21.1-1.6.0.jar')
+    // 赛博护目镜（create_cyber_goggles）的可选联动：只编译期需要，运行时由玩家安装的 CCG 提供。
+    // 缺 CCG 时由 create_crystal_industry.cybergoggles.mixins.json 的插件把这条配置里的 mixin 整条跳过，
+    // 不会加载引用它 API 的类。jar 放 libs/ 不走 Maven 的原因同 Sable，见 libs/README.md。
+    compileOnly files('libs/create_cyber_goggles-neoforge-1.21.1-8.11.0.jar')
     // MixinLite：高频注入点用 @InjectLite 省掉每次调用分配的 CallbackInfo。
     // 必须走 maven 坐标（仓库见上面 repositories 的 exclusiveContent），不能再用 libs/ 里的本地 jar：
     // 文件依赖会被 jarJar 记成 group="" + 版本=文件 MD5，与别的模组内嵌的 org.mixinlite:mixinlite
