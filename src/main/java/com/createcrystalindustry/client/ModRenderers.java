@@ -79,6 +79,8 @@ public class ModRenderers {
      * 这个类本身是客户端专用的，服务端够不到它就不该有任何入口。
      */
     public static void register(IEventBus modEventBus) {
+        // 温控室的连接 sprite 要在第一次纹理拼接前登记；此时只触发类初始化，不登记模型工厂。
+        SmartTemperatureChamberModel.init();
         modEventBus.addListener(ModRenderers::onClientSetup);
         modEventBus.addListener(ModRenderers::onAddLayers);
         modEventBus.addListener(ModRenderers::onRegisterAdditional);
@@ -116,6 +118,9 @@ public class ModRenderers {
         FlammableIcePillarModel.register();
         // 层叠可燃冰块：连接材质（侧面 2x2 图集、端面与柱子共用）
         FlammableIceLayeredModel.register();
+        // 智能温控室：连接材质。侧面是横排三格（不是方格阵），所以没走 Create 的 CTModel，
+        // 自绘了 UV 换算，见那个类的注释。模型工厂必须赶在首次烘焙前登记。
+        SmartTemperatureChamberModel.register();
     }
 
     private static void onRegisterAdditional(ModelEvent.RegisterAdditional event) {
@@ -227,12 +232,6 @@ public class ModRenderers {
             // 电力催生器：外壳（electric_casing）连接材质，8x8 图集；
             // 叠在上面的十字覆盖层是另一张贴图，CTModel 不会碰它
             AcceleratorModel.register();
-            // 智能温控室：连接材质。侧面是横排三格（不是方格阵），所以没走 Create 的 CTModel，
-            // 自绘了 UV 换算，见那个类的注释
-            SmartTemperatureChamberModel.register();
-            // 可燃冰柱 / 层叠可燃冰：正常早在 onRegisterAdditional 里登记过了，
-            // 这里只是兜底（万一那一趟没跑到，至少还赶得上随后的资源重载）
-            registerConnectedModelSwaps();
             // ===== 物品提示（机械动力风格，统一走 GenericTooltipModifier）=====
             // 夜视仪护目镜：简介含当前按键名，动态求值
             GenericTooltipModifier.register(ModItems.NIGHT_VISION_GOGGLES.get(),

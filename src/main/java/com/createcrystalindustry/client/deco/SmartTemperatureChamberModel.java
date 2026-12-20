@@ -129,6 +129,14 @@ public class SmartTemperatureChamberModel extends BakedModelWrapperWithData {
      */
     private static final ModelProperty<Integer> TILE_INDICES = new ModelProperty<>();
 
+    /**
+     * 提前触发类初始化，让六组 {@code StitchedSprite} 在第一次纹理拼接前完成登记。
+     * 真正使用这些 sprite 时（第一次烘焙）图集已经拼好，随后每次资源重载也会由
+     * catnip 的 {@code StitchedSprite#onTextureStitchPost} 刷新。
+     */
+    public static void init() {
+    }
+
     public static void register() {
         CreateClient.MODEL_SWAPPER.getCustomBlockModels()
                 .register(ModBlocks.SMART_TEMPERATURE_CHAMBER.getId(), SmartTemperatureChamberModel::new);
