@@ -117,15 +117,15 @@ public class SmartDrillMovementBehaviour extends DrillMovementBehaviour {
             return;
         }
 
-        if (mode == SmartDrillBlockEntity.DrillMode.NORMAL) {
-            super.destroyBlock(context, breakingPos);
-            return;
-        }
-
-        ItemStack tool = precise
-                ? silkTouchTool(context.world)
-                : SmartDrillBlockEntity.fortuneTool(context.world, fortuneLevel(context));
-        BlockHelper.destroyBlockAs(context.world, breakingPos, null, tool, 1f,
+        // 高速采集不附魔，时运/精准各自带对应附魔；三种模式都带上玩家实体，
+        // 让依赖 THIS_ENTITY 的掉落表（如 AE2 晶簇）与玩家挖掘时一样产出掉落
+        ItemStack tool = mode == SmartDrillBlockEntity.DrillMode.NORMAL
+                ? ItemStack.EMPTY
+                : precise
+                        ? silkTouchTool(context.world)
+                        : SmartDrillBlockEntity.fortuneTool(context.world, fortuneLevel(context));
+        BlockHelper.destroyBlockAs(context.world, breakingPos,
+                SmartDrillBlockEntity.fakePlayer(context.world), tool, 1f,
                 stack -> this.collectOrDropItem(context, stack));
     }
 

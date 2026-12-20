@@ -37,6 +37,7 @@ section at the top.
 
 - Display links no longer show potions as "Uncraftable Potion": items whose name lives in their components are listed under their own name.
 - The Smart Temperature Chamber's connected textures now animate normally on their top and side faces in the world instead of staying still.
+- Crystal clusters mined by the Smart Drill no longer lose their drops; all three harvesting modes now follow the same drop rules as a player mining the block.
 
 ## 1.0.16-beta.3 · 2026-12-10
 

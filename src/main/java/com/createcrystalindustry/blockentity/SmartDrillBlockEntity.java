@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,6 +35,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -105,11 +108,16 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
                     breakingPos != null ? breakingPos : getBreakingPos(), stateToBreak);
         }
         DrillMode mode = filtering != null ? filtering.getMode() : DrillMode.NORMAL;
+        if (level == null) {
+            return;
+        }
+
+        BlockPos target = breakingPos != null ? breakingPos : getBreakingPos();
+
         if (mode == DrillMode.NORMAL) {
             // 脚本（KubeJS）注册的方块按我们自己的掉落规则来，而不是原版掉落表
             // （Create 的挖掘辅助自己算掉落，NeoForge 的 BlockDropsEvent 在那条路上不触发）
-            if (level != null && ScriptedBlockDrops.isScripted(stateToBreak.getBlock())) {
-                BlockPos target = breakingPos != null ? breakingPos : getBreakingPos();
+            if (ScriptedBlockDrops.isScripted(stateToBreak.getBlock())) {
                 level.destroyBlock(target, false);
                 for (ItemStack stack : ScriptedBlockDrops.dropsFor(stateToBreak, ItemStack.EMPTY)) {
                     if (!stack.isEmpty()) {
@@ -118,14 +126,15 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
                 }
                 return;
             }
-            super.onBlockBroken(stateToBreak);
+            // 与 Create 原版钻头的 onBlockBroken 相同，只是带上玩家实体（掉落表需要 THIS_ENTITY）
+            BlockHelper.destroyBlockAs(level, target, fakePlayer(level), ItemStack.EMPTY, 1f, stack -> {
+                if (stack.isEmpty()) {
+                    return;
+                }
+                dropItem(target, stack);
+            });
             return;
         }
-        if (level == null) {
-            return;
-        }
-
-        BlockPos target = breakingPos != null ? breakingPos : getBreakingPos();
 
         if (mode == DrillMode.FORTUNE) {
             int fortune = fortuneLevelForSpeed(getTrueSpeed());
@@ -140,7 +149,7 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
                 }
                 return;
             }
-            BlockHelper.destroyBlockAs(level, target, null, fortuneTool, 1f, stack -> {
+            BlockHelper.destroyBlockAs(level, target, fakePlayer(level), fortuneTool, 1f, stack -> {
                 if (stack.isEmpty()) {
                     return;
                 }
@@ -161,7 +170,7 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
                 level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         silkTouchTool.enchant(enchantmentRegistry.getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
 
-        BlockHelper.destroyBlockAs(level, target, null, silkTouchTool, 1f, stack -> {
+        BlockHelper.destroyBlockAs(level, target, fakePlayer(level), silkTouchTool, 1f, stack -> {
             if (stack.isEmpty()) {
                 return;
             }
@@ -172,6 +181,16 @@ public class SmartDrillBlockEntity extends DrillBlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             YunxianAdvancements.awardNear(serverLevel, target, YunxianAdvancements.MACHINE_SILK_TOUCH);
         }
+    }
+
+    /**
+     * 破坏方块时用假玩家补上玩家实体：战利品表拿不到 THIS_ENTITY 时，
+     * 像 AE2 晶簇这类依赖玩家实体才给掉落的方块会什么都不掉。
+     * 精准采集采母岩走的是单独的分支，不受影响。
+     */
+    @Nullable
+    public static Player fakePlayer(Level level) {
+        return level instanceof ServerLevel serverLevel ? FakePlayerFactory.getMinecraft(serverLevel) : null;
     }
 
     /** 在目标位置生成一个无初速、正常拾取延迟的掉落物 */
