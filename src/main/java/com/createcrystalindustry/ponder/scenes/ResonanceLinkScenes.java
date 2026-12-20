@@ -279,13 +279,15 @@ public class ResonanceLinkScenes {
         scene.world().showSection(util.select().layer(0), Direction.UP);
         scene.idle(5);
 
-        BlockPos gauge = util.grid().at(1, 2, 0);
+        // 仪表放在保险库北面（(5,2,3) 贴着 (5,2,4) 的保险库），不要贴在打包机上，
+        // 免得误以为工厂仪表只有在打包机上才能用。
+        BlockPos gauge = util.grid().at(5, 2, 3);
         BlockPos receiverPack = util.grid().at(1, 2, 1);
         BlockPos receiverLink = util.grid().at(1, 3, 1);
         BlockPos pack = util.grid().at(4, 2, 5);
         BlockPos link = util.grid().at(4, 3, 5);
         BlockPos table = util.grid().at(6, 1, 2);
-        Vec3 gaugeMiddle = util.vector().of(1.25, 1.75, 1);
+        Vec3 gaugeMiddle = util.vector().of(5.25, 2.75, 4);
 
         scene.world().showSection(util.select().fromTo(1, 1, 0, 6, 3, 6)
                 .substract(util.select().position(gauge)), Direction.DOWN);
