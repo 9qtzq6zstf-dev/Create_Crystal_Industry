@@ -142,6 +142,9 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
     public void onPackageContents(ItemStack box) {
         if (getLevel() == null || getLevel().isClientSide)
             return;
+        // 被红石充能到 15 时与打包机断开，不再读取包裹
+        if (behaviour.redstonePower == 15)
+            return;
         if (!isNetworkPackage(box))
             return;
 

@@ -65,6 +65,7 @@ public class AllYunxianPonderTags {
                 .add(ModBlocks.SMART_DRILL.get())
                 .add(ModBlocks.MECHANICAL_CLEANER.get())
                 .add(ModBlocks.RESONANCE_TABLE.get())
+                .add(ModBlocks.RESONANCE_LINK.get())
                 .add(ModBlocks.SMART_TEMPERATURE_CHAMBER.get())
                 .add(ModBlocks.PRESSURE_RELIEF_HATCH.get())
                 .add(ModBlocks.SMART_PRESSURE_RELIEF_HATCH.get());

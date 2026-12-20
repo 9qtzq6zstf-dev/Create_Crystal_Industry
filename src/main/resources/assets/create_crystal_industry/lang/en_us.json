@@ -331,6 +331,28 @@
     "create_crystal_industry.ponder.resonance_display.text_2": "The link sends that list to the display it targets.",
     "create_crystal_industry.ponder.resonance_display.text_3": "The filter information of the entire network can be read from any Resonance Table.",
 
+    "create_crystal_industry.ponder.resonance_link_network.header": "The Resonance Link Station",
+    "create_crystal_industry.ponder.resonance_link_network.text_1": "The Resonance Link Station belongs to the Resonance Network, just like the Resonance Table and the Resonance Filter.",
+    "create_crystal_industry.ponder.resonance_link_network.text_2": "A Resonance Table adds a filter rule to its network from the item placed on it.",
+    "create_crystal_industry.ponder.resonance_link_network.text_3": "A Resonance Link Station adds a filter rule by reading the target product of a package.",
+    "create_crystal_industry.ponder.resonance_link_network.text_4": "Sneak-right-click a Resonance Table or a Resonance Link Station of a network to add the station in your hand to it.",
+
+    "create_crystal_industry.ponder.resonance_link_reading.header": "Reading Target Products from Packages",
+    "create_crystal_industry.ponder.resonance_link_reading.text_1": "Players can order packages with target product information from the Stock Keeper.",
+    "create_crystal_industry.ponder.resonance_link_reading.text_2": "Target Product: Iron Ingot",
+    "create_crystal_industry.ponder.resonance_link_reading.text_3": "When the package is unpacked, the Resonance Link Station flashes and adds its target product to the network whitelist.",
+    "create_crystal_industry.ponder.resonance_link_reading.text_4": "The Display Link shows the filter contents of the whole Resonance Network.",
+    "create_crystal_industry.ponder.resonance_link_reading.text_5": "A redstone signal can disable the Resonance Link Station.",
+    "create_crystal_industry.ponder.resonance_link_reading.text_6": "Target Product: Gold Ingot",
+    "create_crystal_industry.ponder.resonance_link_reading.text_7": "A disabled Resonance Link Station no longer reads packages, and the display is not refreshed.",
+
+    "create_crystal_industry.ponder.resonance_link_gauge.header": "Factory Gauge Target Products",
+    "create_crystal_industry.ponder.resonance_link_gauge.text_1": "In the Factory Gauge product configuration, you can set a custom target product.",
+    "create_crystal_industry.ponder.resonance_link_gauge.text_2": "Packages sent by the gauge carry that target product.",
+    "create_crystal_industry.ponder.resonance_link_gauge.text_3": "Target Product: Waxed Oxidized Cut Copper Stairs",
+    "create_crystal_industry.ponder.resonance_link_gauge.text_4": "Resonance Filters can be nested endlessly.",
+    "create_crystal_industry.ponder.resonance_link_gauge.text_5": "Target Product: Resonance Filter (Resonance Filter (Resonance Filter (Resonance Filter (Waxed Oxidized Cut Copper Stairs))))",
+
     "create_crystal_industry.ponder.temperature_chamber_heating.header": "Getting the Basin Working",
     "create_crystal_industry.ponder.temperature_chamber_heating.text_1": "The Smart Temperature Chamber meets any recipe's temperature requirements, heating or cooling as needed.",
     "create_crystal_industry.ponder.temperature_chamber_heating.text_2": "It runs on Flammable Ice Slurry.",

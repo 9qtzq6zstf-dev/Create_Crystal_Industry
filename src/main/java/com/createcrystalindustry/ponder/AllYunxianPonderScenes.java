@@ -8,11 +8,14 @@ import com.createcrystalindustry.budding.BuddingFamilies.RegisteredFamily;
 import com.createcrystalindustry.ponder.scenes.CrystalScenes;
 import com.createcrystalindustry.ponder.scenes.MechanicalCleanerScenes;
 import com.createcrystalindustry.ponder.scenes.PressureReliefHatchScenes;
+import com.createcrystalindustry.ponder.scenes.ResonanceLinkScenes;
 import com.createcrystalindustry.ponder.scenes.ResonanceScenes;
 import com.createcrystalindustry.ponder.scenes.SmartDrillScenes;
 import com.createcrystalindustry.ponder.scenes.TemperatureChamberScenes;
 import com.createcrystalindustry.registry.ModBlocks;
 import com.createcrystalindustry.registry.ModItems;
+
+import com.simibubi.create.AllBlocks;
 
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -127,6 +130,20 @@ public class AllYunxianPonderScenes {
                 .addStoryBoard("resonance_table/resonance_filter", ResonanceScenes::resonanceFilterRedstone,
                         AllYunxianPonderTags.MACHINES)
                 .addStoryBoard("resonance_table/resonance_display", ResonanceScenes::resonanceDisplay,
+                        AllYunxianPonderTags.MACHINES);
+
+        // 10) 共振链接站：体系与入网 / 读取包裹的目标产物 / 工厂仪表的产物配置与过滤器嵌套
+        blocks.forComponents(ModBlocks.RESONANCE_LINK.get())
+                .addStoryBoard("resonance_link/network", ResonanceLinkScenes::resonanceLinkNetwork,
+                        AllYunxianPonderTags.MACHINES)
+                .addStoryBoard("resonance_link/reading", ResonanceLinkScenes::resonanceLinkReading,
+                        AllYunxianPonderTags.MACHINES)
+                .addStoryBoard("resonance_link/gauge", ResonanceLinkScenes::resonanceLinkGauge,
+                        AllYunxianPonderTags.MACHINES);
+        // 第三条同时挂在 Create 的工厂仪表上
+        helper.withKeyFunction(BuiltInRegistries.ITEM::getKey)
+                .forComponents(AllBlocks.FACTORY_GAUGE.get().asItem())
+                .addStoryBoard("resonance_link/gauge", ResonanceLinkScenes::resonanceLinkGauge,
                         AllYunxianPonderTags.MACHINES);
     }
 
