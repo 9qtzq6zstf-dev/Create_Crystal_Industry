@@ -16,29 +16,32 @@ section at the top.
 
 ### Added
 
-- New block "Resonance Link Station": attaches to a Packager like Create's Stock Link, lighting the Packager's `linked` indicator and swapping its surround for a rose quartz panel. When the Packager unpacks a **warehouse-ordered** package the station flashes (glow, sound, WiFi particles) and reads the "final product" the order was for into its own filter whitelist - non-crafting recipes included. The whitelist is rewritten wholesale on every unpack, so it only reflects the latest delivery; hand-inserted packages never trigger it. It only interprets packages that carry product information (restock, crafting and gauge orders); packages it cannot resolve are ignored entirely - no flash, no whitelist change. Follow-up packages of the same order no longer overwrite the whitelist with raw materials, and duplicate products are recorded once. Right-clicking with a Resonance Filter binds it to a resonance network, letting it contribute filter rules alongside Resonance Tables, and holding it outlines tables and filters of the same network. It can also be placed directly on Fluid Logistics' fluid packager and Create Crafted Beginning's gas packager and gas unpackager.
-- The Resonance Link Station now has three Ponder scenes: the resonance network and how to join it, a packager reading a package's target product and refreshing the display, and the Factory Gauge's product configuration with nested resonance filters; the Factory Gauge scene is also listed under Create's Factory Gauge.
-- Packages carrying order data show a single "Target products: ..." tooltip line listing the main product and the by-products together; non-crafting recipes now send their result along with the package so a receiving station can read the final product. A product that is itself a filter expands to "name (contents)", using the same rules as the display link network text: a resonance filter expands to the rules of the tables in its network, resonance filters nested inside that network also render as "name (contents)", and the chain stops at the bare name when it loops back to a network already being expanded.
-- The Factory Gauge has a second page, "Product Configuration", opened from the vertical tab on the right of the first page, and with the title "Product Configuration" at the top: twelve slots (3x4) on the right. Click with an item to set, right-click empty-handed to clear, or drag in from JEI; the large slot above them only displays the product the gauge itself declares (kept in sync with the first page), and the slot after the arrow keeps showing it as well. Ordering writes those twelve slots together with the declared product into the package as "product information", and nothing configured at all means no product information. The big slot does not count toward product information by default; clicking it toggles between counting and not counting. The bottom bar follows Create's layout: "clear all settings" on the left and "confirm" on the right.
-- The second page now honours JEI's "+" button: it first clears the twelve slots on the right and then fills them, in order, with the recipe's own outputs - multiple outputs take one slot each and Create's probabilistic outputs count too, truncated at twelve, with duplicate items kept once.
-- Compatibility with Fluid Logistics' fluid factory gauge and Create Crafted Beginning's gas factory gauge: both first pages also get Create's pair of vertical tabs, and the lower "Product Configuration" tab opens the same 3x4 second page (the big slot on the left shows the gauge's declared product, and the gas gauge uses its own purple-grey textures on the second page). On both gauges' second page the bottom-right corner shows the respective mod's own factory gauge, and a fluid product in the preview above is rendered as a 3D fluid block rather than a flat icon. Orders from these two gauges now carry product information into the package as well, so the package tooltip shows "Target products".
+- New block "Resonance Link Station": a new block in the resonance family. It can read the product information of a package and add it to its filter.
+- The Resonance Link Station now has three Ponder scenes: the composition of the resonance network and how to join it, a packager reading a package's target product and refreshing the display, and the Factory Gauge's product configuration with nested resonance filters.
+- Packages carrying order data show an extra "Target products: ..." line in their tooltip, with the main product and the by-products listed side by side.
+- The Factory Gauge has a second page, "Product Configuration", opened from the vertical tab on the right of the first page. When the gauge places an order, it writes the declared item into the package as "product information".
+- The second page supports JEI's "+" button: one click adds the recipe's products.
 - The Smart Drill gains a third harvesting mode, "Fortune Harvesting": mining speed matches a regular Mechanical Drill, and the lower the rotation speed, the higher the Fortune level, up to IV.
+
+### Compatibility
+
+- Compatible with Fluid Logistics' fluid factory gauge and Create Crafted Beginning's gas factory gauge.
 - When the AnvilCraft giant anvil's shock has amethyst blocks at its four corners, it now also grows this mod's budding blocks and breaks their crystal clusters.
+- Compatible with Create Crafted Beginning's airtight reactor: when the Smart Temperature Chamber supplies heat, the reactor skips its recipe temperature requirements and runs directly; the temperature state shown in the goggles changes accordingly to a cyan "Adaptive" instead of showing the actual temperature such as "Overheated".
 - With Create: Cyber Goggles installed, looking at a Mechanical Cleaner outlines its air current with a wireframe, just like looking at a fan.
 
 ### Changed
 
-- The second page's 3x3 grid follows the first page (including the connection amount of "packaged ingredients" and "crafting ingredients"), and the bottom-right corner shows the gauge's current working-state model.
-- Create's Re-packager, Fluid Logistics' fluid re-packager and Create Crafted Beginning's gas re-packager no longer drop the product information carried by packages they unpack and repack; when these mods (as well as the fluid and gas packagers and unpackagers this mod hooks) unpack a package with product information, a Resonance Link Station attached next to them flashes and refreshes its whitelist too.
-- Removing a link station now rebuilds display links attached to the network's blocks on the spot, so its rows vanish immediately - even on display links that are redstone-powered.
 - In this mod's creative page, functional blocks and devices come first; budding blocks (whole families) and the flammable-ice building set are moved to the end.
-- Budding Experience's natural generation can now be toggled in the config file (`worldgen.generate_experience`), and its JEI generation info notes that it generates in ancient city structures.
 - The Smart Drill's "Regular Mining" mode is renamed "High-Speed Harvesting".
+- Budding Experience's natural generation can now be toggled in the config file (`worldgen.generate_experience`), and its JEI generation info notes that it generates in ancient city structures.
+- The Smart Temperature Chamber's connection logic has been improved.
 
 ### Fixed
 
 - Display links no longer show potions as "Uncraftable Potion": items whose name lives in their components are listed under their own name.
 - The Smart Temperature Chamber's connected textures now animate normally on their top and side faces in the world instead of staying still.
+- The Smart Temperature Chamber's connected textures no longer disappear after entering a world.
 - Crystal clusters mined by the Smart Drill no longer lose their drops; all three harvesting modes now follow the same drop rules as a player mining the block.
 
 ## 1.0.16-beta.3 · 2026-12-10
