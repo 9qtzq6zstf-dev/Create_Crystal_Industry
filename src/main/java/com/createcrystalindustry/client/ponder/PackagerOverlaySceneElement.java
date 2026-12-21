@@ -10,6 +10,7 @@ import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.createmod.ponder.api.element.PonderSceneElement;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.foundation.element.PonderElementBase;
+import net.createmod.ponder.foundation.PonderScene;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,6 +37,17 @@ public class PackagerOverlaySceneElement extends PonderElementBase implements Po
 
     public void add(BlockPos pos) {
         packagers.add(pos);
+    }
+
+    /**
+     * 场景切换时 Ponder 会对旧场景调用 {@code fadeOut()}，其中 {@code HideAllInstruction} 会把
+     * 非动画元素一律 {@code setVisible(false)}。下次回到该场景、{@code PonderScene.begin()}
+     * 重置上一轮元素时，这里必须把可见性恢复回来，否则重新加入的元素仍是不可见状态，覆盖层就再也不画了。
+     */
+    @Override
+    public void reset(PonderScene scene) {
+        packagers.clear();
+        setVisible(true);
     }
 
     @Override

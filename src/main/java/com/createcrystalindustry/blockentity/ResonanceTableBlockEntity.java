@@ -9,6 +9,8 @@ import com.createcrystalindustry.resonance.FilterText;
 import com.createcrystalindustry.resonance.ResonanceNetworkMember;
 import com.createcrystalindustry.resonance.ResonanceNetworkNames;
 import com.createcrystalindustry.resonance.ResonanceParadox;
+import com.createcrystalindustry.resonance.RoseQuartzGradient;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.logistics.depot.DepotBehaviour;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.content.logistics.item.filter.attribute.ItemAttribute;
@@ -26,6 +28,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * 共振台的方块实体。
@@ -64,7 +70,7 @@ import java.util.UUID;
  * 每个共振台<b>刚放下时</b>会在构造器里拿到一个随机的新 id，也就是"每放一个台子就是一个新网络"；
  * 要并进别的网络，用手持的共振过滤器右键它（见 {@code ResonanceFilterItem#useOn}）。
  */
-public class ResonanceTableBlockEntity extends SmartBlockEntity implements ResonanceNetworkMember {
+public class ResonanceTableBlockEntity extends SmartBlockEntity implements ResonanceNetworkMember, IHaveGoggleInformation {
 
     public DepotBehaviour depotBehaviour;
     public LogisticallyLinkedBehaviour linkBehaviour;
@@ -292,18 +298,22 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
     }
 
     /**
-     * 改名之后，让这张网络里每张<b>够得着的</b>台子把名字刷新一遍。
+     * 改名之后，让这张网络里每个<b>够得着的</b>成员（共振台与共振链接站）把名字刷新一遍。
      * <p>
-     * 同一张网络可能横跨好几个维度、大半台子都在没加载的区块里，那些台子上的旧名字
-     * 只能等它们下次加载时由 {@link #initialize()} 自己刷掉 —— 反正那时玩家才会看到它们。
+     * 同一张网络可能横跨好几个维度、大半成员都在没加载的区块里，那些成员上的旧名字
+     * 只能等它们下次加载时由各自的 {@code initialize()} 自己刷掉 —— 反正那时玩家才会看到它们。
      */
     public static void refreshNetworkNames(UUID network, Level level) {
         if (level == null || level.isClientSide)
             return;
         for (LogisticallyLinkedBehaviour link : LogisticallyLinkedBehaviour.getAllPresent(network, false)) {
             // 再核一次 id：那张注册表是按 400 tick 续期维护的，刚并到别的网络的台子可能还挂在旧网络下
-            if (link.freqId.equals(network) && link.blockEntity instanceof ResonanceTableBlockEntity table)
+            if (!link.freqId.equals(network))
+                continue;
+            if (link.blockEntity instanceof ResonanceTableBlockEntity table)
                 table.refreshNetworkName();
+            else if (link.blockEntity instanceof ResonanceLinkBlockEntity station)
+                station.refreshNetworkName();
         }
     }
 
@@ -341,6 +351,49 @@ public class ResonanceTableBlockEntity extends SmartBlockEntity implements Reson
         Map<String, Component> texts = new TreeMap<>();
         FilterText.collectNetwork(getNetwork(), level.isClientSide, texts, new HashSet<>(), 0);
         return List.copyOf(texts.values());
+    }
+
+    // ==================== 护目镜信息 ====================
+
+    /**
+     * 戴护目镜看向共振台时显示：所属过滤网络的名字，以及当前网络内所有的过滤物。
+     * <p>
+     * 颜色规则与共振链接站一致：两个标签用偏浅的玫瑰石英纯色（无渐变），过滤物用同款
+     * 玫瑰石英渐变；网络名或过滤物为空时分别显示纯白色的「未命名」「无」。
+     * 与链接站的区别是这里列的是整个网络的过滤物（{@link #getNetworkFilterText()}，
+     * 与显示链接器看到的是同一份内容），而不是本台自己的那一份。
+     */
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (!networkName.isBlank()) {
+            CreateLang.builder()
+                    .add(gogglesLabel("create_crystal_industry.goggles.resonance_link.network"))
+                    .add(Component.literal(networkName))
+                    .forGoggles(tooltip, 1);
+        }
+
+        String joined = getNetworkFilterText().stream()
+                .map(Component::getString)
+                .collect(Collectors.joining(", "));
+        Component filtersText = joined.isEmpty()
+                ? tooltipPlaceholder("create_crystal_industry.goggles.resonance_link.none")
+                : RoseQuartzGradient.gradient(joined, System.currentTimeMillis());
+        CreateLang.builder()
+                .add(gogglesLabel("create_crystal_industry.goggles.resonance_table.filters"))
+                .add(filtersText)
+                .forGoggles(tooltip, 1);
+        return true;
+    }
+
+    private static MutableComponent gogglesLabel(String translationKey) {
+        return Component.translatable(translationKey)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(RoseQuartzGradient.LIGHT)));
+    }
+
+    /** 空网络名/空过滤物列表的占位文字：纯白色、无渐变。 */
+    private static MutableComponent tooltipPlaceholder(String translationKey) {
+        return Component.translatable(translationKey)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF)));
     }
 
     /**

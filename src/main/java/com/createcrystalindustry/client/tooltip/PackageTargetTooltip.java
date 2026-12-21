@@ -5,6 +5,7 @@ import java.util.List;
 import com.createcrystalindustry.Yunxian;
 import com.createcrystalindustry.resonance.FilterText;
 import com.createcrystalindustry.resonance.PackageProducts;
+import com.createcrystalindustry.resonance.RoseQuartzGradient;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
@@ -12,8 +13,6 @@ import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.ItemStack;
 
 import net.neoforged.api.distmarker.Dist;
@@ -33,16 +32,6 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
  */
 @EventBusSubscriber(modid = Yunxian.MODID, value = Dist.CLIENT)
 public final class PackageTargetTooltip {
-
-    /** 浅玫瑰石英。 */
-    private static final int ROSE_LIGHT = 0xFFD6E1;
-    /** 玫瑰石英主色，取自 polished_rose_quartz 贴图的平均色。 */
-    private static final int ROSE = 0xE9A5B4;
-    /** 深玫瑰石英。 */
-    private static final int ROSE_DEEP = 0xB97A91;
-
-    /** 色带整体流动一圈的周期（毫秒）。 */
-    private static final long FLOW_PERIOD_MS = 4000L;
 
     private PackageTargetTooltip() {}
 
@@ -76,37 +65,14 @@ public final class PackageTargetTooltip {
         String text = Component.translatable("create_crystal_industry.package.target_products", names)
                 .getString();
         event.getToolTip()
-                .add(gradient(text, System.currentTimeMillis()));
+                .add(RoseQuartzGradient.gradient(text, System.currentTimeMillis()));
     }
 
     /**
-     * 把整行文字逐字符上色：位置越靠后越靠近深色，同时整体随时间推移循环流动。
+     * 第 {@code index} 个字符（共 {@code length} 个）在给定时刻的玫瑰石英渐变色。
+     * 供 Ponder 里展示「目标产物」的渐变文字复用，保证与包裹悬浮提示同款。
      */
-    private static Component gradient(String text, long millis) {
-        MutableComponent line = Component.empty();
-        int length = Math.max(1, text.length());
-        double flow = (millis % FLOW_PERIOD_MS) / (double) FLOW_PERIOD_MS;
-        for (int i = 0; i < text.length(); i++) {
-            double position = (double) i / length;
-            double wave = 0.5 - 0.5 * Math.cos(2.0 * Math.PI * (position + flow));
-            line.append(Component.literal(String.valueOf(text.charAt(i)))
-                    .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(quartz(wave)))));
-        }
-        return line;
-    }
-
-    /** wave 0 → 浅色，0.5 → 主色，1 → 深色。 */
-    private static int quartz(double wave) {
-        double clamped = Math.max(0.0, Math.min(1.0, wave));
-        return clamped < 0.5
-                ? lerp(ROSE_LIGHT, ROSE, clamped * 2.0)
-                : lerp(ROSE, ROSE_DEEP, (clamped - 0.5) * 2.0);
-    }
-
-    private static int lerp(int from, int to, double t) {
-        int r = (int) Math.round(((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
-        int g = (int) Math.round(((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
-        int b = (int) Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
-        return (r << 16) | (g << 8) | b;
+    public static int quartzColorAt(int index, int length, long millis) {
+        return RoseQuartzGradient.colorAt(index, length, millis);
     }
 }

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.createcrystalindustry.blockentity.ResonanceTableBlockEntity;
 import com.createcrystalindustry.blockentity.ResonanceLinkBlockEntity;
 import com.createcrystalindustry.client.ponder.PackagerOverlaySceneElement;
+import com.createcrystalindustry.client.ponder.RoseGradientTextElement;
 import com.createcrystalindustry.registry.ModBlocks;
 import com.createcrystalindustry.registry.ModItems;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
@@ -197,7 +198,7 @@ public class ResonanceLinkScenes {
         ItemStack ironBox = PackageItem.containing(List.of(new ItemStack(Items.IRON_INGOT)));
         scene.world().multiplyKineticSpeed(util.select().everywhere(), 1f / 32f);
         scene.idle(10);
-        scene.overlay().showText(80)
+        RoseGradientTextElement.show(scene, 80)
                 .attachKeyFrame()
                 .text("Target Product: Iron Ingot")
                 .placeNearTarget()
@@ -255,7 +256,7 @@ public class ResonanceLinkScenes {
         ItemStack goldBox = PackageItem.containing(List.of(new ItemStack(Items.GOLD_INGOT)));
         scene.world().multiplyKineticSpeed(util.select().everywhere(), 1f / 32f);
         scene.idle(10);
-        scene.overlay().showText(80)
+        RoseGradientTextElement.show(scene, 80)
                 .attachKeyFrame()
                 .text("Target Product: Gold Ingot")
                 .placeNearTarget()
@@ -332,7 +333,7 @@ public class ResonanceLinkScenes {
         ItemStack trapdoorBox = PackageItem.containing(List.of(ironIngots36.copy()));
         scene.world().multiplyKineticSpeed(util.select().everywhere(), 1f / 32f);
         scene.idle(10);
-        scene.overlay().showText(80)
+        RoseGradientTextElement.show(scene, 80)
                 .attachKeyFrame()
                 .text("Target Product: Iron Trapdoor")
                 .placeNearTarget()
@@ -377,7 +378,7 @@ public class ResonanceLinkScenes {
         ItemStack ironBlockBox = PackageItem.containing(List.of(ironIngots36.copy()));
         scene.world().multiplyKineticSpeed(util.select().everywhere(), 1f / 32f);
         scene.idle(10);
-        scene.overlay().showText(80)
+        RoseGradientTextElement.show(scene, 80)
                 .attachKeyFrame()
                 .text("Target Product: Iron Block")
                 .placeNearTarget()
@@ -502,7 +503,7 @@ public class ResonanceLinkScenes {
         scene.effects().indicateSuccess(receiverLink);
 
         // 3) 拆分出的包裹目标产物被共振链接站读取
-        scene.overlay().showText(80)
+        RoseGradientTextElement.show(scene, 80)
                 .attachKeyFrame()
                 .text("Target Product: Waxed Oxidized Cut Copper Stairs")
                 .placeNearTarget()
@@ -526,7 +527,7 @@ public class ResonanceLinkScenes {
         scene.idle(90);
 
         Vec3 filterPoint = util.vector().topOf(table);
-        scene.overlay().showText(120)
+        RoseGradientTextElement.show(scene, 120)
                 .attachKeyFrame()
                 .text("Target Product: Resonance Filter (Resonance Filter (Resonance Filter (Resonance Filter (Waxed Oxidized Cut Copper Stairs))))")
                 .placeNearTarget()
@@ -542,6 +543,7 @@ public class ResonanceLinkScenes {
         PackagerOverlaySceneElement overlay = new PackagerOverlaySceneElement();
         scene.addInstruction(s -> {
             overlay.clear();
+            overlay.setVisible(true);
             s.addElement(overlay);
         });
         return overlay;

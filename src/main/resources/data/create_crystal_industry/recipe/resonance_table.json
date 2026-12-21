@@ -1,9 +1,9 @@
 {
     "type": "minecraft:crafting_shaped",
     "pattern": [
-        "A",
-        "B",
-        "C"
+        " A ",
+        "BCB",
+        " D "
     ],
     "key": {
         "A": {
@@ -13,6 +13,9 @@
             "item": "create:electron_tube"
         },
         "C": {
+            "item": "create:depot"
+        },
+        "D": {
             "item": "create:brass_casing"
         }
     },

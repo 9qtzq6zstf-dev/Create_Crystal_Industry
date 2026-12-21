@@ -1,6 +1,8 @@
 package com.createcrystalindustry.client.mechanical;
 
 import com.createcrystalindustry.block.ResonanceLinkBlock;
+import com.createcrystalindustry.blockentity.ResonanceLinkBlockEntity;
+import com.createcrystalindustry.resonance.RoseQuartzGradient;
 import com.simibubi.create.content.redstone.displayLink.LinkBulbRenderer;
 import com.simibubi.create.content.redstone.displayLink.LinkWithBulbBlockEntity;
 import com.simibubi.create.foundation.render.RenderTypes;
@@ -8,14 +10,23 @@ import com.simibubi.create.foundation.render.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.render.CachedBuffers;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
@@ -45,6 +56,46 @@ public class ResonanceLinkRenderer extends LinkBulbRenderer {
     protected void renderSafe(LinkWithBulbBlockEntity be, float partialTicks, PoseStack ms,
                               MultiBufferSource buffer, int light, int overlay) {
         renderBulbGlow(be, partialTicks, ms, buffer);
+        if (be instanceof ResonanceLinkBlockEntity link)
+            renderNetworkName(link, ms, buffer, light);
+    }
+
+    /** 悬浮名字牌的高度（格），以及缩放与可见距离，和 Create 的悬停名牌一致。 */
+    private static final float NAME_TAG_HEIGHT = 0.75f;
+    private static final float NAME_SCALE = 0.025f;
+    private static final double NAME_VISIBLE_DISTANCE_SQ = 64 * 64;
+
+    /** 准星注视链接站时，在其上方显示所属过滤网络的名称（恒定浅玫瑰石英色）。 */
+    private void renderNetworkName(ResonanceLinkBlockEntity be, PoseStack ms, MultiBufferSource buffer, int light) {
+        String name = be.getNetworkName();
+        if (name.isEmpty() || be.isVirtual())
+            return;
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null)
+            return;
+        Vec3 labelPos = Vec3.atCenterOf(be.getBlockPos()).add(0, NAME_TAG_HEIGHT, 0);
+        if (mc.player.distanceToSqr(labelPos) > NAME_VISIBLE_DISTANCE_SQ)
+            return;
+        if (!(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType() == HitResult.Type.MISS
+                || !hit.getBlockPos().equals(be.getBlockPos()))
+            return;
+
+        ms.pushPose();
+        ms.translate(0.5, NAME_TAG_HEIGHT, 0.5);
+        ms.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        ms.scale(NAME_SCALE, -NAME_SCALE, NAME_SCALE);
+
+        Matrix4f matrix = ms.last().pose();
+        Font font = mc.font;
+        Component label = Component.literal(name)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(RoseQuartzGradient.LIGHT)));
+        float x = -font.width(label) / 2f;
+        int background = (int) (mc.options.getBackgroundOpacity(0.25f) * 255.0f) << 24;
+        font.drawInBatch(label, x, 0, 553648127, false, matrix, buffer, Font.DisplayMode.SEE_THROUGH, background, light);
+        font.drawInBatch(label, x, 0, -1, false, matrix, buffer, Font.DisplayMode.NORMAL, 0, light);
+        ms.popPose();
     }
 
     /** 鐓?Create 鐨勭伅娉¤緣鍏夋洸绾匡紙{@code LinkBulbRenderer}锛夛紝鍙槸鎶婂彂鍏変綋鎹㈡垚鏂瑰潡鑷繁鐨勭孩鑹查暱鏂逛綋銆?*/

@@ -7,13 +7,13 @@
   ],
   "key": {
     "A": {
-      "item": "create:brass_casing"
+      "item": "create:rose_quartz_lamp"
     },
     "B": {
-      "item": "create:electron_tube"
+      "item": "create:brass_casing"
     },
     "C": {
-      "item": "create:polished_rose_quartz"
+      "item": "create:electron_tube"
     }
   },
   "result": {

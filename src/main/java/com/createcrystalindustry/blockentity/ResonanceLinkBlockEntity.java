@@ -8,12 +8,16 @@ import org.jetbrains.annotations.Nullable;
 
 import com.createcrystalindustry.block.ResonanceLinkBlock;
 import com.createcrystalindustry.registry.ModBlockEntities;
+import com.createcrystalindustry.resonance.FilterText;
 import com.createcrystalindustry.resonance.PackageProducts;
 import com.createcrystalindustry.resonance.ResonanceNetworkDisplay;
 import com.createcrystalindustry.resonance.ResonanceNetworkMember;
+import com.createcrystalindustry.resonance.ResonanceNetworkNames;
 import com.createcrystalindustry.resonance.ResonanceRulesSync;
+import com.createcrystalindustry.resonance.RoseQuartzGradient;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.repackager.RepackagerBlockEntity;
@@ -22,6 +26,7 @@ import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import com.simibubi.create.content.redstone.displayLink.LinkWithBulbBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
+import com.simibubi.create.foundation.utility.CreateLang;
 
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.math.VecHelper;
@@ -32,6 +37,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -57,7 +67,8 @@ import net.minecraft.world.phys.Vec3;
  * 这里改用基类自带的脉冲通道：服务端 {@code sendPulseNextSync()} 把 "Pulse" 标记写进
  * update tag，客户端 {@code read(..., clientPacket=true)} 收到后播 {@link #playEffect()}。
  */
-public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements ResonanceNetworkMember {
+public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity
+        implements ResonanceNetworkMember, IHaveGoggleInformation {
 
     public LogisticallyLinkedBehaviour behaviour;
     public UUID placedBy;
@@ -82,6 +93,15 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
      */
     private int lastOrderId = -1;
 
+    /**
+     * 本链接站所在网络的<b>名字缓存</b>，给护目镜信息用。
+     * <p>
+     * 名字的正主在 {@link ResonanceNetworkNames}（按网络 id 记在世界存档里的一张表，只有服务端读得到），
+     * 这里照共振台 {@code ResonanceTableBlockEntity} 的做法存一份跟着 NBT 走、也同步给客户端的副本。
+     * 服务端负责在链接站加载时、并入新网络后、以及网络被改名后把它刷新，见 {@link #refreshNetworkName()}。
+     */
+    private String networkName = "";
+
     public ResonanceLinkBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RESONANCE_LINK.get(), pos, state);
         setLazyTickRate(10);
@@ -97,6 +117,7 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
     @Override
     public void initialize() {
         super.initialize();
+        refreshNetworkName();
         behaviour.redstonePowerChanged(ResonanceLinkBlock.getPower(getBlockState(), getLevel(), worldPosition));
         PackagerBlockEntity packager = getPackager();
         if (packager != null)
@@ -226,6 +247,54 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
                 1, face == AttachFace.CEILING ? -1 : 1, 1);
     }
 
+    // ==================== 护目镜信息 ====================
+
+    /**
+     * 戴护目镜看向链接站时显示：所属过滤网络的名字，以及本站当前正往网络过滤名单里添加的过滤物。
+     * <p>
+     * 两个标签用偏浅的玫瑰石英纯色（无渐变）；过滤物沿用包裹「目标产物」提示、Ponder 渐变文字的同款
+     * 玫瑰石英渐变（{@link RoseQuartzGradient}）。过滤物逐条用 {@link FilterText#describe} 展开，
+     * 所以列表过滤器、绑了网络的共振过滤器也会展开成「名字（内容）」。
+     */
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        if (!networkName.isBlank()) {
+            CreateLang.builder()
+                    .add(gogglesLabel("create_crystal_industry.goggles.resonance_link.network"))
+                    .add(Component.literal(networkName))
+                    .forGoggles(tooltip, 1);
+        }
+
+        MutableComponent names = Component.empty();
+        List<ItemStack> filters = getNetworkFilterContents();
+        for (int i = 0; i < filters.size(); i++) {
+            if (i > 0)
+                names.append(Component.literal(", "));
+            names.append(FilterText.describe(filters.get(i), true));
+        }
+
+        String joined = names.getString();
+        Component filtersText = joined.isEmpty()
+                ? tooltipPlaceholder("create_crystal_industry.goggles.resonance_link.none")
+                : RoseQuartzGradient.gradient(joined, System.currentTimeMillis());
+        CreateLang.builder()
+                .add(gogglesLabel("create_crystal_industry.goggles.resonance_link.filters"))
+                .add(filtersText)
+                .forGoggles(tooltip, 1);
+        return true;
+    }
+
+    private static MutableComponent gogglesLabel(String translationKey) {
+        return Component.translatable(translationKey)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(RoseQuartzGradient.LIGHT)));
+    }
+
+    /** 空网络名/空过滤物列表的占位文字：纯白色、无渐变。 */
+    private static MutableComponent tooltipPlaceholder(String translationKey) {
+        return Component.translatable(translationKey)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF)));
+    }
+
     // ==================== 共振网络成员 ====================
 
     @Override
@@ -252,6 +321,35 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
         setChanged();
         sendData();
         ResonanceNetworkDisplay.refresh(getLevel(), network);
+        // 换了网络就得换名字（新网络可能叫别的，也可能根本没名字）
+        refreshNetworkName();
+    }
+
+    /** 本链接站所在网络的名字，没有名字就是空串。名字牌读它。 */
+    public String getNetworkName() {
+        return networkName;
+    }
+
+    /**
+     * 把名字正主（{@link ResonanceNetworkNames}）里这张网络的名字抄一份到本链接站。
+     * <p>
+     * 只在服务端动手：客户端那份是跟着 NBT 同步过来的。抄完发现跟原来不一样才
+     * {@link #notifyUpdate()} —— 既存盘也把新的名字推给正看着它的客户端。
+     * 调用点：链接站加载完（{@link #initialize()}）、并入新网络之后（{@link #joinNetwork(UUID)}），
+     * 以及网络被改名之后（{@link ResonanceTableBlockEntity#refreshNetworkNames(UUID, net.minecraft.world.level.Level)}）。
+     */
+    public void refreshNetworkName() {
+        if (level == null || level.isClientSide)
+            return;
+        MinecraftServer server = level.getServer();
+        if (server == null)
+            return;
+
+        String name = ResonanceNetworkNames.get(server).getName(getNetwork());
+        if (networkName.equals(name))
+            return;
+        networkName = name;
+        notifyUpdate();
     }
 
     /**
@@ -288,6 +386,9 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
                 list.add(stack.saveOptional(registries));
         tag.put("Whitelist", list);
         tag.putInt("LastOrderId", lastOrderId);
+        // 名字两遍都写：存盘是为了区块刚加载、客户端还没拿到推送时也有名字可读；
+        // 同步给客户端是为了护目镜信息。服务端随后会用正主（ResonanceNetworkNames）把它刷成最新的。
+        tag.putString("NetworkName", networkName);
     }
 
     @Override
@@ -301,6 +402,7 @@ public class ResonanceLinkBlockEntity extends LinkWithBulbBlockEntity implements
             whitelist.add(ItemStack.parseOptional(registries, list.getCompound(i)));
 
         lastOrderId = tag.contains("LastOrderId") ? tag.getInt("LastOrderId") : -1;
+        networkName = tag.getString("NetworkName");
 
         // 基类只负责把辉光脉冲起来；声音和粒子在这一层补
         if (clientPacket && tag.contains("Pulse"))

@@ -1,6 +1,7 @@
 package com.createcrystalindustry.client.mechanical;
 
 import com.createcrystalindustry.blockentity.ResonanceTableBlockEntity;
+import com.createcrystalindustry.resonance.RoseQuartzGradient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.logistics.depot.DepotRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
@@ -8,6 +9,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -51,7 +57,7 @@ public class ResonanceTableRenderer extends SafeBlockEntityRenderer<ResonanceTab
      * <p>
      * 与 Create 那个方法只有两点不同，都是故意的：
      * <ul>
-     *   <li><b>不要求玩家正看着它</b> —— 名字是给整片基地看的（Create 那个是悬停才出现的提示）；</li>
+     *   <li>文字改用恒定的浅玫瑰石英色（{@link RoseQuartzGradient#LIGHT}），不是 Create 的白色；</li>
      *   <li>多一道视锥剔除：字画在方块上方，只按方块剔除的话，方块刚滑出屏幕字就先没了
      *       （渲染包围盒那边也一起撑开了，见 {@code ResonanceTableBlockEntity#createRenderBoundingBox()}）。</li>
      * </ul>
@@ -63,6 +69,10 @@ public class ResonanceTableRenderer extends SafeBlockEntityRenderer<ResonanceTab
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null)
+            return;
+        if (!(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType() == HitResult.Type.MISS
+                || !hit.getBlockPos().equals(be.getBlockPos()))
             return;
 
         Vec3 labelPos = Vec3.atCenterOf(be.getBlockPos())
@@ -79,10 +89,12 @@ public class ResonanceTableRenderer extends SafeBlockEntityRenderer<ResonanceTab
 
         Matrix4f matrix = ms.last().pose();
         Font font = mc.font;
-        float x = -font.width(name) / 2f;
+        Component label = Component.literal(name)
+                .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(RoseQuartzGradient.LIGHT)));
+        float x = -font.width(label) / 2f;
         int background = (int) (mc.options.getBackgroundOpacity(0.25f) * 255.0f) << 24;
-        font.drawInBatch(name, x, 0, 553648127, false, matrix, buffer, Font.DisplayMode.SEE_THROUGH, background, light);
-        font.drawInBatch(name, x, 0, -1, false, matrix, buffer, Font.DisplayMode.NORMAL, 0, light);
+        font.drawInBatch(label, x, 0, 553648127, false, matrix, buffer, Font.DisplayMode.SEE_THROUGH, background, light);
+        font.drawInBatch(label, x, 0, -1, false, matrix, buffer, Font.DisplayMode.NORMAL, 0, light);
         ms.popPose();
     }
 }
