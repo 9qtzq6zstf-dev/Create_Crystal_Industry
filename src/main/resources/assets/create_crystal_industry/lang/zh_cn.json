@@ -333,9 +333,9 @@
 
     "create_crystal_industry.ponder.resonance_link_network.header": "共振链接站",
     "create_crystal_industry.ponder.resonance_link_network.text_1": "共振链接站与共振台、共振过滤器同属共振网络",
-    "create_crystal_industry.ponder.resonance_link_network.text_2": "共振台从台面上的物品添加过滤规则",
-    "create_crystal_industry.ponder.resonance_link_network.text_3": "共振链接站通过读取包裹的目标产物来添加过滤规则",
-    "create_crystal_industry.ponder.resonance_link_network.text_4": "手持共振链接站潜行右键同网络的共振台或共振链接站，即可将其加入该网络",
+    "create_crystal_industry.ponder.resonance_link_network.text_2": "手持共振链接站潜行右键同网络的共振台或共振链接站，即可将其加入该网络",
+    "create_crystal_industry.ponder.resonance_link_network.text_3": "共振台将台面上的物品添加进过滤规则",
+    "create_crystal_industry.ponder.resonance_link_network.text_4": "共振链接站将包裹目标产物添加为过滤规则",
 
     "create_crystal_industry.ponder.resonance_link_reading.header": "读取包裹的目标产物",
     "create_crystal_industry.ponder.resonance_link_reading.text_1": "玩家能够在仓库管理员处下单带有目标产物的包裹",
@@ -344,7 +344,13 @@
     "create_crystal_industry.ponder.resonance_link_reading.text_4": "显示链接器会显示整个共振网络的过滤内容",
     "create_crystal_industry.ponder.resonance_link_reading.text_5": "红石信号可以停用共振链接站",
     "create_crystal_industry.ponder.resonance_link_reading.text_6": "目标产物：金锭",
-    "create_crystal_industry.ponder.resonance_link_reading.text_7": "被停用的共振链接站不再读取包裹，显示屏也不会刷新",
+    "create_crystal_industry.ponder.resonance_link_reading.text_7": "被停用的共振链接站不再读取包裹",
+
+    "create_crystal_industry.ponder.resonance_link_application.header": "共振链接站的应用",
+    "create_crystal_industry.ponder.resonance_link_application.text_1": "玩家能够在仓库管理员处下单带有目标产物的包裹",
+    "create_crystal_industry.ponder.resonance_link_application.text_2": "目标产物：铁活板门",
+    "create_crystal_industry.ponder.resonance_link_application.text_3": "贴有共振链接站的打包机拆开包裹时，链接站闪烁并把目标产物加入网络白名单",
+    "create_crystal_industry.ponder.resonance_link_application.text_4": "目标产物：铁块",
 
     "create_crystal_industry.ponder.resonance_link_gauge.header": "工厂仪表的产物配置",
     "create_crystal_industry.ponder.resonance_link_gauge.text_1": "在工厂仪表的产物配置界面，可以设置自定义目标产物",
@@ -373,6 +379,7 @@
     
     "item.create_crystal_industry.flammable_ice.tooltip.summary": "优秀的燃料, 也是烈焰人喜爱的零嘴",
     "item.create_crystal_industry.flammable_sundae.tooltip.summary": "用_可燃冰_调出来的消暑圣代。吃饱了照样来一杯，彻底凉快下来！",
+    "item.create_crystal_industry.resonance_link.tooltip.summary": "贴附于解包设备时读取目标产物信息，目标产物可在仪表/仓库管理员处添加",
     
     "create_crystal_industry.configuration.worldgen": "世界生成",
     "create_crystal_industry.configuration.worldgen.tooltip": "哪些母岩自然生成，以及可燃冰结构、荧石母岩的额外设置。",

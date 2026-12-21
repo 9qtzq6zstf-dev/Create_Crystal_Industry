@@ -249,6 +249,9 @@ public class ModRenderers {
             // 可燃冰圣代：单行静态简介（方块物品，名字取方块那套，简介仍是 item. 前缀）
             GenericTooltipModifier.register(ModBlocks.FLAMMABLE_SUNDAE.get().asItem(),
                     "item.create_crystal_industry.flammable_sundae.tooltip.summary");
+            // 共振链接站：单行静态简介（Shift 展开）
+            GenericTooltipModifier.register(ModBlocks.RESONANCE_LINK.get().asItem(),
+                    "item.create_crystal_industry.resonance_link.tooltip.summary");
 
             // 动力元件（吃了应力的方块）：机械动力自家应力元件的物品提示
             // （“应力影响：||| 16.0x RPM”，戴工程师护目镜时显示数值，不戴时显示“高/中/低”的进度条）。

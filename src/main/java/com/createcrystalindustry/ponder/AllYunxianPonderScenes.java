@@ -132,11 +132,13 @@ public class AllYunxianPonderScenes {
                 .addStoryBoard("resonance_table/resonance_display", ResonanceScenes::resonanceDisplay,
                         AllYunxianPonderTags.MACHINES);
 
-        // 10) 共振链接站：体系与入网 / 读取包裹的目标产物 / 工厂仪表的产物配置与过滤器嵌套
+        // 10) 共振链接站：体系与入网 / 读取包裹的目标产物 / 应用 / 工厂仪表的产物配置与过滤器嵌套
         blocks.forComponents(ModBlocks.RESONANCE_LINK.get())
                 .addStoryBoard("resonance_link/network", ResonanceLinkScenes::resonanceLinkNetwork,
                         AllYunxianPonderTags.MACHINES)
                 .addStoryBoard("resonance_link/reading", ResonanceLinkScenes::resonanceLinkReading,
+                        AllYunxianPonderTags.MACHINES)
+                .addStoryBoard("resonance_link/application", ResonanceLinkScenes::resonanceLinkApplication,
                         AllYunxianPonderTags.MACHINES)
                 .addStoryBoard("resonance_link/gauge", ResonanceLinkScenes::resonanceLinkGauge,
                         AllYunxianPonderTags.MACHINES);

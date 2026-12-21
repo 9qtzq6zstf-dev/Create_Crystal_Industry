@@ -333,9 +333,9 @@
 
     "create_crystal_industry.ponder.resonance_link_network.header": "The Resonance Link Station",
     "create_crystal_industry.ponder.resonance_link_network.text_1": "The Resonance Link Station belongs to the Resonance Network, just like the Resonance Table and the Resonance Filter.",
-    "create_crystal_industry.ponder.resonance_link_network.text_2": "A Resonance Table adds a filter rule to its network from the item placed on it.",
-    "create_crystal_industry.ponder.resonance_link_network.text_3": "A Resonance Link Station adds a filter rule by reading the target product of a package.",
-    "create_crystal_industry.ponder.resonance_link_network.text_4": "Sneak-right-click a Resonance Table or a Resonance Link Station of a network to add the station in your hand to it.",
+    "create_crystal_industry.ponder.resonance_link_network.text_2": "Sneak-right-click a Resonance Table or a Resonance Link Station of a network to add the station in your hand to it.",
+    "create_crystal_industry.ponder.resonance_link_network.text_3": "A Resonance Table adds a filter rule to its network from the item placed on it.",
+    "create_crystal_industry.ponder.resonance_link_network.text_4": "A Resonance Link Station adds a filter rule by reading the target product of a package.",
 
     "create_crystal_industry.ponder.resonance_link_reading.header": "Reading Target Products from Packages",
     "create_crystal_industry.ponder.resonance_link_reading.text_1": "Players can order packages with target product information from the Stock Keeper.",
@@ -345,6 +345,12 @@
     "create_crystal_industry.ponder.resonance_link_reading.text_5": "A redstone signal can disable the Resonance Link Station.",
     "create_crystal_industry.ponder.resonance_link_reading.text_6": "Target Product: Gold Ingot",
     "create_crystal_industry.ponder.resonance_link_reading.text_7": "A disabled Resonance Link Station no longer reads packages, and the display is not refreshed.",
+
+    "create_crystal_industry.ponder.resonance_link_application.header": "Applications of the Resonance Link Station",
+    "create_crystal_industry.ponder.resonance_link_application.text_1": "Players can order packages with target product information from the Stock Keeper.",
+    "create_crystal_industry.ponder.resonance_link_application.text_2": "Target Product: Iron Trapdoor",
+    "create_crystal_industry.ponder.resonance_link_application.text_3": "When the package is unpacked, the Resonance Link Station flashes and adds its target product to the network whitelist.",
+    "create_crystal_industry.ponder.resonance_link_application.text_4": "Target Product: Iron Block",
 
     "create_crystal_industry.ponder.resonance_link_gauge.header": "Factory Gauge Target Products",
     "create_crystal_industry.ponder.resonance_link_gauge.text_1": "In the Factory Gauge product configuration, you can set a custom target product.",
@@ -375,6 +381,7 @@
     
     "item.create_crystal_industry.flammable_ice.tooltip.summary": "An excellent fuel, and a favorite snack of Blazes",
     "item.create_crystal_industry.flammable_sundae.tooltip.summary": "A chilling sundae churned from _Flammable Ice_. Have one even on a full stomach, and get _thoroughly_ cooled down!",
+    "item.create_crystal_industry.resonance_link.tooltip.summary": "When attached to an unpacking device, reads target product information; target products can be added at Factory Gauges or Stock Keepers",
     
     "create_crystal_industry.configuration.worldgen": "World Generation",
     "create_crystal_industry.configuration.worldgen.tooltip": "Which budding blocks spawn naturally, plus the extra Flammable Ice and Budding Glowstone settings.",
