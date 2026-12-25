@@ -40,10 +40,15 @@ import net.minecraft.world.level.Level;
  * 解包时靠第一包做「碎片判定」（defrag）。后果是：输入物品分散在多个容器/多台打包机时，
  * 第二包起既没有配方信息，包裹提示框也显示不出目标产物。</p>
  *
- * <p>这里不改「第一包带真上下文」的约定，只在后续包裹拿到 {@code null} 上下文时，补上一个
- * <b>只含产物提示</b>的上下文：{@code CraftingEntry.count = 0} 是本模组的产物提示标记
- * （真实合成网格的次数恒 ≥ 1），Create 的重打包机 {@code repackBasedOnRecipes} 会按
- * {@code count} 循环 0 次，因此对拆包/重打包逻辑是惰性的。</p>
+ * <p>这里不改「第一包带真上下文」的约定，只在后续请求拿到 {@code null} 上下文时补上下文：</p>
+ * <ul>
+ *   <li>订单本身带配方条目时，沿用原始订单上下文。真配方订单靠这一手保住 9 格网格——同一台
+ *       打包机合并同订单的多个请求时，如果给后续请求补的是产物提示，提示上下文就会盖掉真配方，
+ *       动力合成器拆包时便丢掉空格与摆放位置；</li>
+ *   <li>订单没有配方条目时，补一个<b>只含产物提示</b>的上下文：{@code CraftingEntry.count = 0}
+ *       是本模组的产物提示标记（真实合成网格的次数恒 ≥ 1），Create 的重打包机
+ *       {@code repackBasedOnRecipes} 会按 {@code count} 循环 0 次，因此对拆包/重打包逻辑是惰性的。</li>
+ * </ul>
  */
 @Mixin(LogisticsManager.class)
 public abstract class LogisticsManagerMixin {
@@ -66,7 +71,16 @@ public abstract class LogisticsManagerMixin {
     }
 
     /**
-     * 把 {@code null} 上下文换成「只含产物提示」的上下文，让同订单的后续包裹也带提示。
+     * 让同订单的后续请求继承第一包的真实配方上下文，或者补上「只含产物提示」的上下文。
+     *
+     * <p>Create 只给第一个成功的请求带真配方，后续请求的 context 是 null。如果不管订单里
+     * 有没有真配方都统一补产物提示，那么同一台打包机合并同订单的多个请求时，后面那个
+     * 请求的提示上下文会盖掉前面的真配方（{@code attemptToSend} 只看下一个非空 context），
+     * 动力合成器拆包时就拿不到 9 格网格，空格和摆放位置全部作废。因此：</p>
+     * <ul>
+     *   <li>订单本身带真配方：后续请求沿用原始订单上下文（同样的真配方，谁覆盖谁都一样）；</li>
+     *   <li>订单没有真配方：仍补只含产物提示的上下文，保证后续包裹也有提示。</li>
+     * </ul>
      */
     @Redirect(
             method = "findPackagersForRequest",
@@ -75,11 +89,21 @@ public abstract class LogisticsManagerMixin {
     private static Pair<PackagerBlockEntity, PackagingRequest> yunxian$fillContext(LogisticallyLinkedBehaviour link,
             ItemStack stack, int amount, String address, int linkIndex, MutableBoolean finalLink, int orderId,
             PackageOrderWithCrafts context, @Nullable IdentifiedInventory ignoredHandler) {
+        PackageOrderWithCrafts effective = context;
         boolean hasCrafts = context != null && !context.orderedCrafts()
                 .isEmpty();
-        PackageOrderWithCrafts effective = hasCrafts ? context : yunxian$hintOnlyOrder();
-        if (effective == null)
-            effective = context;
+        if (!hasCrafts) {
+            PackageOrderWithCrafts order = yunxian$order.get();
+            if (order != null && !order.orderedCrafts()
+                    .isEmpty()) {
+                // 订单自带配方条目（真配方或产物提示）：沿用原始上下文，不能让提示覆盖真配方网格
+                effective = order;
+            } else {
+                PackageOrderWithCrafts hint = yunxian$hintOnlyOrder();
+                if (hint != null)
+                    effective = hint;
+            }
+        }
         return link.processRequest(stack, amount, address, linkIndex, finalLink, orderId, effective, ignoredHandler);
     }
 

@@ -12,6 +12,30 @@ section at the top.
 
 ---
 
+## 1.1.0-beta.2 · 2026-12-25
+
+### Added
+
+- The Resonance Link Station has a new Ponder scene, "Applications of the Resonance Link Station": when a Packager unpacks a package, the link station reads the target product and adds it to the network whitelist.
+- The Resonance Link Station's item tooltip has a new line of description.
+- With Engineer's Goggles on, looking at a Resonance Link Station or Resonance Table shows the filter network and the filters currently added.
+- Looking at a Resonance Link Station or Resonance Table shows the name of the filter network above the block.
+
+### Changed
+
+- The Resonance Table's always-visible network nameplate now appears only when looked at, in the same light rose quartz color as the link station.
+- The "Target products: ..." text in Ponder scenes is now rose quartz gradient.
+- The crafting recipes of the Resonance Table and the Resonance Link Station have been adjusted.
+
+### Compatibility
+
+- Compatible with Create Improve's Batch Repackager and Batch Mechanical Crafter.
+
+### Fixed
+
+- Orders whose recipe contains blank cells no longer lose the empty cells and their layout when unpacked into a Mechanical Crafter.
+- In Ponder scenes, the rose-quartz overlay on a Packager with a Resonance Link Station now fades in together with the scene.
+
 ## 1.1.0-beta.1 · 2026-12-20
 
 ### Added

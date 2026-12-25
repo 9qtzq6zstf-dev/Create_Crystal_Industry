@@ -63,7 +63,6 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkNetwork(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_network", "The Resonance Link Station");
-        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 7);
         scene.world().showSection(util.select().layer(0), Direction.UP);
         scene.idle(5);
@@ -84,7 +83,7 @@ public class ResonanceLinkScenes {
         scene.world().showSection(util.select().position(packager)
                 .add(util.select().position(chest))
                 .add(util.select().position(link)), Direction.DOWN);
-        registerPackager(scene, overlay, packager);
+        PackagerOverlaySceneElement.show(scene, Direction.DOWN, packager);
         scene.idle(10);
 
         scene.overlay().showText(90)
@@ -108,7 +107,7 @@ public class ResonanceLinkScenes {
         scene.world().showSection(util.select().position(packager2)
                 .add(util.select().position(chest2))
                 .add(util.select().position(link2)), Direction.DOWN);
-        registerPackager(scene, overlay, packager2);
+        PackagerOverlaySceneElement.show(scene, Direction.DOWN, packager2);
         scene.effects().indicateSuccess(link2);
         scene.idle(10);
         scene.overlay().showBigLine(PonderPalette.GREEN,
@@ -148,7 +147,6 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkReading(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_reading", "Reading Target Products from Packages");
-        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 8);
         scene.scaleSceneView(0.925f);
         scene.setSceneOffsetY(-0.5f);
@@ -177,7 +175,7 @@ public class ResonanceLinkScenes {
                 .substract(displayStuff);
 
         scene.world().showSection(machine, Direction.DOWN);
-        registerPackager(scene, overlay, receiverPack);
+        PackagerOverlaySceneElement.show(scene, Direction.DOWN, receiverPack);
         scene.world().modifyBlockEntity(keeper, BlazeBurnerBlockEntity.class, be -> be.stockKeeper = true);
         scene.idle(15);
         ItemStack ironIngot = new ItemStack(Items.IRON_INGOT);
@@ -285,7 +283,6 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkApplication(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_application", "Applications of the Resonance Link Station");
-        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 9);
         scene.scaleSceneView(0.925f);
         scene.setSceneOffsetY(-0.5f);
@@ -312,7 +309,7 @@ public class ResonanceLinkScenes {
                 .substract(displayStuff);
 
         scene.world().showSection(machine, Direction.DOWN);
-        registerPackager(scene, overlay, receiverPack);
+        PackagerOverlaySceneElement.show(scene, Direction.DOWN, receiverPack);
         scene.world().modifyBlockEntity(keeper, BlazeBurnerBlockEntity.class, be -> be.stockKeeper = true);
         scene.idle(15);
 
@@ -447,7 +444,6 @@ public class ResonanceLinkScenes {
     public static void resonanceLinkGauge(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("resonance_link_gauge", "Factory Gauge Target Products");
-        PackagerOverlaySceneElement overlay = addPackagerOverlay(scene);
         scene.configureBasePlate(0, 0, 7);
         scene.scaleSceneView(0.925f);
         scene.setSceneOffsetY(-0.5f);
@@ -466,7 +462,7 @@ public class ResonanceLinkScenes {
 
         scene.world().showSection(util.select().fromTo(1, 1, 0, 6, 3, 6)
                 .substract(util.select().position(gauge)), Direction.DOWN);
-        registerPackager(scene, overlay, receiverPack);
+        PackagerOverlaySceneElement.show(scene, Direction.DOWN, receiverPack);
         scene.idle(15);
         scene.world().showSection(util.select().position(gauge), Direction.SOUTH);
         scene.idle(25);
@@ -535,26 +531,4 @@ public class ResonanceLinkScenes {
         scene.idle(130);
     }
 
-    /**
-     * 往思索场景里加一个 {@link PackagerOverlaySceneElement}，在方块模型层之后补画打包机的共振覆盖层。
-     * Ponder 每次播放前都会清空场景元素，所以元素本身必须在指令里于运行时重新加入。
-     */
-    private static PackagerOverlaySceneElement addPackagerOverlay(SceneBuilder scene) {
-        PackagerOverlaySceneElement overlay = new PackagerOverlaySceneElement();
-        scene.addInstruction(s -> {
-            overlay.clear();
-            overlay.setVisible(true);
-            s.addElement(overlay);
-        });
-        return overlay;
-    }
-
-    /** 登记要在 {@link PackagerOverlaySceneElement} 里绘制覆盖层的打包机。 */
-    private static void registerPackager(SceneBuilder scene, PackagerOverlaySceneElement overlay,
-            BlockPos... packagers) {
-        scene.addInstruction(s -> {
-            for (BlockPos pos : packagers)
-                overlay.add(pos);
-        });
-    }
 }
