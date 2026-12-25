@@ -19,7 +19,9 @@
         "GasUnpackagerBlockMixin",
         "FluidPackagerBlockMixin",
         "ReactorKettleCraftPlannerMixin",
-        "TemperatureRecipeDataMixin"
+        "TemperatureRecipeDataMixin",
+        "BatchPackageRepackageHelperMixin",
+        "BatchCrafterUnpackingHandlerMixin"
     ],
     "client": [
         "BreezeCoolerRendererMixin",
